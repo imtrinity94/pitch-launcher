@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.3.1 (2026-12-22)
+
+- Sliding along A to Z now swells the letters under the finger and shows the current one large beside it. While the list is scrolled, the rail marks the letter it is at.
+
 ## 0.3.0 (2026-12-22)
 
 - Nine wallpapers drawn for Pitch: Dune, Giant, Summit, Canyon, Tide, Leaf, Lava, Bloom and Rings. Text prints white over the dark part and dark over the bright part, right along the edge. Choose one, or plain black, in Settings.

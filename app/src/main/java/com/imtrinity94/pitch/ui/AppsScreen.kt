@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -31,6 +33,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -43,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -72,6 +76,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 /** Parts of the phone's settings, by the words people type. */
 private val PLACES = listOf(
@@ -167,23 +172,50 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
             }
             if (q.isEmpty() && !bare && all.isNotEmpty()) {
                 val starts = remember(all) { var i = 0; all.map { g -> i.also { i += g.second.size } } }
-                var on by remember { mutableStateOf(-1) }
-                val go = { i: Int -> if (i != on) { on = i; dragging = true; touch.performHapticFeedback(HapticFeedbackType.TextHandleMove); scope.launch { grid.scrollToItem(starts[i]) } } }
-                Column(
-                    Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(40.dp).padding(vertical = 8.dp).pointerInput(all) {
-                        awaitEachGesture {
-                            fun at(y: Float) = (y / size.height * all.size).toInt().coerceIn(0, all.size - 1)
-                            val down = awaitFirstDown(); down.consume(); go(at(down.position.y))
-                            while (true) {
-                                val c = awaitPointerEvent().changes.firstOrNull() ?: break
-                                if (!c.pressed) break
-                                c.consume(); go(at(c.position.y))
+                // Where the finger is, counted in letters: 3.5 is the middle of the fourth. Null when it is not on the rail.
+                var finger by remember(all) { mutableStateOf<Float?>(null) }
+                var held by remember(all) { mutableStateOf(-1) }
+                val showing by remember(starts) { derivedStateOf { starts.indexOfLast { it <= grid.firstVisibleItemIndex }.coerceAtLeast(0) } }
+                val on = if (finger != null) held else showing
+                val go = { i: Int -> if (i != held) { held = i; dragging = true; touch.performHapticFeedback(HapticFeedbackType.TextHandleMove); scope.launch { grid.scrollToItem(starts[i]) } } }
+                BoxWithConstraints(Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 8.dp)) {
+                    val tall = maxHeight
+                    Column(
+                        Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(40.dp).pointerInput(all) {
+                            awaitEachGesture {
+                                fun move(y: Float) { val f = (y / size.height * all.size).coerceIn(0f, all.size - 0.01f); finger = f; go(f.toInt()) }
+                                val down = awaitFirstDown(); down.consume(); move(down.position.y)
+                                while (true) {
+                                    val c = awaitPointerEvent().changes.firstOrNull() ?: break
+                                    if (!c.pressed) break
+                                    c.consume(); move(c.position.y)
+                                }
+                                finger = null; held = -1
                             }
-                            on = -1
+                        },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        all.forEachIndexed { i, g ->
+                            Box(
+                                Modifier.weight(1f).fillMaxWidth().graphicsLayer {
+                                    // Letters swell towards the finger and lean out from under it.
+                                    val near = finger?.let { (1f - abs(it - i - 0.5f) / 3.5f).coerceAtLeast(0f) } ?: 0f
+                                    val grow = 1f + 1.5f * near * near
+                                    scaleX = grow; scaleY = grow; translationX = -34.dp.toPx() * near * near
+                                },
+                                Alignment.Center,
+                            ) { Say(g.first, 12.sp, weight = if (i == on) FontWeight.Bold else FontWeight.Normal, color = if (i == on) look.ink else look.sub) }
                         }
-                    },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) { all.forEachIndexed { i, g -> Box(Modifier.weight(1f), Alignment.Center) { Say(g.first, 12.sp, weight = if (i == on) FontWeight.Bold else FontWeight.Normal, color = if (i == on) look.ink else look.sub) } } }
+                    }
+                    // The letter itself, large, beside the thumb and level with it.
+                    finger?.let { f ->
+                        val side = 104.dp
+                        Box(
+                            Modifier.align(Alignment.TopEnd).offset(x = (-104).dp, y = (tall * (f / all.size) - side / 2).coerceIn(0.dp, (tall - side).coerceAtLeast(0.dp))).size(side).background(look.ink),
+                            Alignment.Center,
+                        ) { Say(all.getOrNull(held)?.first.orEmpty(), 68.sp, weight = FontWeight.ExtraBold, color = look.page) }
+                    }
+                }
             }
         }
     }
