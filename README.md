@@ -11,7 +11,8 @@ A pure black, text-first Android home screen for AMOLED phones, made with the ta
 | Swipe right | The Hinge Times |
 | Tap the alarm or timer line | Set an alarm or start a countdown |
 | Tap "To do" | The full list, and add a task |
-| Long press an app | App info, keep off home, uninstall |
+| Double tap an empty area | Lock the phone (turn on in Settings first) |
+| Long press an app | Pin to home, app info, keep off home, uninstall |
 | Long press an empty area | Settings |
 
 ## Install

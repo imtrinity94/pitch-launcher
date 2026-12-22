@@ -12,8 +12,8 @@ android {
         applicationId = "com.imtrinity94.pitch"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     // One fixed key, so each APK installs over the last. Only for installing straight from GitHub:

@@ -37,6 +37,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.imtrinity94.pitch.data.AppItem
+import com.imtrinity94.pitch.data.LockService
 import com.imtrinity94.pitch.data.NoteService
 import com.imtrinity94.pitch.data.Paper
 import com.imtrinity94.pitch.data.Phone
@@ -48,6 +49,7 @@ import com.imtrinity94.pitch.ui.FeedPage
 import com.imtrinity94.pitch.ui.HomeScreen
 import com.imtrinity94.pitch.ui.LocalLook
 import com.imtrinity94.pitch.ui.Look
+import com.imtrinity94.pitch.ui.PinsScreen
 import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
 import kotlinx.coroutines.delay
@@ -89,6 +91,7 @@ class MainActivity : ComponentActivity(), Desk {
                 CompositionLocalProvider(LocalLook provides look) {
                     when (m.screen) {
                         Screen.APPS -> AppsScreen(m, this@MainActivity, wide)
+                        Screen.PINS -> PinsScreen(m)
                         Screen.TODO -> TodoScreen(m)
                         Screen.SETTINGS -> SettingsScreen(m, this@MainActivity)
                         Screen.HOME -> HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
@@ -122,6 +125,12 @@ class MainActivity : ComponentActivity(), Desk {
     /** There is no public call for this. If a phone refuses, nothing happens. */
     @SuppressLint("WrongConstant", "PrivateApi")
     override fun shade() { runCatching { Class.forName("android.app.StatusBarManager").getMethod("expandNotificationsPanel").invoke(getSystemService("statusbar")) } }
+
+    override fun lock() {
+        // Quiet when it was never set up: a stray double tap should not open settings.
+        if (m.lockAllowed && !LockService.lock()) say("Double tap to lock is restarting. Try again in a moment")
+    }
+    override fun askLock() { if (LockService.supported) runCatching { back.launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } else say("This needs Android 9 or later") }
 
     override fun web(q: String) { if (!start(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, q)) && !start(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(q))))) say("No browser found") }
     override fun store(q: String) { if (!start(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?c=apps&q=" + Uri.encode(q))))) say("No app store found") }

@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
@@ -138,6 +140,8 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
                 Tap("App info") { desk.appInfo() }
             }
             Switch("Setup reminder on home", "", if (m.skipSetup) "Off" else "On") { m.toggleSetup() }
+            Switch("Double tap to lock", "Double tap an empty part of home. Android asks for this under Accessibility, Installed apps.", if (m.lockAllowed) "On" else "Allow") { desk.askLock() }
+            Switch("Pinned apps", "Always on home, above the recent ones", if (m.pins.isEmpty()) "Add" else "${m.pinned.size}") { m.screen = Screen.PINS }
             Options("Colour", Theme.entries, m.theme, { it.label }) { m.choose(it) }
             Options("Clock", ClockFace.entries, m.face, { it.label }) { m.choose(it) }
             Options("Recent apps on home", (5..10).toList(), m.recents, { "$it" }) { m.recents(it) }
@@ -173,6 +177,27 @@ private fun <T> Options(name: String, all: List<T>, now: T, label: (T) -> String
     }
 }
 
+/** Pick the apps that always stay on home. Pinned ones come first, in their order. */
+@Composable
+fun PinsScreen(m: PitchModel) {
+    val look = LocalLook.current
+    // The order is fixed while the page is open, so a name never moves under the finger that tapped it.
+    val list = remember(m.installed) { m.pinned + m.installed.filter { it.key !in m.pins } }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Pinned apps", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.screen = Screen.HOME } }
+        Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
+            items(list, key = { it.key }) { a ->
+                val on = a.key in m.pins
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Checkbox) { m.pin(a) }, verticalAlignment = Alignment.CenterVertically) {
+                    Say(a.label, 21.sp, Modifier.weight(1f), if (on) FontWeight.Bold else FontWeight.Light)
+                    Say(if (on) "Pinned" else "Add", 15.sp, Modifier.padding(start = 16.dp), color = if (on) look.ink else look.sub)
+                }
+            }
+        }
+    }
+}
+
 /** Long press on any app. */
 @Composable
 fun AppMenu(m: PitchModel, desk: Desk, a: AppItem) {
@@ -181,6 +206,8 @@ fun AppMenu(m: PitchModel, desk: Desk, a: AppItem) {
     Dialog(close) {
         Column(Modifier.fillMaxWidth().background(look.line).padding(1.dp).background(look.page).padding(horizontal = 24.dp, vertical = 16.dp)) {
             Say(a.label, 25.sp, Modifier.padding(bottom = 8.dp), FontWeight.Bold)
+            Tap(if (a.key in m.pins) "Unpin" else "Pin to home", Modifier.fillMaxWidth()) { close(); m.pin(a) }
+            if (m.pins.indexOf(a.key) > 0) Tap("Move pin earlier", Modifier.fillMaxWidth()) { close(); m.pinEarlier(a) }
             Tap("App info", Modifier.fillMaxWidth()) { close(); m.apps.info(a) }
             Tap(if (a.key in m.off) "Show on home" else "Keep off home", Modifier.fillMaxWidth()) { close(); m.keepOff(a) }
             Tap("Uninstall", Modifier.fillMaxWidth()) { close(); desk.uninstall(a) }

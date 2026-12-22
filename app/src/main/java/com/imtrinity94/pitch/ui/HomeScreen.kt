@@ -6,7 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -51,6 +54,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 
 /** What the screens ask the phone to do. */
 interface Desk {
@@ -59,6 +63,8 @@ interface Desk {
     fun clockApp()
     fun timer(minutes: Int)
     fun shade()
+    fun lock()
+    fun askLock()
     fun web(q: String)
     fun store(q: String)
     fun go(action: String)
@@ -76,12 +82,23 @@ fun HomeScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     val touch = LocalHapticFeedback.current
     Column(
         Modifier.fillMaxSize()
-            .pointerInput(Unit) { detectTapGestures(onLongPress = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.screen = Screen.SETTINGS }) }
+            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.screen = Screen.SETTINGS }) }
             .pointerInput(Unit) {
-                var sum = 0f; var done = false
-                detectVerticalDragGestures(onDragStart = { sum = 0f; done = false }) { change, by ->
-                    change.consume(); sum += by
-                    if (!done && sum < -far) { done = true; m.startSearch() } else if (!done && sum > far) { done = true; desk.shade() }
+                // Seen before the app names see it, and acted on when the finger lifts, so a swipe that starts on an app never opens it.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    var mine = false; var by = Offset.Zero
+                    while (true) {
+                        val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                        by = c.position - down.position
+                        if (!mine) {
+                            if (c.isConsumed || (abs(by.x) > viewConfiguration.touchSlop && abs(by.x) >= abs(by.y))) return@awaitEachGesture
+                            mine = abs(by.y) > viewConfiguration.touchSlop
+                        }
+                        if (mine) c.consume()
+                        if (!c.pressed) break
+                    }
+                    if (mine && by.y < -far) m.startSearch() else if (mine && by.y > far) desk.shade()
                 }
             }
             .windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 14.dp),
@@ -93,7 +110,7 @@ fun HomeScreen(m: PitchModel, desk: Desk, wide: Boolean) {
             }
             Lists(m, desk, Modifier.weight(1f))
         } else {
-            Top(m, desk); Todo(m, 3); Lists(m, desk, Modifier.weight(1f))
+            Top(m, desk); Todo(m, if (m.pins.size > 2) 2 else 3); Lists(m, desk, Modifier.weight(1f))
         }
         Box(Modifier.fillMaxWidth().height(44.dp).clickable(role = Role.Button) { m.startSearch() }, Alignment.Center) { Say("Swipe up to search", 14.sp, weight = FontWeight.Medium, color = look.sub) }
     }
@@ -195,12 +212,25 @@ private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier) {
     val look = LocalLook.current
     val row = 44.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
     BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
-        val (r, u) = Day.share(((maxHeight - 72.dp) / row).toInt(), m.recents)
+        val pinned = m.pinned
+        // Two to a row, so they leave space for the lists below.
+        val pinRows = (pinned.size + 1) / 2
+        val taken = if (pinRows == 0) 0.dp else 36.dp + row * pinRows
+        val (r, u) = Day.share(((maxHeight - 72.dp - taken) / row).toInt(), m.recents)
         val recent = m.recent.take(r)
         val shown = recent.map { it.key }.toSet()
         // Rows the recent list leaves empty go to the usual apps.
         val usual = m.usual.filter { it.first.key !in shown }.take(if (recent.isEmpty()) u + r else u)
         Column {
+            if (pinned.isNotEmpty()) {
+                Heading("Pinned")
+                pinned.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
+                        pair.forEach { a -> Line(m, desk, a, "", row, Modifier.weight(1f), brief = true) }
+                        if (pair.size == 1) Box(Modifier.weight(1f))
+                    }
+                }
+            }
             if (recent.isNotEmpty()) { Heading("Recent"); recent.forEach { a -> Line(m, desk, a, m.spentOn(a).let { if (it.isEmpty()) "" else "$it today" }, row) } }
             if (usual.isNotEmpty()) {
                 val is24 = DateFormat.is24HourFormat(LocalContext.current)
@@ -217,19 +247,19 @@ private fun Heading(text: String) = Box(Modifier.height(36.dp), Alignment.Bottom
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Line(m: PitchModel, desk: Desk, a: AppItem, info: String, height: androidx.compose.ui.unit.Dp) {
+private fun Line(m: PitchModel, desk: Desk, a: AppItem, info: String, height: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier.fillMaxWidth(), brief: Boolean = false) {
     val look = LocalLook.current
     val touch = LocalHapticFeedback.current
     val news = m.waiting[a.owner]
     val tint = m.tints[a.owner]
     val c = if (news != null && tint != null) Color(0xFF000000.toInt() or Tone.readable(tint, look.black)) else look.ink
     Row(
-        Modifier.fillMaxWidth().height(height).combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a }, onClick = { desk.open(a) }),
+        modifier.height(height).combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a }, onClick = { desk.open(a) }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f)) {
-            Say(a.label, 24.sp, Modifier.alignByBaseline().weight(1f, fill = false), if (news != null) FontWeight.Bold else FontWeight.Light, c)
-            val text = if (news != null) (if (m.showText) news.text else "") else info
+            Say(a.label, if (brief) 21.sp else 24.sp, Modifier.alignByBaseline().weight(1f, fill = false), if (news != null) FontWeight.Bold else FontWeight.Light, c)
+            val text = if (brief) "" else if (news != null) (if (m.showText) news.text else "") else info
             if (text.isNotEmpty()) Say(text, 15.sp, Modifier.alignByBaseline().padding(start = 12.dp).weight(1f, fill = false), color = if (news != null) look.ink else look.sub, italic = true)
         }
         if (news != null) Say("${news.count}", 18.sp, Modifier.padding(start = 12.dp), FontWeight.Medium, c, italic = true) else Box(Modifier.width(0.dp))

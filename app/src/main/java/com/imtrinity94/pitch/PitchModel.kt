@@ -18,6 +18,7 @@ import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.Apps
 import com.imtrinity94.pitch.data.ClockFace
 import com.imtrinity94.pitch.data.LaunchLog
+import com.imtrinity94.pitch.data.LockService
 import com.imtrinity94.pitch.data.NoteService
 import com.imtrinity94.pitch.data.Paper
 import com.imtrinity94.pitch.data.Phone
@@ -35,7 +36,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 
-enum class Screen { HOME, APPS, TODO, SETTINGS }
+enum class Screen { HOME, APPS, TODO, SETTINGS, PINS }
 
 /** A place inside an app, such as one WhatsApp chat. */
 data class Place(val name: String, val app: AppItem, val shortcut: ShortcutInfo)
@@ -72,6 +73,8 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     var pictures by mutableStateOf(store.pictures); private set
     var skipSetup by mutableStateOf(store.skipSetup); private set
     var off by mutableStateOf(store.off); private set
+    var pins by mutableStateOf(store.pins); private set
+    var lockAllowed by mutableStateOf(false); private set
     var todo by mutableStateOf(store.todo); private set
     var timerEnd by mutableStateOf(store.timerEnd); private set
 
@@ -99,6 +102,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun appear() {
         usageAllowed = Phone.usageAllowed(context)
         notesAllowed = NoteService.allowed(context)
+        lockAllowed = LockService.allowed(context)
         NoteService.nudge(context)
         timerEnd = store.timerEnd
         // Android forgets timers when the phone restarts, so set a running one again.
@@ -163,7 +167,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun arrange(list: List<AppItem>, time: Long) {
         val byKey = list.associateBy { it.key }
-        val shown = byKey.keys - off
+        val shown = byKey.keys - off - pins.toSet()
         val zone = ZoneId.systemDefault()
         val unread = list.mapNotNull { a -> waiting[a.owner]?.let { a.key to it.count } }.toMap()
         val is24 = DateFormat.is24HourFormat(context)
@@ -224,6 +228,12 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun togglePictures() { pictures = !pictures; store.pictures = pictures }
     fun toggleSetup() { skipSetup = !skipSetup; store.skipSetup = skipSetup }
     fun keepOff(a: AppItem) { off = if (a.key in off) off - a.key else off + a.key; store.off = off; arrange() }
+
+    /** An uninstalled app is skipped but keeps its place in case it returns. */
+    val pinned: List<AppItem> get() = pins.mapNotNull { k -> installed.firstOrNull { it.key == k } }
+    private fun savePins(v: List<String>) { pins = v; store.pins = v; arrange() }
+    fun pin(a: AppItem) = savePins(if (a.key in pins) pins - a.key else pins + a.key)
+    fun pinEarlier(a: AppItem) { val i = pins.indexOf(a.key); if (i > 0) savePins(pins.toMutableList().apply { add(i - 1, removeAt(i)) }) }
 
     fun startTimer(minutes: Int) { timerEnd = System.currentTimeMillis() + minutes * 60_000L; store.timerEnd = timerEnd; Phone.startTimer(context, timerEnd) }
     fun stopTimer() { timerEnd = 0; store.timerEnd = 0; Phone.stopTimer(context) }

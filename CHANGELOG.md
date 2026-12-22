@@ -2,6 +2,12 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.2.0 (2026-12-22)
+
+- Double tap an empty part of home to lock the phone. Turn it on in Settings. Fingerprint and face still unlock.
+- Pinned apps: long press any app and choose "Pin to home", or pick them in Settings. They sit above the recent apps, two to a row, in your order.
+- Fixed: swiping up from an app's name could open that app instead of search.
+
 ## 0.1.0 (2026-12-22)
 
 First version.

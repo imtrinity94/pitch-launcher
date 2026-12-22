@@ -19,6 +19,8 @@ class Store(context: Context) {
     var skipSetup: Boolean get() = flag("skipSetup", false); set(v) = flag("skipSetup", false, v)
     /** Apps kept off home. They stay in search and the full list. */
     var off: Set<String> get() = p.getStringSet("off", emptySet()).orEmpty().toSet(); set(v) = p.edit().putStringSet("off", v).apply()
+    /** Pinned apps, in the owner's order. */
+    var pins: List<String> get() = p.getString("pins", "").orEmpty().split('\n').filter { it.isNotEmpty() }; set(v) = p.edit().putString("pins", v.joinToString("\n")).apply()
     var timerEnd: Long get() = p.getLong("timerEnd", 0); set(v) = p.edit().putLong("timerEnd", v).apply()
     /** Phone usage has been copied into the launch log up to this moment. */
     var usageAt: Long get() = p.getLong("usageAt", 0); set(v) = p.edit().putLong("usageAt", v).apply()
