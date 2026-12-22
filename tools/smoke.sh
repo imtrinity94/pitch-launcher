@@ -21,6 +21,7 @@ sleep 3; home; home
 hold Settings; shot 1-menu; tap "Pin to home"; hold Chrome; tap "Pin to home"; shot 2-home
 XY=$(where Phone); [ -n "$XY" ] || XY="200 1700"; set -- $XY; adb shell input swipe $1 $2 $1 $(($2-700)) 250; shot 3-search; adb shell dumpsys input_method | grep -q "mInputShown=true" || { echo "Keyboard not in front"; BAD=1; }; front "Swipe up from an app"
 adb shell input text se; shot 4-typed; front "Typing"
+home; adb shell input swipe 900 1900 900 1200 200; sleep 1; adb exec-out screencap -p > shots/4b-keyboard.png
 home; adb shell input swipe 200 1300 950 1300 250; shot 5-feed; front "Feed"
 home; adb shell wm size 1968x2184; sleep 4; home; shot 6-unfolded; front "Unfolded"
 adb shell wm size 1080x2520; sleep 3; home; adb shell dumpsys accessibility | grep -i "bound services" ; adb shell "input tap 900 2050 & sleep 0.15; input tap 900 2050"; sleep 3
