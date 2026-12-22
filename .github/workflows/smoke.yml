@@ -1,10 +1,8 @@
 name: Smoke test
 
-# Opens every page on an emulator at the Fold 7's sizes. Push to the smoke branch, or start it by hand.
+# Opens every page on an emulator at the Fold 7's sizes. Runs only when started by hand.
 on:
   workflow_dispatch:
-  push:
-    branches: [ smoke ]
 
 permissions:
   contents: write
