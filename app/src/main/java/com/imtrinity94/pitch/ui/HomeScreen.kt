@@ -80,8 +80,10 @@ fun HomeScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     val look = LocalLook.current
     val far = with(LocalDensity.current) { 48.dp.toPx() }
     val touch = LocalHapticFeedback.current
+    // The pictures are made for a black page.
+    val wall = if (look.black) rememberWall(m.wall, wide) else null
     Column(
-        Modifier.fillMaxSize()
+        Modifier.fillMaxSize().over(wall)
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.screen = Screen.SETTINGS }) }
             .pointerInput(Unit) {
                 // Seen before the app names see it, and acted on when the finger lifts, so a swipe that starts on an app never opens it.

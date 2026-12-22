@@ -3,6 +3,9 @@ package com.imtrinity94.pitch.data
 import android.content.Context
 
 enum class Theme(val label: String) { BLACK("Black"), WHITE("White"), PHONE("Follow phone") }
+enum class WallName(val label: String) { NONE("Plain black"), DUNE("Dune"), GIANT("Giant"), SUMMIT("Summit"), CANYON("Canyon"), TIDE("Tide"), LEAF("Leaf"), LAVA("Lava"), BLOOM("Bloom"), RINGS("Rings") }
+/** How the list of all apps looks. */
+enum class AppLook(val label: String) { COLOUR("By colour, no names"), NAMES("A to Z, with names") }
 enum class ClockFace(val label: String) { METROPOLIS("Metropolis"), PLEX("Plex, taller") }
 
 /** The owner's choices and tasks, in this app's private storage. */
@@ -13,6 +16,10 @@ class Store(context: Context) {
 
     var theme: Theme get() = Theme.entries.firstOrNull { it.name == p.getString("theme", null) } ?: Theme.BLACK; set(v) = p.edit().putString("theme", v.name).apply()
     var face: ClockFace get() = ClockFace.entries.firstOrNull { it.name == p.getString("face", null) } ?: ClockFace.METROPOLIS; set(v) = p.edit().putString("face", v.name).apply()
+    var wall: WallName get() = WallName.entries.firstOrNull { it.name == p.getString("wall", null) } ?: WallName.DUNE; set(v) = p.edit().putString("wall", v.name).apply()
+    var appLook: AppLook get() = AppLook.entries.firstOrNull { it.name == p.getString("appLook", null) } ?: AppLook.COLOUR; set(v) = p.edit().putString("appLook", v.name).apply()
+    /** "" for Pitch's bare symbols, "own" for each app's normal icon, or an icon pack's package name. */
+    var icons: String get() = p.getString("icons", "").orEmpty(); set(v) = p.edit().putString("icons", v).apply()
     var recents: Int get() = p.getInt("recents", 6); set(v) = p.edit().putInt("recents", v).apply()
     var showText: Boolean get() = flag("showText", true); set(v) = flag("showText", true, v)
     var pictures: Boolean get() = flag("pictures", true); set(v) = flag("pictures", true, v)

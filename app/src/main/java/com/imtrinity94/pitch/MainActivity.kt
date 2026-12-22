@@ -52,6 +52,7 @@ import com.imtrinity94.pitch.ui.Look
 import com.imtrinity94.pitch.ui.PinsScreen
 import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
+import com.imtrinity94.pitch.ui.WallsScreen
 import com.imtrinity94.pitch.ui.look
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity(), Desk {
                 CompositionLocalProvider(LocalLook provides look) {
                     when (m.screen) {
                         Screen.APPS -> AppsScreen(m, this@MainActivity, wide)
+                        Screen.WALLS -> WallsScreen(m, wide)
                         Screen.PINS -> PinsScreen(m)
                         Screen.TODO -> TodoScreen(m)
                         Screen.SETTINGS -> SettingsScreen(m, this@MainActivity)

@@ -15,12 +15,15 @@ import com.imtrinity94.pitch.core.Launch
 import com.imtrinity94.pitch.core.Ranker
 import com.imtrinity94.pitch.core.Search
 import com.imtrinity94.pitch.data.AppItem
+import com.imtrinity94.pitch.data.AppLook
 import com.imtrinity94.pitch.data.Apps
 import com.imtrinity94.pitch.data.Backdrop
 import com.imtrinity94.pitch.data.ClockFace
+import com.imtrinity94.pitch.data.IconPack
 import com.imtrinity94.pitch.data.LaunchLog
 import com.imtrinity94.pitch.data.LockService
 import com.imtrinity94.pitch.data.NoteService
+import com.imtrinity94.pitch.data.PackInfo
 import com.imtrinity94.pitch.data.Paper
 import com.imtrinity94.pitch.data.Phone
 import com.imtrinity94.pitch.data.Print
@@ -28,6 +31,7 @@ import com.imtrinity94.pitch.data.Store
 import com.imtrinity94.pitch.data.Story
 import com.imtrinity94.pitch.data.Theme
 import com.imtrinity94.pitch.data.Waiting
+import com.imtrinity94.pitch.data.WallName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -38,7 +42,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 
-enum class Screen { HOME, APPS, TODO, SETTINGS, PINS }
+enum class Screen { HOME, APPS, TODO, SETTINGS, PINS, WALLS }
 
 /** A place inside an app, such as one WhatsApp chat. */
 data class Place(val name: String, val app: AppItem, val shortcut: ShortcutInfo)
@@ -76,6 +80,30 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     var showText by mutableStateOf(store.showText); private set
     var pictures by mutableStateOf(store.pictures); private set
     var skipSetup by mutableStateOf(store.skipSetup); private set
+    var wall by mutableStateOf(store.wall); private set
+    fun choose(v: WallName) { wall = v; store.wall = v }
+    var appLook by mutableStateOf(store.appLook); private set
+    fun choose(v: AppLook) { appLook = v; store.appLook = v }
+    var icons by mutableStateOf(store.icons); private set
+    var packs by mutableStateOf<List<PackInfo>>(emptyList()); private set
+    /** All apps in the order of their icons' colours. Ready before the list is first opened. */
+    var byColour by mutableStateOf<List<AppItem>>(emptyList()); private set
+    private var sorting: Job? = null
+    fun useIcons(from: String) { store.icons = from; icons = from; dress(true) }
+    fun findPacks() { viewModelScope.launch { packs = withContext(Dispatchers.IO) { IconPack.installed(context) } } }
+    private fun dress(change: Boolean) {
+        val list = installed
+        sorting?.cancel()
+        sorting = viewModelScope.launch {
+            byColour = withContext(Dispatchers.IO) {
+                if (change) apps.use(store.icons)
+                list.map { it to apps.order(it) }.sortedWith(compareBy({ it.second / 12 }, { it.first.label.lowercase() })).map { it.first }
+            }
+            if (change) iconsAt++
+        }
+    }
+    /** Goes up when the icons change, so pictures already on screen are drawn again. */
+    var iconsAt by mutableStateOf(0); private set
     var off by mutableStateOf(store.off); private set
     var pins by mutableStateOf(store.pins); private set
     var lockAllowed by mutableStateOf(false); private set
@@ -94,6 +122,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     private var likely: Map<String, Double> = emptyMap()
     private var places: List<Place> = emptyList()
     private var loading: Job? = null
+    private var first = true
     private var ranking: Job? = null
 
     init {
@@ -129,7 +158,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     private fun reload() {
         loading?.cancel()
-        loading = viewModelScope.launch { installed = withContext(Dispatchers.IO) { apps.load() }; colour(); rank() }
+        loading = viewModelScope.launch { installed = withContext(Dispatchers.IO) { if (first) { first = false; apps.use(store.icons) }; apps.load() }; colour(); dress(false); rank() }
     }
 
     private fun colour() {

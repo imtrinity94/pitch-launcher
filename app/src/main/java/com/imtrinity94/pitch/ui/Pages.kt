@@ -2,6 +2,7 @@ package com.imtrinity94.pitch.ui
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -47,10 +51,12 @@ import coil.compose.AsyncImage
 import com.imtrinity94.pitch.PitchModel
 import com.imtrinity94.pitch.Screen
 import com.imtrinity94.pitch.data.AppItem
+import com.imtrinity94.pitch.data.AppLook
 import com.imtrinity94.pitch.data.ClockFace
 import com.imtrinity94.pitch.data.Paper
 import com.imtrinity94.pitch.data.Story
 import com.imtrinity94.pitch.data.Theme
+import com.imtrinity94.pitch.data.WallName
 
 /** The page to the left of home: the latest edition of The Hinge Times. */
 @Composable
@@ -147,8 +153,16 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Switch("Setup reminder on home", "", if (m.skipSetup) "Off" else "On") { m.toggleSetup() }
             Switch("Double tap to lock", "Double tap an empty part of home. Android asks for this under Accessibility, Installed apps.", if (m.lockAllowed) "On" else "Allow") { desk.askLock() }
             Switch("Pinned apps", "Always on home, above the recent ones", if (m.pins.isEmpty()) "Add" else "${m.pinned.size}") { m.screen = Screen.PINS }
+            Switch("Wallpaper", if (look.black) "Text changes ink where the picture is bright" else "Shows when the colour below is black", m.wall.label) { m.screen = Screen.WALLS }
             Options("Colour", Theme.entries, m.theme, { it.label }) { m.choose(it) }
             Switch("Plain wallpaper", "Sets the phone's home wallpaper to the colour above, so no picture flashes past when apps open and close. Turning this off does not bring the old picture back.", if (m.plain) "On" else "Off") { m.togglePlain() }
+            Options("All apps", AppLook.entries, m.appLook, { it.label }) { m.choose(it) }
+            LaunchedEffect(Unit) { m.findPacks() }
+            Say("Icons", 14.sp, Modifier.padding(top = 22.dp), color = look.sub)
+            (listOf("" to "Pitch symbols", "own" to "Each app's own icon") + m.packs.map { it.pkg to it.label }).forEach { (id, name) ->
+                Switch(name, if (id == "") "Only the drawing, without a box, in the app's colour" else "", if (m.icons == id) "On" else "Use") { m.useIcons(id) }
+            }
+            Say(if (m.packs.isEmpty()) "Install any Android icon pack and it appears here." else "Apps that a pack doesn't cover keep their Pitch symbol.", 14.sp, Modifier.padding(top = 10.dp), color = look.sub, lines = 3, line = 20.sp)
             Options("Clock", ClockFace.entries, m.face, { it.label }) { m.choose(it) }
             Options("Recent apps on home", (5..10).toList(), m.recents, { "$it" }) { m.recents(it) }
             Say("When space runs short, two rows are kept for your usual apps.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
@@ -182,6 +196,24 @@ private fun <T> Options(name: String, all: List<T>, now: T, label: (T) -> String
     Say(name, 14.sp, Modifier.padding(top = 22.dp), color = look.sub)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(22.dp)) {
         all.forEach { v -> Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.RadioButton) { pick(v) }, Alignment.Center) { Say(label(v), 18.sp, weight = if (v == now) FontWeight.Bold else FontWeight.Light, color = if (v == now) look.ink else look.sub) } }
+    }
+}
+
+@Composable
+fun WallsScreen(m: PitchModel, wide: Boolean) {
+    val look = LocalLook.current
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Wallpaper", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.screen = Screen.HOME } }
+        Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
+        LazyVerticalGrid(GridCells.Fixed(if (wide) 5 else 3), Modifier.weight(1f), contentPadding = PaddingValues(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            items(WallName.entries, key = { it.name }) { w ->
+                val on = w == m.wall
+                Column(Modifier.clickable(role = Role.RadioButton) { m.choose(w); m.screen = Screen.HOME }) {
+                    WallPicture(w, Modifier.fillMaxWidth().aspectRatio(411f / 960f).border(if (on) 3.dp else 1.dp, if (on) look.ink else look.line))
+                    Say(w.label, 15.sp, Modifier.padding(top = 8.dp), if (on) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+        }
     }
 }
 

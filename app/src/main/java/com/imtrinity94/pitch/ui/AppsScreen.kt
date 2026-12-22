@@ -53,6 +53,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -65,6 +67,7 @@ import com.imtrinity94.pitch.PitchModel
 import com.imtrinity94.pitch.Screen
 import com.imtrinity94.pitch.core.Search
 import com.imtrinity94.pitch.data.AppItem
+import com.imtrinity94.pitch.data.AppLook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -96,7 +99,9 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     var dragging by remember { mutableStateOf(false) }
     val columns = if (wide) 8 else 4
     val all = remember(m.installed) { Search.byLetter(m.installed) { it.label } }
-    val apps = remember(q, all) { if (q.isEmpty()) all.flatMap { it.second } else m.find(q) }
+    // Names come back while typing, when they help.
+    val bare = m.appLook == AppLook.COLOUR && q.isEmpty()
+    val apps = remember(q, all, bare, m.byColour) { if (q.isNotEmpty()) m.find(q) else if (bare && m.byColour.isNotEmpty()) m.byColour else all.flatMap { it.second } }
     val rest = remember(q, m.installed) {
         if (q.isEmpty()) emptyList() else m.findPlaces(q).map { p -> Found(p.name, p.app.label) { if (m.open(p)) m.screen = Screen.HOME else desk.say("${p.app.label} could not open that") } } +
             PLACES.filter { Search.text(it.first, q) != null }.take(3).map { (n, action) -> Found(n, "Settings") { desk.go(action) } } +
@@ -144,9 +149,9 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
             val first = if (q.isEmpty()) apps else apps.take(columns * 3)
             LazyVerticalGrid(
                 GridCells.Fixed(columns), Modifier.fillMaxSize().nestedScroll(pull), grid,
-                contentPadding = PaddingValues(start = 16.dp, end = if (q.isEmpty()) 44.dp else 16.dp, top = 14.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = if (q.isEmpty() && !bare) 44.dp else 16.dp, top = 14.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(first, key = { it.key }) { a -> Cell(m, a, { desk.open(a) }) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a } }
+                items(first, key = { it.key }) { a -> Cell(m, a, bare, { desk.open(a) }) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a } }
                 if (rest.isNotEmpty()) item("rest", span = { GridItemSpan(maxLineSpan) }) {
                     Column(Modifier.padding(horizontal = 8.dp)) {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(look.line))
@@ -158,9 +163,9 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
                     }
                 }
                 // Nothing is lost when more apps match than three rows hold.
-                if (first.size < apps.size) items(apps.drop(first.size), key = { it.key }) { a -> Cell(m, a, { desk.open(a) }) { m.held = a } }
+                if (first.size < apps.size) items(apps.drop(first.size), key = { it.key }) { a -> Cell(m, a, false, { desk.open(a) }) { m.held = a } }
             }
-            if (q.isEmpty() && all.isNotEmpty()) {
+            if (q.isEmpty() && !bare && all.isNotEmpty()) {
                 val starts = remember(all) { var i = 0; all.map { g -> i.also { i += g.second.size } } }
                 var on by remember { mutableStateOf(-1) }
                 val go = { i: Int -> if (i != on) { on = i; dragging = true; touch.performHapticFeedback(HapticFeedbackType.TextHandleMove); scope.launch { grid.scrollToItem(starts[i]) } } }
@@ -186,10 +191,10 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Cell(m: PitchModel, a: AppItem, open: () -> Unit, hold: () -> Unit) {
-    val image by produceState(m.apps.iconNow(a.key), a.key) { if (value == null) value = withContext(Dispatchers.IO) { m.apps.icon(a) } }
-    Column(Modifier.fillMaxWidth().combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = hold, onClick = open).padding(vertical = 4.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(50.dp)) { image?.let { Image(it, null, Modifier.fillMaxSize()) } }
-        Say(a.label, 12.sp, Modifier.padding(top = 7.dp), lines = 1, style = TextStyle(textAlign = TextAlign.Center))
+private fun Cell(m: PitchModel, a: AppItem, bare: Boolean, open: () -> Unit, hold: () -> Unit) {
+    val image by produceState(m.apps.iconNow(a.key), a.key, m.iconsAt) { value = m.apps.iconNow(a.key) ?: withContext(Dispatchers.IO) { m.apps.icon(a) } }
+    Column(Modifier.fillMaxWidth().combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = hold, onClick = open).semantics { contentDescription = a.label }.padding(vertical = if (bare) 14.dp else 4.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(if (bare) 58.dp else 50.dp)) { image?.let { Image(it, null, Modifier.fillMaxSize()) } }
+        if (!bare) Say(a.label, 12.sp, Modifier.padding(top = 7.dp), lines = 1, style = TextStyle(textAlign = TextAlign.Center))
     }
 }

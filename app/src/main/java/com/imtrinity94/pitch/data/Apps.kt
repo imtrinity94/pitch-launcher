@@ -10,6 +10,11 @@ import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
@@ -47,19 +52,89 @@ class Apps(private val context: Context) {
 
     fun iconNow(key: String): ImageBitmap? = icons[key]
     private fun drawable(a: AppItem) = launcher.resolveActivity(Intent().setComponent(a.component), a.user)?.getBadgedIcon(0)
-    fun icon(a: AppItem): ImageBitmap? = icons[a.key] ?: runCatching { drawable(a)?.toBitmap(168, 168)?.asImageBitmap() }.getOrNull()?.also { icons[a.key] = it }
+    /** "" for bare symbols, "own" for normal icons, or an icon pack's package name. */
+    @Volatile var source = ""; private set
+    @Volatile private var pack: IconPack? = null
+    fun use(from: String) {
+        pack = if (from.isEmpty() || from == "own") null else IconPack.open(context, from)
+        source = if (from.isNotEmpty() && from != "own" && pack == null) "" else from
+        icons.clear(); tones.clear()
+    }
+
+    fun icon(a: AppItem): ImageBitmap? = icons[a.key] ?: runCatching {
+        val from = source
+        val b = pack?.icon(a.component)?.toBitmap(SIZE, SIZE) ?: if (from == "own") drawable(a)?.toBitmap(SIZE, SIZE) else symbol(a)
+        b?.asImageBitmap()
+    }.getOrNull()?.also { icons[a.key] = it }
+
+    /** The app's own drawing without the plate behind it, in the app's colour. */
+    private fun symbol(a: AppItem): Bitmap? {
+        val d = launcher.resolveActivity(Intent().setComponent(a.component), a.user)?.getIcon(0) ?: return null
+        val out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        // The layers of an icon are 108 units wide with the drawing in the middle, so draw large and keep the middle.
+        fun middle(layer: Drawable, units: Int): Bitmap {
+            val full = SIZE * 108 / units; val edge = (full - SIZE) / 2
+            layer.setBounds(-edge, -edge, SIZE + edge, SIZE + edge); layer.draw(Canvas(out)); return out
+        }
+        val colour = 0xFF000000.toInt() or Tone.readable(tint(a) ?: 0xFFFFFF, true)
+        if (d is AdaptiveIconDrawable) {
+            if (Build.VERSION.SDK_INT >= 33) d.monochrome?.let { return trim(middle(it.mutate().apply { setTint(colour) }, 72)) }
+            val front = d.foreground ?: return d.toBitmap(SIZE, SIZE)
+            middle(front, 72)
+            val pixels = IntArray(SIZE * SIZE).also { out.getPixels(it, 0, SIZE, 0, 0, SIZE, SIZE) }
+            val solid = pixels.count { it ushr 24 > 200 }
+            // A drawing that fills everything has its plate painted in, and an empty one has nothing to show.
+            if (solid > pixels.size * 0.86 || solid < pixels.size * 0.02) return d.toBitmap(SIZE, SIZE)
+            // One flat colour that would vanish on black takes the app's own colour.
+            val seen = pixels.filter { it ushr 24 > 200 }
+            val spread = seen.maxOf { Tone.light(it and 0xFFFFFF) } - seen.minOf { Tone.light(it and 0xFFFFFF) }
+            if (spread < 0.12) { for (i in pixels.indices) pixels[i] = (pixels[i] and 0xFF000000.toInt()) or (colour and 0xFFFFFF); out.setPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE) }
+            else if (seen.maxOf { Tone.light(it and 0xFFFFFF) } < 0.12) return d.toBitmap(SIZE, SIZE)
+            return trim(out)
+        }
+        return d.toBitmap(SIZE, SIZE)
+    }
+
+    /** Cuts away empty margins, so every symbol is about the same size. */
+    private fun trim(b: Bitmap): Bitmap {
+        val p = IntArray(SIZE * SIZE); b.getPixels(p, 0, SIZE, 0, 0, SIZE, SIZE)
+        var l = SIZE; var t = SIZE; var r = -1; var e = -1
+        for (y in 0 until SIZE) for (x in 0 until SIZE) if (p[y * SIZE + x] ushr 24 > 40) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > e) e = y }
+        if (r < l || e < t) return b
+        val side = maxOf(r - l + 1, e - t + 1)
+        // Never enlarge more than about one and a half times, or thin drawings turn soft.
+        val scale = minOf(SIZE * 0.94f / side, 1.6f)
+        val out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        Canvas(out).apply {
+            translate(SIZE / 2f, SIZE / 2f); scale(scale, scale); translate(-(l + r + 1) / 2f, -(t + e + 1) / 2f)
+            drawBitmap(b, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        }
+        return out
+    }
+
+    /** Where an app sits when the list is sorted by colour: hue first, then the ones without a colour. */
+    private val tones = ConcurrentHashMap<String, Int>()
+    fun order(a: AppItem): Int = tones.getOrPut(a.key) {
+        val c = (pack?.icon(a.component)?.let(::main) ?: tint(a)) ?: return@getOrPut 1000
+        val hsv = FloatArray(3); Color.colorToHSV(0xFF000000.toInt() or c, hsv)
+        // Start just before red, so pinkish reds and oranges are not torn apart.
+        ((hsv[0] + 15) % 360).toInt()
+    }
 
     /** The icon's own colour as 0xRRGGBB, or null when it has none. */
-    fun tint(a: AppItem): Int? = runCatching {
+    fun tint(a: AppItem): Int? = tints.getOrPut(a.key) { drawable(a)?.let(::main) ?: -1 }.takeIf { it >= 0 }
+    private val tints = ConcurrentHashMap<String, Int>()
+    private fun main(d: Drawable): Int? = runCatching {
         val n = 48
         val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
-        drawable(a)?.apply { setBounds(0, 0, n, n) }?.draw(Canvas(b)) ?: return null
+        d.setBounds(0, 0, n, n); d.draw(Canvas(b))
         val pixels = IntArray(n * n)
         b.getPixels(pixels, 0, n, 0, 0, n, n)
         Tone.main(pixels)
     }.getOrNull()
 
-    fun forget(pkg: String) { icons.keys.removeAll { it.startsWith("$pkg#") } }
+    fun forget(pkg: String) { for (m in listOf(icons, tones, tints)) m.keys.removeAll { it.startsWith("$pkg#") } }
+    private companion object { const val SIZE = 192 }
 
     fun open(a: AppItem): Boolean = runCatching { launcher.startMainActivity(a.component, a.user, null, null) }.isSuccess
     fun info(a: AppItem) { runCatching { launcher.startAppDetailsActivity(a.component, a.user, null, null) } }

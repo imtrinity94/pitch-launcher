@@ -22,6 +22,9 @@ hold Settings; shot 1-menu; tap "Pin to home"; hold Chrome; tap "Pin to home"; s
 XY=$(where Phone); [ -n "$XY" ] || XY="200 1700"; set -- $XY; adb shell input swipe $1 $2 $1 $(($2-700)) 250; shot 3-search; adb shell dumpsys input_method | grep -q "mInputShown=true" || { echo "Keyboard not in front"; BAD=1; }; front "Swipe up from an app"
 adb shell input text se; shot 4-typed; front "Typing"
 home; adb shell input swipe 900 1900 900 1200 200; sleep 1; adb exec-out screencap -p > shots/4b-keyboard.png
+for w in Giant Leaf Rings; do
+  home; adb shell input swipe 900 2050 900 2050 900; sleep 1; tap Wallpaper; [ $w = Giant ] && shot 4c-walls; tap $w; sleep 1; shot 4d-$w
+done
 home; adb shell input swipe 200 1300 950 1300 250; shot 5-feed; front "Feed"
 home; adb shell wm size 1968x2184; sleep 4; home; shot 6-unfolded; front "Unfolded"
 adb shell wm size 1080x2520; sleep 3; home; adb shell dumpsys accessibility | grep -i "bound services" ; adb shell "input tap 900 2050 & sleep 0.15; input tap 900 2050"; sleep 3
