@@ -1,0 +1,252 @@
+package com.imtrinity94.pitch
+
+import android.app.Application
+import android.content.pm.ShortcutInfo
+import android.os.Process
+import android.text.format.DateFormat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.imtrinity94.pitch.core.Day
+import com.imtrinity94.pitch.core.Hints
+import com.imtrinity94.pitch.core.Launch
+import com.imtrinity94.pitch.core.Ranker
+import com.imtrinity94.pitch.core.Search
+import com.imtrinity94.pitch.data.AppItem
+import com.imtrinity94.pitch.data.Apps
+import com.imtrinity94.pitch.data.ClockFace
+import com.imtrinity94.pitch.data.LaunchLog
+import com.imtrinity94.pitch.data.NoteService
+import com.imtrinity94.pitch.data.Paper
+import com.imtrinity94.pitch.data.Phone
+import com.imtrinity94.pitch.data.Store
+import com.imtrinity94.pitch.data.Story
+import com.imtrinity94.pitch.data.Theme
+import com.imtrinity94.pitch.data.Waiting
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.ZoneId
+
+enum class Screen { HOME, APPS, TODO, SETTINGS }
+
+/** A place inside an app, such as one WhatsApp chat. */
+data class Place(val name: String, val app: AppItem, val shortcut: ShortcutInfo)
+
+class PitchModel(app: Application) : AndroidViewModel(app) {
+    private val context get() = getApplication<Application>()
+    val apps = Apps(app)
+    private val store = Store(app)
+    private val log = LaunchLog(app)
+    private val lock = Mutex()
+
+    var screen by mutableStateOf(Screen.HOME)
+    var homePresses by mutableStateOf(0); private set
+    var held by mutableStateOf<AppItem?>(null)
+
+    var now by mutableStateOf(System.currentTimeMillis()); private set
+    var installed by mutableStateOf<List<AppItem>>(emptyList()); private set
+    /** More than fit; home shows as many as there is room for. */
+    var recent by mutableStateOf<List<AppItem>>(emptyList()); private set
+    var usual by mutableStateOf<List<Pair<AppItem, String>>>(emptyList()); private set
+    var spent by mutableStateOf<Map<String, Long>>(emptyMap()); private set
+    var waiting by mutableStateOf<Map<String, Waiting>>(emptyMap()); private set
+    /** Icon colours of apps that have had a notification, by owner. */
+    var tints by mutableStateOf<Map<String, Int?>>(emptyMap()); private set
+    var alarm by mutableStateOf(0L); private set
+    var usageAllowed by mutableStateOf(true); private set
+    var notesAllowed by mutableStateOf(true); private set
+    var isHome by mutableStateOf(true)
+
+    var theme by mutableStateOf(store.theme); private set
+    var face by mutableStateOf(store.face); private set
+    var recents by mutableStateOf(store.recents); private set
+    var showText by mutableStateOf(store.showText); private set
+    var pictures by mutableStateOf(store.pictures); private set
+    var skipSetup by mutableStateOf(store.skipSetup); private set
+    var off by mutableStateOf(store.off); private set
+    var todo by mutableStateOf(store.todo); private set
+    var timerEnd by mutableStateOf(store.timerEnd); private set
+
+    /** Null until read, or when the installed Hinge Times does not share. */
+    var stories by mutableStateOf<List<Story>?>(null); private set
+    var paperInstalled by mutableStateOf(true); private set
+    var paperRead by mutableStateOf(false); private set
+
+    private var launches: List<Launch> = emptyList()
+    private var likely: Map<String, Double> = emptyMap()
+    private var places: List<Place> = emptyList()
+    private var loading: Job? = null
+    private var ranking: Job? = null
+
+    init {
+        viewModelScope.launch { NoteService.waiting.collect { waiting = it; colour() } }
+        reload()
+    }
+    private val watcher = apps.watch { pkg -> pkg?.let(apps::forget); reload() }
+    override fun onCleared() { apps.unwatch(watcher) }
+
+    fun homePressed() { screen = Screen.HOME; held = null; homePresses++ }
+
+    /** Home came into view. The order changes only here, so apps never move under a finger. */
+    fun appear() {
+        usageAllowed = Phone.usageAllowed(context)
+        notesAllowed = NoteService.allowed(context)
+        NoteService.nudge(context)
+        timerEnd = store.timerEnd
+        // Android forgets timers when the phone restarts, so set a running one again.
+        if (timerEnd > System.currentTimeMillis()) Phone.startTimer(context, timerEnd)
+        tick()
+        rank()
+    }
+
+    /** Runs when the minute changes while home is showing. */
+    fun tick() {
+        now = System.currentTimeMillis()
+        alarm = Phone.nextAlarm(context)
+        if (timerEnd in 1..now) { timerEnd = 0 }
+    }
+
+    private fun reload() {
+        loading?.cancel()
+        loading = viewModelScope.launch { installed = withContext(Dispatchers.IO) { apps.load() }; colour(); rank() }
+    }
+
+    private fun colour() {
+        val need = waiting.keys.filter { it !in tints }
+        if (need.isEmpty() || installed.isEmpty()) return
+        viewModelScope.launch {
+            val got = withContext(Dispatchers.IO) { need.mapNotNull { k -> installed.firstOrNull { it.owner == k }?.let { k to apps.tint(it) } }.toMap() }
+            tints = tints + got
+        }
+    }
+
+    private class Read(val launches: List<Launch>, val spent: Map<String, Long>)
+
+    /** Copies new phone usage into the log and works out today's screen time. */
+    private suspend fun read(list: List<AppItem>, time: Long): Read = withContext(NonCancellable + Dispatchers.IO) {
+        lock.withLock {
+            val oldest = time - Ranker.KEEP_DAYS * 86_400_000L
+            val midnight = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            if (!Phone.usageAllowed(context)) return@withLock Read(log.read(oldest), emptyMap())
+            val first = list.filter { it.user == Process.myUserHandle() }.groupBy { it.pkg }.mapValues { it.value.first().key }
+            val seen = store.usageAt
+            val from = if (seen == 0L) time - 10 * 86_400_000L else minOf(seen, midnight - 3 * 3_600_000L)
+            val steps = apps.steps(from, time)
+            val new = Day.openings(steps, seen).mapNotNull { (p, at) -> first[p]?.let { Launch(it, at) } }
+            // The phone's record replaces what Pitch had noted for the same apps before it was allowed to read it.
+            if (seen == 0L) { val own = first.values.toSet(); log.replace(log.read(oldest).filter { it.key !in own }) }
+            log.add(new)
+            if (steps.isNotEmpty()) store.usageAt = maxOf(seen, steps.last().at)
+            Read(log.read(oldest), Day.screenTime(steps, midnight, time).filterKeys { it in first })
+        }
+    }
+
+    private fun rank() {
+        val list = installed
+        if (list.isEmpty()) return
+        val time = System.currentTimeMillis()
+        ranking?.cancel()
+        ranking = viewModelScope.launch {
+            val got = read(list, time)
+            launches = got.launches; spent = got.spent
+            arrange(list, time)
+        }
+    }
+
+    private suspend fun arrange(list: List<AppItem>, time: Long) {
+        val byKey = list.associateBy { it.key }
+        val shown = byKey.keys - off
+        val zone = ZoneId.systemDefault()
+        val unread = list.mapNotNull { a -> waiting[a.owner]?.let { a.key to it.count } }.toMap()
+        val is24 = DateFormat.is24HourFormat(context)
+        val audio = if (Phone.earbuds(context)) list.filter { it.audio }.map { it.key }.toSet() else emptySet()
+        val starters = STARTERS.mapNotNull { s -> list.firstOrNull { it.pkg in s }?.key }
+        val l = launches
+        val (a, b) = withContext(Dispatchers.Default) {
+            likely = Ranker.scores(l, time, zone)
+            val r = Day.recent(l, shown, 10)
+            // Enough to fill the page whatever share the recent apps take; home drops the ones already shown.
+            r to Ranker.rank(l, shown, Hints(unread = unread, audio = audio, starters = starters), time, zone, 18) { h -> if (is24) "$h:00" else "${(h + 11) % 12 + 1} ${if (h < 12) "am" else "pm"}" }
+        }
+        recent = a.mapNotNull { byKey[it] }
+        usual = b.mapNotNull { r -> byKey[r.key]?.let { it to if (r.why.startsWith("Often") || r.why.startsWith("Ear")) r.why.replaceFirstChar(Char::lowercase) else "" } }
+    }
+    private fun arrange() { viewModelScope.launch { arrange(installed, System.currentTimeMillis()) } }
+
+    val screenTime: Long get() = spent.values.sum()
+    fun spentOn(a: AppItem): String = if (a.user == Process.myUserHandle()) Day.spent(spent[a.pkg] ?: 0) else ""
+    fun topApps(): List<Pair<String, String>> = spent.entries.sortedByDescending { it.value }.take(5).mapNotNull { (p, ms) ->
+        val name = installed.firstOrNull { it.pkg == p }?.label; val t = Day.spent(ms)
+        if (name == null || t.isEmpty()) null else name to t
+    }
+
+    fun open(a: AppItem): Boolean {
+        val ok = apps.open(a)
+        if (ok) learn(a) else reload()
+        return ok
+    }
+    fun open(p: Place): Boolean = apps.open(p.shortcut).also { if (it) learn(p.app) }
+
+    /** The phone's own record covers this already when Pitch may read it, except for other profiles. */
+    private fun learn(a: AppItem) {
+        if (usageAllowed && a.user == Process.myUserHandle()) return
+        val l = Launch(a.key, System.currentTimeMillis())
+        viewModelScope.launch(NonCancellable + Dispatchers.IO) { lock.withLock { log.add(listOf(l)) } }
+    }
+
+    fun startSearch() {
+        screen = Screen.APPS
+        viewModelScope.launch {
+            places = withContext(Dispatchers.IO) {
+                val mine = installed.filter { it.user == Process.myUserHandle() }.associateBy { it.pkg }
+                apps.shortcuts().mapNotNull { s ->
+                    val name = (s.longLabel ?: s.shortLabel)?.toString()?.trim().orEmpty()
+                    mine[s.`package`]?.let { if (name.isEmpty()) null else Place(name, it, s) }
+                }
+            }
+        }
+    }
+    fun find(q: String): List<AppItem> = Search.find(installed, { it.label }, { likely[it.key] ?: 0.0 }) { Search.text(it, q) }
+    fun findPlaces(q: String): List<Place> = Search.find(places, { it.name }, { likely[it.app.key] ?: 0.0 }) { Search.text(it, q) }.take(4)
+
+    fun choose(v: Theme) { theme = v; store.theme = v }
+    fun choose(v: ClockFace) { face = v; store.face = v }
+    fun recents(n: Int) { recents = n; store.recents = n }
+    fun toggleText() { showText = !showText; store.showText = showText }
+    fun togglePictures() { pictures = !pictures; store.pictures = pictures }
+    fun toggleSetup() { skipSetup = !skipSetup; store.skipSetup = skipSetup }
+    fun keepOff(a: AppItem) { off = if (a.key in off) off - a.key else off + a.key; store.off = off; arrange() }
+
+    fun startTimer(minutes: Int) { timerEnd = System.currentTimeMillis() + minutes * 60_000L; store.timerEnd = timerEnd; Phone.startTimer(context, timerEnd) }
+    fun stopTimer() { timerEnd = 0; store.timerEnd = 0; Phone.stopTimer(context) }
+    fun timerPassed() { timerEnd = 0 }
+
+    private fun save(v: List<Pair<String, Boolean>>) { todo = v; store.todo = v }
+    fun addTodo(s: String) { if (s.isNotBlank()) save(listOf(s.trim() to false) + todo) }
+    fun tickTodo(i: Int) = save(todo.mapIndexed { j, t -> if (i == j) t.first to !t.second else t })
+    fun clearDone() = save(todo.filter { !it.second })
+
+    fun openPaper() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { Paper.installed(context) to Paper.stories(context) }.let { (i, s) -> paperInstalled = i; stories = s }
+            paperRead = true
+        }
+    }
+
+    private companion object {
+        /** Sensible apps for the first day, before anything is learnt. */
+        val STARTERS = listOf(
+            setOf("com.whatsapp"), setOf("com.samsung.android.dialer", "com.google.android.dialer"), setOf("com.sec.android.app.camera", "com.google.android.GoogleCamera"),
+            setOf("com.google.android.gm"), setOf("com.android.chrome", "com.sec.android.app.sbrowser"), setOf("com.google.android.youtube"), setOf("com.google.android.apps.maps"),
+            setOf("com.sec.android.gallery3d", "com.google.android.apps.photos"), setOf("com.samsung.android.messaging", "com.google.android.apps.messaging"), setOf("com.android.settings"),
+        )
+    }
+}

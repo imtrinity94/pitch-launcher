@@ -1,0 +1,190 @@
+package com.imtrinity94.pitch.ui
+
+import android.text.format.DateUtils
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import coil.compose.AsyncImage
+import com.imtrinity94.pitch.PitchModel
+import com.imtrinity94.pitch.Screen
+import com.imtrinity94.pitch.data.AppItem
+import com.imtrinity94.pitch.data.ClockFace
+import com.imtrinity94.pitch.data.Paper
+import com.imtrinity94.pitch.data.Story
+import com.imtrinity94.pitch.data.Theme
+
+/** The page to the left of home: the latest edition of The Hinge Times. */
+@Composable
+fun FeedPage(m: PitchModel, desk: Desk, wide: Boolean, shown: Boolean) {
+    val look = LocalLook.current
+    LaunchedEffect(shown) { if (shown) m.openPaper() }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 10.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Say("The Hinge Times", 30.sp, Modifier.weight(1f), FontWeight.ExtraBold)
+            if (m.paperInstalled) Tap("Open", Modifier.padding(start = 16.dp), look.sub) { m.installed.firstOrNull { it.pkg == Paper.APP }?.let { desk.open(it) } }
+        }
+        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(2.dp).background(look.ink))
+        val list = m.stories
+        if (list.isNullOrEmpty()) {
+            if (m.paperRead) Say(
+                when {
+                    !m.paperInstalled -> "Install The Hinge Times and its latest stories appear here."
+                    list == null -> "This version of The Hinge Times doesn't share its stories with Pitch yet. Update the app and look again."
+                    else -> "No stories yet. Open The Hinge Times and tap Update."
+                },
+                18.sp, Modifier.padding(top = 20.dp), FontWeight.Light, lines = 6, line = 26.sp,
+            )
+            return@Column
+        }
+        // A picture now and then: the lead, then at most every fourth story.
+        val pictured = remember(list, m.pictures) {
+            val out = HashSet<Int>(); var last = -4
+            if (m.pictures) list.forEachIndexed { i, s -> if (s.picture.startsWith("https://") && (i == 0 || i - last >= 4)) { out += i; last = i } }
+            out
+        }
+        LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(if (wide) 2 else 1), Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+            itemsIndexed(list, key = { i, s -> "$i ${s.id}" }) { i, s -> StoryItem(s, i == 0, i in pictured) { desk.story(s.id, s.link) } }
+        }
+    }
+}
+
+private val Grey = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+
+@Composable
+private fun StoryItem(s: Story, lead: Boolean, picture: Boolean, open: () -> Unit) {
+    val look = LocalLook.current
+    var broken by remember(s.picture) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).padding(top = 22.dp)) {
+        if (picture && !broken) AsyncImage(s.picture, null, Modifier.fillMaxWidth().padding(bottom = 14.dp).aspectRatio(1.6f).background(look.line), contentScale = ContentScale.Crop, colorFilter = Grey, onError = { broken = true })
+        Say(s.title, if (lead) 27.sp else 21.sp, weight = FontWeight.Bold, lines = 5, line = if (lead) 34.sp else 28.sp)
+        if (lead && s.dek.isNotEmpty()) Say(s.dek, 17.sp, Modifier.padding(top = 10.dp), FontWeight.Light, lines = 3, line = 25.sp)
+        val ago = DateUtils.getRelativeTimeSpanString(s.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+        Say(listOf(s.source, ago).filter { it.isNotEmpty() }.joinToString(", "), 14.sp, Modifier.padding(top = 10.dp, bottom = 22.dp), color = look.sub, italic = true)
+        Box(Modifier.fillMaxWidth().height(1.dp).background(look.line))
+    }
+}
+
+@Composable
+fun TodoScreen(m: PitchModel) {
+    val look = LocalLook.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = remember { FocusRequester() }
+    var text by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { focus.requestFocus(); keyboard?.show() }
+    val add = { m.addTodo(text); text = "" }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 24.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Field(text, { text = it }, "Add a task", Modifier.weight(1f).focusRequester(focus), ImeAction.Done, sentence = true) { add() }
+            Tap(if (text.isBlank()) "Close" else "Add", Modifier.padding(start = 16.dp), look.sub, 15.sp) { if (text.isBlank()) { keyboard?.hide(); m.screen = Screen.HOME } else add() }
+        }
+        Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 10.dp)) {
+            m.todo.withIndex().sortedBy { it.value.second }.forEach { (i, t) -> Task(t.first, t.second, 21.sp, 50.dp) { m.tickTodo(i) } }
+            if (m.todo.any { it.second }) Tap("Clear finished", color = look.sub, size = 16.sp) { m.clearDone() }
+        }
+    }
+}
+
+@Composable
+fun SettingsScreen(m: PitchModel, desk: Desk) {
+    val look = LocalLook.current
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Settings", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.screen = Screen.HOME } }
+        Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            Switch("Home app", if (m.isHome) "Pitch opens when you go home" else "Make Pitch the phone's home screen", if (m.isHome) "On" else "Set") { desk.askHome() }
+            Switch("Recent apps and screen time", "Needs usage access. It stays on this phone.", if (m.usageAllowed) "On" else "Allow") { desk.askUsage() }
+            Switch("Notifications", "Needs notification access. They are shown, never saved or sent.", if (m.notesAllowed) "On" else "Allow") { desk.askNotes() }
+            if (!m.usageAllowed || !m.notesAllowed) {
+                Say("If Android says a setting is restricted: open App info, tap the three dots, choose Allow restricted settings, then come back.", 14.sp, Modifier.padding(top = 10.dp), color = look.sub, lines = 5, line = 20.sp)
+                Tap("App info") { desk.appInfo() }
+            }
+            Switch("Setup reminder on home", "", if (m.skipSetup) "Off" else "On") { m.toggleSetup() }
+            Options("Colour", Theme.entries, m.theme, { it.label }) { m.choose(it) }
+            Options("Clock", ClockFace.entries, m.face, { it.label }) { m.choose(it) }
+            Options("Recent apps on home", (5..10).toList(), m.recents, { "$it" }) { m.recents(it) }
+            Say("When space runs short, two rows are kept for your usual apps.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
+            Switch("Message text on home", "Off shows only the number", if (m.showText) "On" else "Off") { m.toggleText() }
+            Switch("Pictures in the feed", "Fetched from each story's own site", if (m.pictures) "On" else "Off") { m.togglePictures() }
+            val kept = m.installed.filter { it.key in m.off }
+            if (kept.isNotEmpty()) { Say("Kept off home", 14.sp, Modifier.padding(top = 22.dp), color = look.sub); kept.forEach { a -> Switch(a.label, "", "Show") { m.keepOff(a) } } }
+            Say("Pitch ${desk.version()}", 14.sp, Modifier.padding(top = 24.dp), color = look.sub, italic = true)
+        }
+    }
+}
+
+@Composable
+private fun Switch(name: String, note: String, state: String, onClick: () -> Unit) {
+    val look = LocalLook.current
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button, onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+            Say(name, 19.sp, lines = 2)
+            if (note.isNotEmpty()) Say(note, 14.sp, Modifier.padding(top = 3.dp), color = look.sub, lines = 3, line = 19.sp)
+        }
+        Say(state, 17.sp, Modifier.padding(start = 16.dp), FontWeight.SemiBold)
+    }
+    Box(Modifier.fillMaxWidth().height(1.dp).background(look.line))
+}
+
+@Composable
+private fun <T> Options(name: String, all: List<T>, now: T, label: (T) -> String, pick: (T) -> Unit) {
+    val look = LocalLook.current
+    Say(name, 14.sp, Modifier.padding(top = 22.dp), color = look.sub)
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(22.dp)) {
+        all.forEach { v -> Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.RadioButton) { pick(v) }, Alignment.Center) { Say(label(v), 18.sp, weight = if (v == now) FontWeight.Bold else FontWeight.Light, color = if (v == now) look.ink else look.sub) } }
+    }
+}
+
+/** Long press on any app. */
+@Composable
+fun AppMenu(m: PitchModel, desk: Desk, a: AppItem) {
+    val look = LocalLook.current
+    val close = { m.held = null }
+    Dialog(close) {
+        Column(Modifier.fillMaxWidth().background(look.line).padding(1.dp).background(look.page).padding(horizontal = 24.dp, vertical = 16.dp)) {
+            Say(a.label, 25.sp, Modifier.padding(bottom = 8.dp), FontWeight.Bold)
+            Tap("App info", Modifier.fillMaxWidth()) { close(); m.apps.info(a) }
+            Tap(if (a.key in m.off) "Show on home" else "Keep off home", Modifier.fillMaxWidth()) { close(); m.keepOff(a) }
+            Tap("Uninstall", Modifier.fillMaxWidth()) { close(); desk.uninstall(a) }
+            Tap("Cancel", Modifier.fillMaxWidth(), look.sub) { close() }
+        }
+    }
+}

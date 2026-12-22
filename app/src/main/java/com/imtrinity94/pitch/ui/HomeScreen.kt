@@ -1,0 +1,237 @@
+package com.imtrinity94.pitch.ui
+
+import android.text.format.DateFormat
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.imtrinity94.pitch.PitchModel
+import com.imtrinity94.pitch.Screen
+import com.imtrinity94.pitch.core.Day
+import com.imtrinity94.pitch.core.Tone
+import com.imtrinity94.pitch.data.AppItem
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/** What the screens ask the phone to do. */
+interface Desk {
+    fun open(a: AppItem)
+    fun alarm(minuteOfDay: Int)
+    fun clockApp()
+    fun timer(minutes: Int)
+    fun shade()
+    fun web(q: String)
+    fun store(q: String)
+    fun go(action: String)
+    fun story(id: String, link: String)
+    fun askUsage(); fun askNotes(); fun askHome(); fun appInfo()
+    fun uninstall(a: AppItem)
+    fun say(s: String)
+    fun version(): String
+}
+
+@Composable
+fun HomeScreen(m: PitchModel, desk: Desk, wide: Boolean) {
+    val look = LocalLook.current
+    val far = with(LocalDensity.current) { 48.dp.toPx() }
+    val touch = LocalHapticFeedback.current
+    Column(
+        Modifier.fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.screen = Screen.SETTINGS }) }
+            .pointerInput(Unit) {
+                var sum = 0f; var done = false
+                detectVerticalDragGestures(onDragStart = { sum = 0f; done = false }) { change, by ->
+                    change.consume(); sum += by
+                    if (!done && sum < -far) { done = true; m.startSearch() } else if (!done && sum > far) { done = true; desk.shade() }
+                }
+            }
+            .windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 14.dp),
+    ) {
+        if (wide) Row(Modifier.weight(1f), Arrangement.spacedBy(48.dp)) {
+            BoxWithConstraints(Modifier.weight(1f).clipToBounds()) {
+                val tall = maxHeight > 620.dp
+                Column { Top(m, desk); Todo(m, if (tall) 4 else 2); if (tall) Spent(m) }
+            }
+            Lists(m, desk, Modifier.weight(1f))
+        } else {
+            Top(m, desk); Todo(m, 3); Lists(m, desk, Modifier.weight(1f))
+        }
+        Box(Modifier.fillMaxWidth().height(44.dp).clickable(role = Role.Button) { m.startSearch() }, Alignment.Center) { Say("Swipe up to search", 14.sp, weight = FontWeight.Medium, color = look.sub) }
+    }
+}
+
+private fun clock(at: Long, is24: Boolean, mark: Boolean) = SimpleDateFormat(if (is24) "HH:mm" else if (mark) "h:mm a" else "h:mm", Locale.getDefault()).format(Date(at)).let { if (mark) it.lowercase() else it }
+
+private enum class Panel { NONE, TIMER, ALARM }
+
+@Composable
+private fun Top(m: PitchModel, desk: Desk) {
+    val look = LocalLook.current
+    val is24 = DateFormat.is24HourFormat(LocalContext.current)
+    var panel by remember(m.homePresses) { mutableStateOf(Panel.NONE) }
+    var pick by remember { mutableStateOf(390) }
+    BigClock(clock(m.now, is24, false), m.face)
+    Say(SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(m.now)), 30.sp, Modifier.padding(top = 10.dp), FontWeight.Light)
+    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        when (panel) {
+            Panel.NONE -> {
+                val next = m.alarm
+                val soon = next - m.now < 86_400_000L
+                Tap(if (next == 0L) "Set alarm" else "Alarm " + (if (soon) "" else SimpleDateFormat("EEE ", Locale.getDefault()).format(Date(next))) + clock(next, is24, true)) {
+                    if (next != 0L) Calendar.getInstance().apply { timeInMillis = next }.let { pick = it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+                    panel = Panel.ALARM
+                }
+                Tap(if (m.timerEnd > 0) "Timer ${countdown(m)}" else "Start timer", Modifier.padding(start = 20.dp)) { panel = Panel.TIMER }
+                Say(Day.spent(m.screenTime), 15.sp, Modifier.weight(1f).padding(start = 12.dp), color = look.sub, italic = true, style = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.End))
+            }
+            Panel.TIMER -> {
+                listOf(5, 10, 15, 25, 45).forEach { n -> Choice("$n") { panel = Panel.NONE; desk.timer(n) } }
+                Say("min", 15.sp, Modifier.padding(end = 14.dp), color = look.sub)
+                Tap(if (m.timerEnd > 0) "Stop" else "Cancel", color = look.sub) { if (m.timerEnd > 0) m.stopTimer(); panel = Panel.NONE }
+            }
+            Panel.ALARM -> {
+                Choice("\u2212") { pick = (pick + 1435) % 1440 }
+                val at = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, pick / 60); set(Calendar.MINUTE, pick % 60) }.timeInMillis
+                Say(clock(at, is24, true), 20.sp, weight = FontWeight.SemiBold)
+                Choice("+") { pick = (pick + 5) % 1440 }
+                Tap("Set", Modifier.padding(end = 18.dp)) { panel = Panel.NONE; desk.alarm(pick) }
+                Tap("Clock app", Modifier.weight(1f), color = look.sub) { panel = Panel.NONE; desk.clockApp() }
+                Tap("Cancel", color = look.sub) { panel = Panel.NONE }
+            }
+        }
+    }
+    if (!m.skipSetup && (!m.usageAllowed || !m.notesAllowed || !m.isHome)) Tap("Finish setting up Pitch", color = look.ink) { m.screen = Screen.SETTINGS }
+}
+
+@Composable
+private fun Choice(text: String, onClick: () -> Unit) = Box(Modifier.size(46.dp).clickable(role = Role.Button, onClick = onClick), Alignment.Center) { Say(text, 18.sp, weight = FontWeight.SemiBold) }
+
+/** Counts down by the second, and only while a timer runs. */
+@Composable
+private fun countdown(m: PitchModel): String {
+    var t by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(m.timerEnd) {
+        while (m.timerEnd > 0) {
+            t = System.currentTimeMillis()
+            val rest = m.timerEnd - t
+            if (rest <= 0) { m.timerPassed(); break }
+            delay((rest - 1) % 1000 + 2)
+        }
+    }
+    return Day.left(m.timerEnd - t)
+}
+
+@Composable
+private fun Todo(m: PitchModel, most: Int) {
+    val look = LocalLook.current
+    val open = m.todo.withIndex().filter { !it.value.second }
+    Row(Modifier.fillMaxWidth().height(40.dp).clickable(role = Role.Button) { m.screen = Screen.TODO }, Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Say("To do", 14.sp, color = look.sub)
+        Say(if (open.size > most) "${open.size - most} more" else "Add", 14.sp, color = look.sub)
+    }
+    open.take(most).forEach { (i, t) -> Task(t.first, false, 18.sp, 40.dp) { m.tickTodo(i) } }
+}
+
+@Composable
+fun Task(text: String, done: Boolean, size: androidx.compose.ui.unit.TextUnit, height: androidx.compose.ui.unit.Dp, tick: () -> Unit) {
+    val look = LocalLook.current
+    val c = if (done) look.sub else look.ink
+    Row(Modifier.fillMaxWidth().height(height).clickable(role = Role.Checkbox, onClickLabel = if (done) "Not finished" else "Finished", onClick = tick), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(18.dp).border(if (done) 9.dp else 2.dp, c, CircleShape))
+        Say(text, size, Modifier.padding(start = 12.dp), FontWeight.Medium, c, style = androidx.compose.ui.text.TextStyle(textDecoration = if (done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null))
+    }
+}
+
+@Composable
+private fun Spent(m: PitchModel) {
+    val look = LocalLook.current
+    val top = remember(m.spent, m.installed) { m.topApps() }
+    if (top.isEmpty()) return
+    Say("On screen today", 14.sp, Modifier.padding(top = 24.dp, bottom = 6.dp), color = look.sub)
+    top.forEach { (name, t) -> Row(Modifier.fillMaxWidth().height(36.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say(name, 17.sp, Modifier.weight(1f)); Say(t, 17.sp, color = look.sub) } }
+}
+
+@Composable
+private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier) {
+    val look = LocalLook.current
+    val row = 44.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
+    BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
+        val (r, u) = Day.share(((maxHeight - 72.dp) / row).toInt(), m.recents)
+        val recent = m.recent.take(r)
+        val shown = recent.map { it.key }.toSet()
+        // Rows the recent list leaves empty go to the usual apps.
+        val usual = m.usual.filter { it.first.key !in shown }.take(if (recent.isEmpty()) u + r else u)
+        Column {
+            if (recent.isNotEmpty()) { Heading("Recent"); recent.forEach { a -> Line(m, desk, a, m.spentOn(a).let { if (it.isEmpty()) "" else "$it today" }, row) } }
+            if (usual.isNotEmpty()) {
+                val is24 = DateFormat.is24HourFormat(LocalContext.current)
+                val hour = Calendar.getInstance().apply { timeInMillis = m.now }.get(Calendar.HOUR_OF_DAY)
+                Heading("Usually around " + if (is24) "$hour:00" else "${(hour + 11) % 12 + 1} ${if (hour < 12) "am" else "pm"}")
+                usual.forEach { (a, why) -> Line(m, desk, a, why, row) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Heading(text: String) = Box(Modifier.height(36.dp), Alignment.BottomStart) { Say(text, 14.sp, Modifier.padding(bottom = 5.dp), color = LocalLook.current.sub) }
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Line(m: PitchModel, desk: Desk, a: AppItem, info: String, height: androidx.compose.ui.unit.Dp) {
+    val look = LocalLook.current
+    val touch = LocalHapticFeedback.current
+    val news = m.waiting[a.owner]
+    val tint = m.tints[a.owner]
+    val c = if (news != null && tint != null) Color(0xFF000000.toInt() or Tone.readable(tint, look.black)) else look.ink
+    Row(
+        Modifier.fillMaxWidth().height(height).combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a }, onClick = { desk.open(a) }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.weight(1f)) {
+            Say(a.label, 24.sp, Modifier.alignByBaseline().weight(1f, fill = false), if (news != null) FontWeight.Bold else FontWeight.Light, c)
+            val text = if (news != null) (if (m.showText) news.text else "") else info
+            if (text.isNotEmpty()) Say(text, 15.sp, Modifier.alignByBaseline().padding(start = 12.dp).weight(1f, fill = false), color = if (news != null) look.ink else look.sub, italic = true)
+        }
+        if (news != null) Say("${news.count}", 18.sp, Modifier.padding(start = 12.dp), FontWeight.Medium, c, italic = true) else Box(Modifier.width(0.dp))
+    }
+}

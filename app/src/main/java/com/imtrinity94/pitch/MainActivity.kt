@@ -1,0 +1,160 @@
+package com.imtrinity94.pitch
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.SearchManager
+import android.app.role.RoleManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.drawable.ColorDrawable
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.AlarmClock
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.imtrinity94.pitch.data.AppItem
+import com.imtrinity94.pitch.data.NoteService
+import com.imtrinity94.pitch.data.Paper
+import com.imtrinity94.pitch.data.Phone
+import com.imtrinity94.pitch.data.Theme
+import com.imtrinity94.pitch.ui.AppMenu
+import com.imtrinity94.pitch.ui.AppsScreen
+import com.imtrinity94.pitch.ui.Desk
+import com.imtrinity94.pitch.ui.FeedPage
+import com.imtrinity94.pitch.ui.HomeScreen
+import com.imtrinity94.pitch.ui.LocalLook
+import com.imtrinity94.pitch.ui.Look
+import com.imtrinity94.pitch.ui.SettingsScreen
+import com.imtrinity94.pitch.ui.TodoScreen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity(), Desk {
+    private val m: PitchModel by viewModels()
+    private var wanted = 0
+    private val back = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { appear() }
+    private val notify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok) say("Without notifications the timer runs but can't ring")
+        if (wanted > 0) m.startTimer(wanted)
+        wanted = 0
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        setContent {
+            val dark = isSystemInDarkTheme()
+            val look = remember(m.theme, dark) { Look(m.theme == Theme.BLACK || (m.theme == Theme.PHONE && dark)) }
+            SideEffect { WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !look.black; isAppearanceLightNavigationBars = !look.black } }
+            LaunchedEffect(look) { window.setBackgroundDrawable(ColorDrawable(if (look.black) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())) }
+            LaunchedEffect(Unit) {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    appear()
+                    while (true) { delay(60_000 - System.currentTimeMillis() % 60_000 + 50); m.tick() }
+                }
+            }
+            BoxWithConstraints(Modifier.fillMaxSize().background(look.page)) {
+                val wide = maxWidth >= 600.dp
+                // Left to right: The Hinge Times, home.
+                val pager = rememberPagerState(1) { 2 }
+                val scope = rememberCoroutineScope()
+                LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
+                // Nothing lies behind a home screen, so Back only closes what is open.
+                BackHandler { if (m.screen != Screen.HOME) m.screen = Screen.HOME else scope.launch { pager.animateScrollToPage(1) } }
+                CompositionLocalProvider(LocalLook provides look) {
+                    when (m.screen) {
+                        Screen.APPS -> AppsScreen(m, this@MainActivity, wide)
+                        Screen.TODO -> TodoScreen(m)
+                        Screen.SETTINGS -> SettingsScreen(m, this@MainActivity)
+                        Screen.HOME -> HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                            if (page == 0) FeedPage(m, this@MainActivity, wide, pager.settledPage == 0) else HomeScreen(m, this@MainActivity, wide)
+                        }
+                    }
+                    m.held?.let { AppMenu(m, this@MainActivity, it) }
+                }
+            }
+        }
+    }
+
+    private fun appear() { m.isHome = isDefaultHome(); m.appear() }
+
+    /** The Home button while already home. */
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); m.homePressed() }
+
+    private fun start(i: Intent): Boolean = runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+
+    override fun open(a: AppItem) { if (m.open(a)) m.screen = Screen.HOME else say("${a.label} could not be opened") }
+
+    override fun alarm(minuteOfDay: Int) {
+        // The phone's own clock app keeps and rings the alarm.
+        val i = Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, minuteOfDay / 60).putExtra(AlarmClock.EXTRA_MINUTES, minuteOfDay % 60).putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+        if (!start(i)) say("No clock app took the alarm")
+    }
+    override fun clockApp() { if (!start(Intent(AlarmClock.ACTION_SHOW_ALARMS))) say("No clock app found") }
+
+    override fun timer(minutes: Int) { if (Phone.mayNotify(this)) m.startTimer(minutes) else { wanted = minutes; notify.launch(Manifest.permission.POST_NOTIFICATIONS) } }
+
+    /** There is no public call for this. If a phone refuses, nothing happens. */
+    @SuppressLint("WrongConstant", "PrivateApi")
+    override fun shade() { runCatching { Class.forName("android.app.StatusBarManager").getMethod("expandNotificationsPanel").invoke(getSystemService("statusbar")) } }
+
+    override fun web(q: String) { if (!start(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, q)) && !start(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(q))))) say("No browser found") }
+    override fun store(q: String) { if (!start(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?c=apps&q=" + Uri.encode(q))))) say("No app store found") }
+    override fun go(action: String) { if (!start(Intent(action))) start(Intent(Settings.ACTION_SETTINGS)) }
+
+    override fun story(id: String, link: String) {
+        val paper = packageManager.getLaunchIntentForPackage(Paper.APP)?.putExtra("open_story", id)
+        if (paper != null && start(paper)) return
+        if (!link.startsWith("http") || !start(Intent(Intent.ACTION_VIEW, Uri.parse(link)))) say("That story could not be opened")
+    }
+
+    override fun askUsage() {
+        val mine = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.fromParts("package", packageName, null))
+        if (runCatching { back.launch(mine) }.isFailure) runCatching { back.launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+    }
+    override fun askNotes() {
+        val mine = Intent("android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS").putExtra("android.provider.extra.NOTIFICATION_LISTENER_COMPONENT_NAME", ComponentName(this, NoteService::class.java).flattenToString())
+        if (Build.VERSION.SDK_INT < 30 || runCatching { back.launch(mine) }.isFailure) runCatching { back.launch(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+    }
+    override fun askHome() {
+        if (!m.isHome && Build.VERSION.SDK_INT >= 29) {
+            val roles = getSystemService(RoleManager::class.java)
+            if (roles.isRoleAvailable(RoleManager.ROLE_HOME) && runCatching { back.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME)) }.isSuccess) return
+        }
+        runCatching { back.launch(Intent(Settings.ACTION_HOME_SETTINGS)) }
+    }
+    override fun appInfo() { runCatching { back.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) } }
+    private fun isDefaultHome(): Boolean {
+        if (Build.VERSION.SDK_INT >= 29) return getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME)
+        return packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == packageName
+    }
+
+    override fun uninstall(a: AppItem) { if (!start(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", a.pkg, null)).putExtra(Intent.EXTRA_USER, a.user))) say("${a.label} could not be uninstalled") }
+    override fun version(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+    override fun say(s: String) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show() }
+}
