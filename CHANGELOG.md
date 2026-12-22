@@ -6,6 +6,7 @@ All notable changes to Pitch. Newest first.
 
 - Nine wallpapers drawn for Pitch: Dune, Giant, Summit, Canyon, Tide, Leaf, Lava, Bloom and Rings. Text prints white over the dark part and dark over the bright part, right along the edge. Choose one, or plain black, in Settings.
 - The list of all apps shows bare symbols in each app's own colour, sorted by colour and without names. Names return while you type. "A to Z, with names" is still there in Settings.
+- Whatever is playing, in Spotify or any other app, gets play, pause and next beside its name on home, with the track in italics. It needs notification access.
 - Icon packs: any pack made for Android launchers can be used for the list of all apps.
 
 ## 0.2.1 (2026-12-22)

@@ -17,13 +17,13 @@ where() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell ca
 tap() { XY=$(where "$1"); [ -n "$XY" ] && adb shell input tap $XY || { echo "No \"$1\" on screen"; BAD=1; }; sleep 1; }
 hold() { XY=$(where "$1"); [ -n "$XY" ] && adb shell input swipe $XY $XY 900 || { echo "No \"$1\" to hold"; BAD=1; }; sleep 1; }
 front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -q $P || { echo "$1: another app is in front"; BAD=1; }; }
-sleep 3; home; home
+sleep 3; home; sleep 12; home
 hold Settings; shot 1-menu; tap "Pin to home"; hold Chrome; tap "Pin to home"; shot 2-home
 XY=$(where Phone); [ -n "$XY" ] || XY="200 1700"; set -- $XY; adb shell input swipe $1 $2 $1 $(($2-700)) 250; shot 3-search; adb shell dumpsys input_method | grep -q "mInputShown=true" || { echo "Keyboard not in front"; BAD=1; }; front "Swipe up from an app"
 adb shell input text se; shot 4-typed; front "Typing"
-home; adb shell input swipe 900 1900 900 1200 200; sleep 1; adb exec-out screencap -p > shots/4b-keyboard.png
+home; adb shell input swipe 900 1900 900 1200 200; sleep 2; adb exec-out screencap -p > shots/4b-keyboard.png
 for w in Giant Leaf Rings; do
-  home; adb shell input swipe 900 2050 900 2050 900; sleep 1; tap Wallpaper; [ $w = Giant ] && shot 4c-walls; tap $w; sleep 1; shot 4d-$w
+  home; adb shell input swipe 900 2050 900 2050 900; sleep 1; tap Wallpaper; [ $w = Giant ] && shot 4c-walls; [ $w = Giant ] || { adb shell input swipe 540 1900 540 700 400; sleep 2; }; tap $w; sleep 1; shot 4d-$w
 done
 home; adb shell input swipe 200 1300 950 1300 250; shot 5-feed; front "Feed"
 home; adb shell wm size 1968x2184; sleep 4; home; shot 6-unfolded; front "Unfolded"

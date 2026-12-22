@@ -17,8 +17,8 @@ data class Waiting(val count: Int, val text: String, val at: Long)
 /** Reads notifications so home can show them. They stay in memory and are never saved or sent. */
 class NoteService : NotificationListenerService() {
     private val apps by lazy { Apps(applicationContext) }
-    override fun onListenerConnected() { service = this; refresh() }
-    override fun onListenerDisconnected() { if (service === this) { service = null; state.value = emptyMap() } }
+    override fun onListenerConnected() { service = this; refresh(); Player.start(this) }
+    override fun onListenerDisconnected() { if (service === this) { service = null; state.value = emptyMap(); Player.stop() } }
     override fun onNotificationPosted(sbn: StatusBarNotification?) = refresh()
     override fun onNotificationRemoved(sbn: StatusBarNotification?) = refresh()
 

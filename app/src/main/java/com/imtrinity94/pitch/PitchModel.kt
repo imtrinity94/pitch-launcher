@@ -26,6 +26,8 @@ import com.imtrinity94.pitch.data.NoteService
 import com.imtrinity94.pitch.data.PackInfo
 import com.imtrinity94.pitch.data.Paper
 import com.imtrinity94.pitch.data.Phone
+import com.imtrinity94.pitch.data.Player
+import com.imtrinity94.pitch.data.Playing
 import com.imtrinity94.pitch.data.Print
 import com.imtrinity94.pitch.data.Store
 import com.imtrinity94.pitch.data.Story
@@ -35,6 +37,8 @@ import com.imtrinity94.pitch.data.WallName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -67,6 +71,8 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     var usual by mutableStateOf<List<Pair<AppItem, String>>>(emptyList()); private set
     var spent by mutableStateOf<Map<String, Long>>(emptyMap()); private set
     var waiting by mutableStateOf<Map<String, Waiting>>(emptyMap()); private set
+    /** What is playing, or was a moment ago. */
+    var playing by mutableStateOf<Playing?>(null); private set
     /** Icon colours of apps that have had a notification, by owner. */
     var tints by mutableStateOf<Map<String, Int?>>(emptyMap()); private set
     var alarm by mutableStateOf(0L); private set
@@ -95,11 +101,16 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
         val list = installed
         sorting?.cancel()
         sorting = viewModelScope.launch {
+            // On the very first start, let home draw and settle before working through every icon.
+            if (!change && !apps.knows(list)) delay(1500)
             byColour = withContext(Dispatchers.IO) {
                 if (change) apps.use(store.icons)
-                list.map { it to apps.order(it) }.sortedWith(compareBy({ it.second / 12 }, { it.first.label.lowercase() })).map { it.first }
+                val new = !apps.knows(list)
+                list.map { it to apps.order(it) }.sortedWith(compareBy({ it.second / 12 }, { it.first.label.lowercase() })).map { it.first }.also { if (new) apps.remember() }
             }
             if (change) iconsAt++
+            // One after another in the background, so the list opens with its symbols already there.
+            withContext(Dispatchers.IO) { for (a in byColour) { ensureActive(); apps.icon(a) } }
         }
     }
     /** Goes up when the icons change, so pictures already on screen are drawn again. */
@@ -127,6 +138,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch { NoteService.waiting.collect { waiting = it; colour() } }
+        viewModelScope.launch { Player.now.collect { playing = it } }
         reload()
         // Read once now, so the page already has its own paper when it is first swiped to.
         openPaper()
@@ -153,12 +165,13 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun tick() {
         now = System.currentTimeMillis()
         alarm = Phone.nextAlarm(context)
+        Player.refresh()
         if (timerEnd in 1..now) { timerEnd = 0 }
     }
 
     private fun reload() {
         loading?.cancel()
-        loading = viewModelScope.launch { installed = withContext(Dispatchers.IO) { if (first) { first = false; apps.use(store.icons) }; apps.load() }; colour(); dress(false); rank() }
+        loading = viewModelScope.launch { installed = withContext(Dispatchers.IO) { if (first) { first = false; apps.use(store.icons); apps.remembered() }; apps.load() }; colour(); dress(false); rank() }
     }
 
     private fun colour() {

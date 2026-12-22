@@ -2,6 +2,7 @@ package com.imtrinity94.pitch.ui
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -33,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -41,6 +44,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +54,7 @@ import com.imtrinity94.pitch.Screen
 import com.imtrinity94.pitch.core.Day
 import com.imtrinity94.pitch.core.Tone
 import com.imtrinity94.pitch.data.AppItem
+import com.imtrinity94.pitch.data.Player
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -225,7 +231,11 @@ private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier) {
         val pinRows = (pinned.size + 1) / 2
         val taken = if (pinRows == 0) 0.dp else 36.dp + row * pinRows
         val (r, u) = Day.share(((maxHeight - 72.dp - taken) / row).toInt(), m.recents)
-        val recent = m.recent.take(r)
+        // Whatever plays is always on home, so it can be paused. If it is there already, nothing moves.
+        val player = m.playing?.let { p -> m.installed.firstOrNull { it.owner == p.owner } }?.takeIf { p ->
+            p !in pinned && p !in m.recent.take(r) && m.usual.filter { x -> x.first !in m.recent.take(r) }.take(u).none { it.first == p }
+        }
+        val recent = (listOfNotNull(player) + m.recent).take(r)
         val shown = recent.map { it.key }.toSet()
         // Rows the recent list leaves empty go to the usual apps.
         val usual = m.usual.filter { it.first.key !in shown }.take(if (recent.isEmpty()) u + r else u)
@@ -250,6 +260,19 @@ private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier) {
     }
 }
 
+private const val PLAY = "M7 4l13 8-13 8z"
+private const val PAUSE = "M6 4h4v16H6zM14 4h4v16h-4z"
+private const val NEXT = "M4 4l11 8-11 8zM16 4h4v16h-4z"
+
+@Composable
+private fun Control(drawing: String, name: String, height: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    val look = LocalLook.current
+    val path = remember(drawing) { PathParser().parsePathString(drawing).toPath() }
+    Box(Modifier.size(46.dp, height).clickable(role = Role.Button, onClickLabel = name, onClick = onClick).semantics { contentDescription = name }, Alignment.Center) {
+        Canvas(Modifier.size(22.dp)) { scale(size.width / 24f, Offset.Zero) { drawPath(path, look.ink) } }
+    }
+}
+
 @Composable
 private fun Heading(text: String) = Box(Modifier.height(36.dp), Alignment.BottomStart) { Say(text, 14.sp, Modifier.padding(bottom = 5.dp), color = LocalLook.current.sub) }
 
@@ -267,9 +290,13 @@ private fun Line(m: PitchModel, desk: Desk, a: AppItem, info: String, height: an
     ) {
         Row(Modifier.weight(1f)) {
             Say(a.label, if (brief) 21.sp else 24.sp, Modifier.alignByBaseline().weight(1f, fill = false), if (news != null) FontWeight.Bold else FontWeight.Light, c)
-            val text = if (brief) "" else if (news != null) (if (m.showText) news.text else "") else info
+            val text = if (brief) "" else if (m.playing?.owner == a.owner && m.playing?.title?.isNotEmpty() == true) m.playing?.title.orEmpty() else if (news != null) (if (m.showText) news.text else "") else info
             if (text.isNotEmpty()) Say(text, 15.sp, Modifier.alignByBaseline().padding(start = 12.dp).weight(1f, fill = false), color = if (news != null) look.ink else look.sub, italic = true)
         }
-        if (news != null) Say("${news.count}", 18.sp, Modifier.padding(start = 12.dp), FontWeight.Medium, c, italic = true) else Box(Modifier.width(0.dp))
+        val playing = m.playing?.takeIf { it.owner == a.owner }
+        if (playing != null) {
+            Control(if (playing.on) PAUSE else PLAY, if (playing.on) "Pause" else "Play", height) { if (!m.swiping) Player.toggle() }
+            Control(NEXT, "Next", height) { if (!m.swiping) Player.next() }
+        } else if (news != null) Say("${news.count}", 18.sp, Modifier.padding(start = 12.dp), FontWeight.Medium, c, italic = true) else Box(Modifier.width(0.dp))
     }
 }

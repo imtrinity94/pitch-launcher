@@ -82,14 +82,15 @@ class Apps(private val context: Context) {
             val front = d.foreground ?: return d.toBitmap(SIZE, SIZE)
             middle(front, 72)
             val pixels = IntArray(SIZE * SIZE).also { out.getPixels(it, 0, SIZE, 0, 0, SIZE, SIZE) }
-            val solid = pixels.count { it ushr 24 > 200 }
+            var solid = 0; var low = 1.0; var high = 0.0
+            for (p in pixels) if (p ushr 24 > 200) solid++
+            // A sample is enough to tell one flat colour from a real picture.
+            for (i in pixels.indices step 7) if (pixels[i] ushr 24 > 200) { val v = Tone.light(pixels[i] and 0xFFFFFF); if (v < low) low = v; if (v > high) high = v }
             // A drawing that fills everything has its plate painted in, and an empty one has nothing to show.
             if (solid > pixels.size * 0.86 || solid < pixels.size * 0.02) return d.toBitmap(SIZE, SIZE)
             // One flat colour that would vanish on black takes the app's own colour.
-            val seen = pixels.filter { it ushr 24 > 200 }
-            val spread = seen.maxOf { Tone.light(it and 0xFFFFFF) } - seen.minOf { Tone.light(it and 0xFFFFFF) }
-            if (spread < 0.12) { for (i in pixels.indices) pixels[i] = (pixels[i] and 0xFF000000.toInt()) or (colour and 0xFFFFFF); out.setPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE) }
-            else if (seen.maxOf { Tone.light(it and 0xFFFFFF) } < 0.12) return d.toBitmap(SIZE, SIZE)
+            if (high - low < 0.12) { for (i in pixels.indices) pixels[i] = (pixels[i] and 0xFF000000.toInt()) or (colour and 0xFFFFFF); out.setPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE) }
+            else if (high < 0.12) return d.toBitmap(SIZE, SIZE)
             return trim(out)
         }
         return d.toBitmap(SIZE, SIZE)
@@ -114,6 +115,11 @@ class Apps(private val context: Context) {
 
     /** Where an app sits when the list is sorted by colour: hue first, then the ones without a colour. */
     private val tones = ConcurrentHashMap<String, Int>()
+    private val saved = File(context.filesDir, "tones.csv")
+    /** Colours are worked out once and kept, so the list is in order from the first moment next time. */
+    fun remembered() { runCatching { saved.readLines().forEach { l -> val p = l.split(','); if (p.size == 3) { p[0].toIntOrNull()?.let { tones[p[2]] = it }; p[1].toIntOrNull()?.let { tints[p[2]] = it } } } } }
+    fun remember() { runCatching { saved.writeText(tones.entries.joinToString("\n") { "${it.value},${tints[it.key] ?: ""},${it.key}" }) } }
+    fun knows(l: List<AppItem>) = l.all { it.key in tones }
     fun order(a: AppItem): Int = tones.getOrPut(a.key) {
         val c = (pack?.icon(a.component)?.let(::main) ?: tint(a)) ?: return@getOrPut 1000
         val hsv = FloatArray(3); Color.colorToHSV(0xFF000000.toInt() or c, hsv)
