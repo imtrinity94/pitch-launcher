@@ -52,6 +52,8 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     var screen by mutableStateOf(Screen.HOME)
     var homePresses by mutableStateOf(0); private set
+    /** The finger on home has moved, so whatever it started on must not be opened. */
+    var swiping = false
     var held by mutableStateOf<AppItem?>(null)
 
     var now by mutableStateOf(System.currentTimeMillis()); private set

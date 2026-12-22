@@ -6,6 +6,7 @@ All notable changes to Pitch. Newest first.
 
 - The feed page now looks the way The Hinge Times is set: its paper, typeface, text size and picture tone, including a source's own picture setting. Needs The Hinge Times 0.10.1. Settings can keep Pitch's own look instead.
 - Pictures are no longer always grey. With an older version of The Hinge Times they show in colour.
+- Fixed: swiping sideways from an app's name could open that app on a slow moment.
 
 ## 0.2.0 (2026-12-22)
 

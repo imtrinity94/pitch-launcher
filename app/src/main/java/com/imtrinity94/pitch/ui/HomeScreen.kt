@@ -87,10 +87,16 @@ fun HomeScreen(m: PitchModel, desk: Desk, wide: Boolean) {
                 // Seen before the app names see it, and acted on when the finger lifts, so a swipe that starts on an app never opens it.
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    m.swiping = false
                     var mine = false; var by = Offset.Zero
                     while (true) {
                         val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
                         by = c.position - down.position
+                        if (!m.swiping && by.getDistance() > viewConfiguration.touchSlop) {
+                            m.swiping = true
+                            // On a slow moment the long press can fire before the movement arrives.
+                            m.held = null
+                        }
                         if (!mine) {
                             if (c.isConsumed || (abs(by.x) > viewConfiguration.touchSlop && abs(by.x) >= abs(by.y))) return@awaitEachGesture
                             mine = abs(by.y) > viewConfiguration.touchSlop
@@ -185,7 +191,7 @@ private fun Todo(m: PitchModel, most: Int) {
         Say("To do", 14.sp, color = look.sub)
         Say(if (open.size > most) "${open.size - most} more" else "Add", 14.sp, color = look.sub)
     }
-    open.take(most).forEach { (i, t) -> Task(t.first, false, 18.sp, 40.dp) { m.tickTodo(i) } }
+    open.take(most).forEach { (i, t) -> Task(t.first, false, 18.sp, 40.dp) { if (!m.swiping) m.tickTodo(i) } }
 }
 
 @Composable
@@ -254,7 +260,7 @@ private fun Line(m: PitchModel, desk: Desk, a: AppItem, info: String, height: an
     val tint = m.tints[a.owner]
     val c = if (news != null && tint != null) Color(0xFF000000.toInt() or Tone.readable(tint, look.black)) else look.ink
     Row(
-        modifier.height(height).combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a }, onClick = { desk.open(a) }),
+        modifier.height(height).combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a } }, onClick = { if (!m.swiping) desk.open(a) }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f)) {
