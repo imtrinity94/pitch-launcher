@@ -2,6 +2,11 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.2.1 (2026-12-22)
+
+- The feed page now looks the way The Hinge Times is set: its paper, typeface, text size and picture tone, including a source's own picture setting. Needs The Hinge Times 0.10.1. Settings can keep Pitch's own look instead.
+- Pictures are no longer always grey. With an older version of The Hinge Times they show in colour.
+
 ## 0.2.0 (2026-12-22)
 
 - Double tap an empty part of home to lock the phone. Turn it on in Settings. Fingerprint and face still unlock.

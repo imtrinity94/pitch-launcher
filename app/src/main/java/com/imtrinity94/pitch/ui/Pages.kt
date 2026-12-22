@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,8 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -56,9 +55,17 @@ import com.imtrinity94.pitch.data.Theme
 /** The page to the left of home: the latest edition of The Hinge Times. */
 @Composable
 fun FeedPage(m: PitchModel, desk: Desk, wide: Boolean, shown: Boolean) {
-    val look = LocalLook.current
     LaunchedEffect(shown) { if (shown) m.openPaper() }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 10.dp)) {
+    val print = m.print.takeIf { m.feedPrint }
+    val home = LocalLook.current
+    val look = remember(print, home) { print?.look(home) ?: home }
+    CompositionLocalProvider(LocalLook provides look, LocalType provides (print?.family() ?: Metropolis), LocalSize provides (print?.size() ?: 1f)) { Feed(m, desk, wide) }
+}
+
+@Composable
+private fun Feed(m: PitchModel, desk: Desk, wide: Boolean) {
+    val look = LocalLook.current
+    Column(Modifier.fillMaxSize().background(look.page).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 10.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Say("The Hinge Times", 30.sp, Modifier.weight(1f), FontWeight.ExtraBold)
             if (m.paperInstalled) Tap("Open", Modifier.padding(start = 16.dp), look.sub) { m.installed.firstOrNull { it.pkg == Paper.APP }?.let { desk.open(it) } }
@@ -79,23 +86,21 @@ fun FeedPage(m: PitchModel, desk: Desk, wide: Boolean, shown: Boolean) {
         // A picture now and then: the lead, then at most every fourth story.
         val pictured = remember(list, m.pictures) {
             val out = HashSet<Int>(); var last = -4
-            if (m.pictures) list.forEachIndexed { i, s -> if (s.picture.startsWith("https://") && (i == 0 || i - last >= 4)) { out += i; last = i } }
+            if (m.pictures) list.forEachIndexed { i, s -> if (s.tone != "HIDDEN" && s.picture.startsWith("https://") && (i == 0 || i - last >= 4)) { out += i; last = i } }
             out
         }
         LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(if (wide) 2 else 1), Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-            itemsIndexed(list, key = { i, s -> "$i ${s.id}" }) { i, s -> StoryItem(s, i == 0, i in pictured) { desk.story(s.id, s.link) } }
+            itemsIndexed(list, key = { i, s -> "$i ${s.id}" }) { i, s -> StoryItem(s, i == 0, i in pictured, m.print?.theme.orEmpty()) { desk.story(s.id, s.link) } }
         }
     }
 }
 
-private val Grey = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-
 @Composable
-private fun StoryItem(s: Story, lead: Boolean, picture: Boolean, open: () -> Unit) {
+private fun StoryItem(s: Story, lead: Boolean, picture: Boolean, theme: String, open: () -> Unit) {
     val look = LocalLook.current
     var broken by remember(s.picture) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).padding(top = 22.dp)) {
-        if (picture && !broken) AsyncImage(s.picture, null, Modifier.fillMaxWidth().padding(bottom = 14.dp).aspectRatio(1.6f).background(look.line), contentScale = ContentScale.Crop, colorFilter = Grey, onError = { broken = true })
+        if (picture && !broken) AsyncImage(s.picture, null, Modifier.fillMaxWidth().padding(bottom = 14.dp).aspectRatio(1.6f).background(look.line), contentScale = ContentScale.Crop, colorFilter = remember(s.tone, theme) { toneFilter(s.tone, theme) }, onError = { broken = true })
         Say(s.title, if (lead) 27.sp else 21.sp, weight = FontWeight.Bold, lines = 5, line = if (lead) 34.sp else 28.sp)
         if (lead && s.dek.isNotEmpty()) Say(s.dek, 17.sp, Modifier.padding(top = 10.dp), FontWeight.Light, lines = 3, line = 25.sp)
         val ago = DateUtils.getRelativeTimeSpanString(s.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
@@ -148,6 +153,8 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Options("Recent apps on home", (5..10).toList(), m.recents, { "$it" }) { m.recents(it) }
             Say("When space runs short, two rows are kept for your usual apps.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
             Switch("Message text on home", "Off shows only the number", if (m.showText) "On" else "Off") { m.toggleText() }
+            Options("Feed page looks like", listOf(true, false), m.feedPrint, { if (it) "The Hinge Times" else "Pitch" }) { m.feedPrint(it) }
+            Say("Paper, typeface and text size. Picture tones always follow The Hinge Times.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
             Switch("Pictures in the feed", "Fetched from each story's own site", if (m.pictures) "On" else "Off") { m.togglePictures() }
             val kept = m.installed.filter { it.key in m.off }
             if (kept.isNotEmpty()) { Say("Kept off home", 14.sp, Modifier.padding(top = 22.dp), color = look.sub); kept.forEach { a -> Switch(a.label, "", "Show") { m.keepOff(a) } } }

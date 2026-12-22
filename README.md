@@ -29,4 +29,4 @@ App use, notifications and tasks stay on the phone. The internet is used only fo
 
 Pushing to `main` runs the tests and builds the APK on GitHub. A new `versionName` in `app/build.gradle.kts` also publishes a release.
 
-Fonts: Metropolis (public domain) and IBM Plex Sans Condensed (OFL). See `licenses/`.
+Fonts: Metropolis (public domain) and IBM Plex Sans Condensed (OFL), and for the feed Tinos, PT Serif, Crimson Text and PT Sans (OFL). See `licenses/`.

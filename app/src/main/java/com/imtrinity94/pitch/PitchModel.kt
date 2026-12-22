@@ -23,6 +23,7 @@ import com.imtrinity94.pitch.data.LockService
 import com.imtrinity94.pitch.data.NoteService
 import com.imtrinity94.pitch.data.Paper
 import com.imtrinity94.pitch.data.Phone
+import com.imtrinity94.pitch.data.Print
 import com.imtrinity94.pitch.data.Store
 import com.imtrinity94.pitch.data.Story
 import com.imtrinity94.pitch.data.Theme
@@ -81,6 +82,9 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     /** Null until read, or when the installed Hinge Times does not share. */
     var stories by mutableStateOf<List<Story>?>(null); private set
+    var print by mutableStateOf<Print?>(null); private set
+    var feedPrint by mutableStateOf(store.feedPrint); private set
+    fun feedPrint(v: Boolean) { feedPrint = v; store.feedPrint = v }
     var paperInstalled by mutableStateOf(true); private set
     var paperRead by mutableStateOf(false); private set
 
@@ -93,6 +97,8 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch { NoteService.waiting.collect { waiting = it; colour() } }
         reload()
+        // Read once now, so the page already has its own paper when it is first swiped to.
+        openPaper()
     }
     private val watcher = apps.watch { pkg -> pkg?.let(apps::forget); reload() }
     override fun onCleared() { apps.unwatch(watcher) }
@@ -260,7 +266,8 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     fun openPaper() {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { Paper.installed(context) to Paper.stories(context) }.let { (i, s) -> paperInstalled = i; stories = s }
+            val (there, edition) = withContext(Dispatchers.IO) { Paper.installed(context) to Paper.read(context) }
+            paperInstalled = there; stories = edition?.stories; print = edition?.print
             paperRead = true
         }
     }

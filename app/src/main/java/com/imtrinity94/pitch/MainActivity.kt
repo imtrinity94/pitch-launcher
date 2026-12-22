@@ -52,6 +52,7 @@ import com.imtrinity94.pitch.ui.Look
 import com.imtrinity94.pitch.ui.PinsScreen
 import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
+import com.imtrinity94.pitch.ui.look
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -72,7 +73,6 @@ class MainActivity : ComponentActivity(), Desk {
         setContent {
             val dark = isSystemInDarkTheme()
             val look = remember(m.theme, dark) { Look(m.theme == Theme.BLACK || (m.theme == Theme.PHONE && dark)) }
-            SideEffect { WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !look.black; isAppearanceLightNavigationBars = !look.black } }
             LaunchedEffect(look) { window.setBackgroundDrawable(ColorDrawable(if (look.black) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())) }
             LaunchedEffect(Unit) {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -86,6 +86,9 @@ class MainActivity : ComponentActivity(), Desk {
                 // Left to right: The Hinge Times, home.
                 val pager = rememberPagerState(1) { 2 }
                 val scope = rememberCoroutineScope()
+                // The status icons follow the page that shows: the feed can be on white paper beside a black home.
+                val feed = m.print.takeIf { m.feedPrint && m.screen == Screen.HOME && pager.currentPage == 0 }?.look(look) ?: look
+                SideEffect { WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !feed.black; isAppearanceLightNavigationBars = !feed.black } }
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen != Screen.HOME) m.screen = Screen.HOME else scope.launch { pager.animateScrollToPage(1) } }

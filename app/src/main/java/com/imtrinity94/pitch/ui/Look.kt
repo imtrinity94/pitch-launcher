@@ -49,13 +49,18 @@ val Metropolis = FontFamily(
 )
 private val Plex = FontFamily(Font(R.font.plex_condensed_700, FontWeight.Bold))
 
-/** Pure black or pure white, one grey, one hairline. */
-class Look(val black: Boolean) {
-    val page = if (black) Color.Black else Color.White
-    val ink = if (black) Color.White else Color.Black
-    val sub = if (black) Color(0xFF9A9A9A) else Color(0xFF5C5C5C)
-    val line = if (black) Color(0xFF333333) else Color(0xFFD0D0D0)
+/** The page, its ink, one softer ink and one hairline. */
+class Look(val black: Boolean, val page: Color, val ink: Color, val sub: Color, val line: Color) {
+    /** Pitch's own: pure black or pure white. */
+    constructor(black: Boolean) : this(
+        black, if (black) Color.Black else Color.White, if (black) Color.White else Color.Black,
+        if (black) Color(0xFF9A9A9A) else Color(0xFF5C5C5C), if (black) Color(0xFF333333) else Color(0xFFD0D0D0),
+    )
 }
+
+/** The typeface and text size of a page. Only the feed changes them, to match The Hinge Times. */
+val LocalType = staticCompositionLocalOf<FontFamily> { Metropolis }
+val LocalSize = staticCompositionLocalOf { 1f }
 
 val LocalLook = staticCompositionLocalOf { Look(true) }
 
@@ -65,7 +70,7 @@ fun Say(
     italic: Boolean = false, lines: Int = 1, line: TextUnit = TextUnit.Unspecified, style: TextStyle = TextStyle.Default,
 ) = BasicText(
     text, modifier, maxLines = lines, overflow = TextOverflow.Ellipsis,
-    style = style.merge(TextStyle(color = color, fontSize = size, fontWeight = weight, fontFamily = Metropolis, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, lineHeight = line)),
+    style = style.merge(TextStyle(color = color, fontSize = size * LocalSize.current, fontWeight = weight, fontFamily = LocalType.current, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, lineHeight = if (line.isSp) line * LocalSize.current else line)),
 )
 
 /** A word that does something, with a full-size touch area. */
