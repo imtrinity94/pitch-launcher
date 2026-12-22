@@ -6,6 +6,8 @@ All notable changes to Pitch. Newest first.
 
 - Double tap an empty part of home to lock the phone. Turn it on in Settings. Fingerprint and face still unlock.
 - Pinned apps: long press any app and choose "Pin to home", or pick them in Settings. They sit above the recent apps, two to a row, in your order.
+- Plain wallpaper: the phone's home wallpaper is set to Pitch's own black or white, so no picture flashes past when apps open and close. The lock screen keeps its picture. Turn it off in Settings.
+- Fixed: the keyboard now comes up reliably with the app list.
 - Fixed: swiping up from an app's name could open that app instead of search.
 
 ## 0.1.0 (2026-12-22)

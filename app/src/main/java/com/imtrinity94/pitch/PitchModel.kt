@@ -16,6 +16,7 @@ import com.imtrinity94.pitch.core.Ranker
 import com.imtrinity94.pitch.core.Search
 import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.Apps
+import com.imtrinity94.pitch.data.Backdrop
 import com.imtrinity94.pitch.data.ClockFace
 import com.imtrinity94.pitch.data.LaunchLog
 import com.imtrinity94.pitch.data.LockService
@@ -234,6 +235,19 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     private fun savePins(v: List<String>) { pins = v; store.pins = v; arrange() }
     fun pin(a: AppItem) = savePins(if (a.key in pins) pins - a.key else pins + a.key)
     fun pinEarlier(a: AppItem) { val i = pins.indexOf(a.key); if (i > 0) savePins(pins.toMutableList().apply { add(i - 1, removeAt(i)) }) }
+
+    var plain by mutableStateOf(store.plain); private set
+    fun togglePlain() { plain = !plain; store.plain = plain; store.painted = emptySet() }
+
+    /** Runs once for each colour and screen, so a wallpaper the owner picks later is left alone. */
+    fun backdrop(black: Boolean, wide: Boolean) {
+        if (!plain || !isHome) return
+        val colour = if (black) "black" else "white"
+        val key = "$colour ${if (wide) "inner" else "cover"}"
+        val done = store.painted.filter { it.startsWith(colour) }.toSet()
+        if (key in done) return
+        viewModelScope.launch(Dispatchers.IO) { if (Backdrop.paint(context, black)) store.painted = done + key }
+    }
 
     fun startTimer(minutes: Int) { timerEnd = System.currentTimeMillis() + minutes * 60_000L; store.timerEnd = timerEnd; Phone.startTimer(context, timerEnd) }
     fun stopTimer() { timerEnd = 0; store.timerEnd = 0; Phone.stopTimer(context) }

@@ -19,12 +19,14 @@ hold() { XY=$(where "$1"); [ -n "$XY" ] && adb shell input swipe $XY $XY 900 || 
 front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -q $P || { echo "$1: another app is in front"; BAD=1; }; }
 sleep 3; home; home
 hold Settings; shot 1-menu; tap "Pin to home"; hold Chrome; tap "Pin to home"; shot 2-home
-XY=$(where Phone); [ -n "$XY" ] || XY="200 1700"; set -- $XY; adb shell input swipe $1 $2 $1 $(($2-700)) 250; shot 3-search; front "Swipe up from an app"
+XY=$(where Phone); [ -n "$XY" ] || XY="200 1700"; set -- $XY; adb shell input swipe $1 $2 $1 $(($2-700)) 250; shot 3-search; adb shell dumpsys input_method | grep -q "mInputShown=true" || { echo "Keyboard not in front"; BAD=1; }; front "Swipe up from an app"
 adb shell input text se; shot 4-typed; front "Typing"
 home; adb shell input swipe 200 1300 950 1300 250; shot 5-feed; front "Feed"
 home; adb shell wm size 1968x2184; sleep 4; home; shot 6-unfolded; front "Unfolded"
-adb shell wm size 1080x2520; sleep 3; home; adb shell "input tap 900 2150; input tap 900 2150"; sleep 3
+adb shell wm size 1080x2520; sleep 3; home; adb shell dumpsys accessibility | grep -i "bound services" ; adb shell "input tap 900 2050 & sleep 0.15; input tap 900 2050"; sleep 3
 adb shell dumpsys power | grep -m1 mWakefulness= | tee shots/lock.txt
+grep -q Awake shots/lock.txt && { echo "Double tap: still awake, app in front"; BAD=1; }
+adb shell dumpsys wallpaper | head -40 > shots/wallpaper.txt
 adb logcat -d -b crash > shots/crash.txt
 if grep -q $P shots/crash.txt; then cat shots/crash.txt; BAD=1; fi
 exit $BAD

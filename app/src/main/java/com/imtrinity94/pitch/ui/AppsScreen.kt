@@ -51,6 +51,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -58,11 +59,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.imtrinity94.pitch.PitchModel
 import com.imtrinity94.pitch.Screen
 import com.imtrinity94.pitch.core.Search
 import com.imtrinity94.pitch.data.AppItem
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -89,6 +93,7 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     val scope = rememberCoroutineScope()
     var text by remember { mutableStateOf("") }
     val q = text.trim()
+    var dragging by remember { mutableStateOf(false) }
     val columns = if (wide) 8 else 4
     val all = remember(m.installed) { Search.byLetter(m.installed) { it.label } }
     val apps = remember(q, all) { if (q.isEmpty()) all.flatMap { it.second } else m.find(q) }
@@ -98,10 +103,17 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
             Found(q, "Search the web") { desk.web(q) } + Found(q, "Play Store") { desk.store(q) }
     }
 
-    LaunchedEffect(Unit) { focus.requestFocus(); keyboard?.show() }
+    val view = LocalView.current
+    LaunchedEffect(Unit) {
+        // Android ignores a request made before the field is connected, so ask until the keyboard is really up.
+        repeat(15) {
+            if (dragging || ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == true) return@LaunchedEffect
+            focus.requestFocus(); keyboard?.show()
+            delay(100)
+        }
+    }
     LaunchedEffect(q) { grid.scrollToItem(0) }
     // Browsing the list puts the keyboard away. Tapping the field brings it back.
-    var dragging by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { snapshotFlow { dragging }.collect { if (it) keyboard?.hide() } }
     val far = with(LocalDensity.current) { 80.dp.toPx() }
     val pull = remember {

@@ -143,6 +143,7 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Switch("Double tap to lock", "Double tap an empty part of home. Android asks for this under Accessibility, Installed apps.", if (m.lockAllowed) "On" else "Allow") { desk.askLock() }
             Switch("Pinned apps", "Always on home, above the recent ones", if (m.pins.isEmpty()) "Add" else "${m.pinned.size}") { m.screen = Screen.PINS }
             Options("Colour", Theme.entries, m.theme, { it.label }) { m.choose(it) }
+            Switch("Plain wallpaper", "Sets the phone's home wallpaper to the colour above, so no picture flashes past when apps open and close. Turning this off does not bring the old picture back.", if (m.plain) "On" else "Off") { m.togglePlain() }
             Options("Clock", ClockFace.entries, m.face, { it.label }) { m.choose(it) }
             Options("Recent apps on home", (5..10).toList(), m.recents, { "$it" }) { m.recents(it) }
             Say("When space runs short, two rows are kept for your usual apps.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
@@ -161,7 +162,7 @@ private fun Switch(name: String, note: String, state: String, onClick: () -> Uni
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button, onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
             Say(name, 19.sp, lines = 2)
-            if (note.isNotEmpty()) Say(note, 14.sp, Modifier.padding(top = 3.dp), color = look.sub, lines = 3, line = 19.sp)
+            if (note.isNotEmpty()) Say(note, 14.sp, Modifier.padding(top = 3.dp), color = look.sub, lines = 5, line = 19.sp)
         }
         Say(state, 17.sp, Modifier.padding(start = 16.dp), FontWeight.SemiBold)
     }
