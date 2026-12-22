@@ -119,7 +119,7 @@ class Apps(private val context: Context) {
     /** Colours are worked out once and kept, so the list is in order from the first moment next time. */
     fun remembered() { runCatching { saved.readLines().forEach { l -> val p = l.split(','); if (p.size == 3) { p[0].toIntOrNull()?.let { tones[p[2]] = it }; p[1].toIntOrNull()?.let { tints[p[2]] = it } } } } }
     fun remember() { runCatching { saved.writeText(tones.entries.joinToString("\n") { "${it.value},${tints[it.key] ?: ""},${it.key}" }) } }
-    fun knows(l: List<AppItem>) = l.all { it.key in tones }
+    fun knows(l: List<AppItem>) = l.all { tones.containsKey(it.key) }
     fun order(a: AppItem): Int = tones.getOrPut(a.key) {
         val c = (pack?.icon(a.component)?.let(::main) ?: tint(a)) ?: return@getOrPut 1000
         val hsv = FloatArray(3); Color.colorToHSV(0xFF000000.toInt() or c, hsv)
