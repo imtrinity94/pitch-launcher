@@ -22,6 +22,22 @@ object Search {
         return if (q.length >= 3 && w.joinToString("").contains(q)) 9 else null
     }
 
+    /** The same phone number, with or without a country code, spaces or dashes. Names of senders, such as "HDFCBK", never match. */
+    fun sameNumber(a: String, b: String): Boolean {
+        if (a.any { it.isLetter() } || b.any { it.isLetter() }) return false
+        val x = a.filter { it.isDigit() }; val y = b.filter { it.isDigit() }
+        return minOf(x.length, y.length) >= 7 && x.takeLast(9) == y.takeLast(9)
+    }
+
+    /** One line of [text] with [q] near its start. */
+    fun around(text: String, q: String): String {
+        val t = text.replace(Regex("\\s+"), " ").trim()
+        val i = t.indexOf(q, ignoreCase = true)
+        if (i <= 18) return t.take(160)
+        val from = t.lastIndexOf(' ', i - 8).let { if (it < 0 || i - it > 24) i - 8 else it + 1 }
+        return "\u2026" + t.substring(from).take(160)
+    }
+
     /** Items under their first letter, A to Z, with everything else under "#" at the end. Accents are ignored. */
     fun <T> byLetter(items: List<T>, name: (T) -> String): List<Pair<String, List<T>>> =
         items.sortedBy { fold(name(it)) }.groupBy { x -> fold(name(x)).trimStart().firstOrNull()?.takeIf { it in 'a'..'z' }?.uppercase() ?: "#" }

@@ -4,7 +4,11 @@ import android.content.Context
 import com.imtrinity94.pitch.core.Pic
 
 enum class Theme(val label: String) { BLACK("Black"), WHITE("White"), PHONE("Follow phone") }
-enum class WallName(val label: String) { NONE("Plain black"), DUNE("Dune"), GIANT("Giant"), SUMMIT("Summit"), CANYON("Canyon"), TIDE("Tide"), LEAF("Leaf"), LAVA("Lava"), BLOOM("Bloom"), RINGS("Rings") }
+/** Each is made for a black page or, when [light], for a white one. */
+enum class WallName(val label: String, val light: Boolean = false) {
+    NONE("Plain black"), DUNE("Dune"), GIANT("Giant"), SUMMIT("Summit"), CANYON("Canyon"), TIDE("Tide"), LEAF("Leaf"), LAVA("Lava"), BLOOM("Bloom"), RINGS("Rings"),
+    PAPER("Plain white", true), SNOW("Snow", true), ECLIPSE("Eclipse", true), RIDGE("Ridge", true), TERRACE("Terrace", true), CURRENT("Current", true), FERN("Fern", true), CORAL("Coral", true), POPPY("Poppy", true), GRAIN("Grain", true),
+}
 /** How the list of all apps looks. */
 enum class AppLook(val label: String) { COLOUR("By colour, no names"), NAMES("A to Z, with names") }
 enum class ClockFace(val label: String) {
@@ -40,6 +44,8 @@ class Store(context: Context) {
     var pics: List<Pic> get() = p.getString("pics", "").orEmpty().split('\n').mapNotNull(Pic::of); set(v) = p.edit().putString("pics", v.joinToString("\n") { it.line() }).apply()
     var pic: String get() = p.getString("pic", "").orEmpty(); set(v) = p.edit().putString("pic", v).apply()
     var wall: WallName get() = WallName.entries.firstOrNull { it.name == p.getString("wall", null) } ?: WallName.DUNE; set(v) = p.edit().putString("wall", v.name).apply()
+    /** The one for the white page. */
+    var wallLight: WallName get() = WallName.entries.firstOrNull { it.light && it.name == p.getString("wallLight", null) } ?: WallName.SNOW; set(v) = p.edit().putString("wallLight", v.name).apply()
     var appLook: AppLook get() = AppLook.entries.firstOrNull { it.name == p.getString("appLook", null) } ?: AppLook.COLOUR; set(v) = p.edit().putString("appLook", v.name).apply()
     /** "" for Pitch's bare symbols, "own" for each app's normal icon, or an icon pack's package name. */
     var icons: String get() = p.getString("icons", "").orEmpty(); set(v) = p.edit().putString("icons", v).apply()

@@ -50,17 +50,14 @@ object Pictures {
         return out
     }
 
-    /** Where text over [shown] has to be dark, and whether the status icons do. */
-    fun ink(shown: Bitmap): Pair<Bitmap, Boolean> {
+    /** Where text over [shown] has to be dark. */
+    fun ink(shown: Bitmap): Bitmap {
         val w = 96; val h = (96f * shown.height / shown.width).toInt().coerceIn(24, 400)
         // In two steps, so thin bright lines are averaged and not skipped.
         val half = Bitmap.createScaledBitmap(shown, w * 4, h * 4, true)
         val small = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         Canvas(small).drawBitmap(Bitmap.createScaledBitmap(half, w * 2, h * 2, true), Rect(0, 0, w * 2, h * 2), RectF(0f, 0f, w.toFloat(), h.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG))
         val px = IntArray(w * h).also { small.getPixels(it, 0, w, 0, 0, w, h) }
-        val light = Light.smooth(px, w, h)
-        val mask = Light.mask(light, w, h)
-        val top = light.take(w * (h / 28).coerceAtLeast(1)).average()
-        return Bitmap.createBitmap(mask, w * Light.FINER, h * Light.FINER, Bitmap.Config.ARGB_8888) to (top > Light.EVEN)
+        return Bitmap.createBitmap(Light.mask(Light.smooth(px, w, h), w, h), w * Light.FINER, h * Light.FINER, Bitmap.Config.ARGB_8888)
     }
 }

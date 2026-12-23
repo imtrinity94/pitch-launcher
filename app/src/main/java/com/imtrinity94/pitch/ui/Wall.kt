@@ -2,12 +2,17 @@ package com.imtrinity94.pitch.ui
 
 import android.content.Context
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -21,6 +26,8 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import com.imtrinity94.pitch.data.WallName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,8 +38,8 @@ interface Ground {
     fun DrawScope.back()
     /** Parts of the picture that stand in front of the text. */
     fun DrawScope.front() {}
-    /** Draws [text] only where the ground is bright. */
-    fun DrawScope.onBright(text: DrawScope.() -> Unit)
+    /** Draws [text] only where the page's own ink would not show: on bright parts of a black page, and dark parts of a white one. */
+    fun DrawScope.where(text: DrawScope.() -> Unit)
 }
 
 private sealed interface Mark
@@ -40,8 +47,8 @@ private class Shape(val path: Path, val fill: Color?, val line: Color?, val widt
 private class Inside(val path: Path, val marks: List<Mark>) : Mark
 
 /**
- * One wallpaper, drawn from shapes so it is sharp on any screen. [bright] is the outline of its light part:
- * text over that part is printed dark, exactly along the edge.
+ * One wallpaper, drawn from shapes so it is sharp on any screen. [bright] is the outline of its light part, or of
+ * the dark part in a wallpaper for a white page: text over it is printed in the other ink, exactly along the edge.
  */
 class Wall private constructor(private val w: Float, private val h: Float, private val bright: Path, private val back: List<Mark>, private val front: List<Mark>) : Ground {
     /** Fills the screen and keeps the lower right corner, where the pictures live. */
@@ -60,7 +67,7 @@ class Wall private constructor(private val w: Float, private val h: Float, priva
     }
     override fun DrawScope.back() = placed { put(back) }
     override fun DrawScope.front() = placed { put(front) }
-    override fun DrawScope.onBright(text: DrawScope.() -> Unit) = clipPath(edge(size.width, size.height)) { text() }
+    override fun DrawScope.where(text: DrawScope.() -> Unit) = clipPath(edge(size.width, size.height)) { text() }
     /** The bright outline in screen pixels. */
     private fun edge(width: Float, height: Float): Path {
         val s = max(width / w, height / h)
@@ -78,7 +85,7 @@ class Wall private constructor(private val w: Float, private val h: Float, priva
         private fun path(d: String) = PathParser().parsePathString(d).toPath()
 
         fun load(c: Context, name: WallName, wide: Boolean): Wall? {
-            if (name == WallName.NONE) return null
+            if (name == WallName.NONE || name == WallName.PAPER) return null
             val file = "walls/${name.name.lowercase()}_${if (wide) "inner" else "cover"}.txt"
             synchronized(ready) { ready[file]?.let { return it } }
             return runCatching {
@@ -109,21 +116,25 @@ fun rememberWall(name: WallName, wide: Boolean): Wall? {
     return wall
 }
 
-/** White text becomes black, and a coloured name becomes a deep shade of the same colour. */
-private val Ink = run {
+/** White text becomes black, and a coloured name becomes a deep shade of the same colour. With [top] at 255 it is the reverse, for a white page. */
+private fun ink(top: Float) = run {
     val k = 0.42f
     ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-        0.574f * k, -1.430f * k, -0.144f * k, 0f, 255f * k,
-        -0.426f * k, -0.430f * k, -0.144f * k, 0f, 255f * k,
-        -0.426f * k, -1.430f * k, 0.856f * k, 0f, 255f * k,
+        0.574f * k, -1.430f * k, -0.144f * k, 0f, top,
+        -0.426f * k, -0.430f * k, -0.144f * k, 0f, top,
+        -0.426f * k, -1.430f * k, 0.856f * k, 0f, top,
         0f, 0f, 0f, 1f, 0f,
     )))
 }
+
+private val DarkInk = ink(255f * 0.42f)
+private val LightInk = ink(255f)
 
 /** Prints the content over [wall] in two inks, light on the dark part and dark on the bright part. */
 @Composable
 fun Modifier.over(wall: Ground?): Modifier {
     if (wall == null) return this
+    val black = LocalLook.current.black
     val text = rememberGraphicsLayer()
     val dark = rememberGraphicsLayer()
     return clipToBounds().drawWithContent {
@@ -132,14 +143,28 @@ fun Modifier.over(wall: Ground?): Modifier {
         with(wall) { back() }
         drawLayer(text)
         with(wall) { front() }
-        dark.colorFilter = Ink
+        dark.colorFilter = if (black) DarkInk else LightInk
         dark.record { drawLayer(text) }
-        with(wall) { onBright { drawLayer(dark) } }
+        with(wall) { where { drawLayer(dark) } }
+    }
+}
+
+/** Keeps the phone's own time, signal and battery readable: they always stand on the page's plain colour, never on a picture. */
+@Composable
+fun Modifier.topBar(show: Boolean): Modifier {
+    if (!show) return this
+    val page = LocalLook.current.page
+    val high = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+    val fade = with(LocalDensity.current) { 12.dp.toPx() }
+    return drawWithContent {
+        drawContent()
+        drawRect(page, size = Size(size.width, high))
+        drawRect(Brush.verticalGradient(listOf(page, page.copy(alpha = 0f)), high, high + fade), Offset(0f, high), Size(size.width, fade))
     }
 }
 
 @Composable
 fun WallPicture(name: WallName, modifier: Modifier) {
     val wall = rememberWall(name, false)
-    Canvas(modifier.clipToBounds()) { drawRect(Color.Black); wall?.apply { back(); front() } }
+    Canvas(modifier.clipToBounds()) { drawRect(if (name.light) Color.White else Color.Black); wall?.apply { back(); front() } }
 }

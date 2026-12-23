@@ -72,6 +72,7 @@ import com.imtrinity94.pitch.Screen
 import com.imtrinity94.pitch.core.Search
 import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.AppLook
+import com.imtrinity94.pitch.data.Letter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -88,7 +89,8 @@ private val PLACES = listOf(
     "VPN" to Settings.ACTION_VPN_SETTINGS, "Apps" to Settings.ACTION_APPLICATION_SETTINGS, "Accounts" to Settings.ACTION_SYNC_SETTINGS, "About phone" to Settings.ACTION_DEVICE_INFO_SETTINGS,
 )
 
-private class Found(val name: String, val where: String, val open: () -> Unit)
+/** [text] is a second line, such as a message. [also] are other things to do with it. */
+private class Found(val name: String, val where: String, val text: String = "", val also: List<Pair<String, () -> Unit>> = emptyList(), val open: () -> Unit)
 
 /** Every app, with the keyboard already up. While typing: up to three rows of apps, then the rest of the phone. */
 @Composable
@@ -107,8 +109,12 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     // Names come back while typing, when they help.
     val bare = m.appLook == AppLook.COLOUR && q.isEmpty()
     val apps = remember(q, all, bare, m.byColour) { if (q.isNotEmpty()) m.find(q) else if (bare && m.byColour.isNotEmpty()) m.byColour else all.flatMap { it.second } }
-    val rest = remember(q, m.installed) {
-        if (q.isEmpty()) emptyList() else m.findPlaces(q).map { p -> Found(p.name, p.app.label) { if (m.open(p)) m.screen = Screen.HOME else desk.say("${p.app.label} could not open that") } } +
+    // Messages are looked up a moment after the last letter, and never hold up the apps.
+    val letters by produceState(emptyList<Letter>(), q) { value = if (q.length < 3) emptyList() else { delay(180); m.findMessages(q) } }
+    val rest = remember(q, m.installed, letters) {
+        if (q.isEmpty()) emptyList() else m.findPeople(q).map { p ->
+            Found(p.name, if (p.number.isEmpty()) "Contact" else "", also = if (p.number.isEmpty()) emptyList() else listOf("Call" to { desk.dial(p.number) }, "Message" to { desk.write(p.number) })) { desk.card(p) }
+        } + m.findWaiting(q).map { (a, t) -> Found(a.label, "Waiting", t) { desk.open(a) } } + letters.map { l -> Found(l.from, "Message", l.text) { desk.write(l.address) } } + m.findPlaces(q).map { p -> Found(p.name, p.app.label) { if (m.open(p)) m.screen = Screen.HOME else desk.say("${p.app.label} could not open that") } } +
             PLACES.filter { Search.text(it.first, q) != null }.take(3).map { (n, action) -> Found(n, "Settings") { desk.go(action) } } +
             Found(q, "Search the web") { desk.web(q) } + Found(q, "Play Store") { desk.store(q) }
     }
@@ -162,7 +168,12 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(look.line))
                         rest.forEach { r ->
                             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = r.open), verticalAlignment = Alignment.CenterVertically) {
-                                Say(r.name, 17.sp, Modifier.weight(1f)); Say(r.where, 14.sp, Modifier.padding(start = 12.dp), color = look.sub)
+                                Column(Modifier.weight(1f).padding(vertical = if (r.text.isEmpty()) 0.dp else 8.dp)) {
+                                    Say(r.name, 17.sp)
+                                    if (r.text.isNotEmpty()) Say(r.text, 15.sp, Modifier.padding(top = 3.dp), color = look.sub, italic = true)
+                                }
+                                r.also.forEach { (n, act) -> Tap(n, Modifier.padding(start = 20.dp), look.sub, 15.sp, act) }
+                                if (r.where.isNotEmpty()) Say(r.where, 14.sp, Modifier.padding(start = 12.dp), color = look.sub)
                             }
                         }
                     }

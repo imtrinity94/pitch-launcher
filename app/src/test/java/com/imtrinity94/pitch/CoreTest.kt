@@ -101,4 +101,13 @@ class CoreTest {
         assertFalse(Tone.line(IntArray(100) { W }))
         assertEquals(K, Tone.flip(W)); assertEquals(W, Tone.flip(K)); assertEquals(0xFF800000.toInt(), Tone.flip(0xFFFF7F7F.toInt()))
     }
+
+    @Test fun numbersAndMessages() {
+        assertTrue(Search.sameNumber("+91 98765 43210", "098765-43210")); assertFalse(Search.sameNumber("9876543210", "9876543211"))
+        assertFalse(Search.sameNumber("VM-HDFCBK", "HDFCBK")); assertFalse(Search.sameNumber("", "")); assertFalse(Search.sameNumber("121", "121"))
+        assertEquals("Your code is 1234", Search.around("Your code\n is  1234", "code"))
+        val cut = Search.around("Dear customer, we are happy to say that your parcel arrives today", "parcel")
+        assertTrue(cut.startsWith("\u2026")); assertTrue(cut.indexOf("parcel") in 1..26)
+        assertEquals(cut, Search.around("Dear customer, we are happy to say that your parcel arrives today", "PARCEL"))
+    }
 }

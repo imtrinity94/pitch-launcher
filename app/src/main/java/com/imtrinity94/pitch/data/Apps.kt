@@ -174,6 +174,8 @@ class Apps(private val context: Context) {
         Tone.main(pixels)
     }.getOrNull()
 
+    /** Drops icons that show the date, so they are drawn again. True when there were any. */
+    fun newDay(l: List<AppItem>): Boolean { val p = pack ?: return false; return l.filter { p.dated(it.component) }.onEach { icons.remove(it.key) }.isNotEmpty() }
     fun forget(pkg: String) { for (m in listOf(icons, tones, tints)) m.keys.removeAll { it.startsWith("$pkg#") } }
     private companion object { const val SIZE = 192 }
 

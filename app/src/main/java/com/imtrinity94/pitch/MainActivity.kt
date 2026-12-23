@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.AlarmClock
 import android.provider.Settings
+import android.provider.Telephony
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -41,6 +42,7 @@ import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.LockService
 import com.imtrinity94.pitch.data.NoteService
 import com.imtrinity94.pitch.data.Paper
+import com.imtrinity94.pitch.data.Person
 import com.imtrinity94.pitch.data.Phone
 import com.imtrinity94.pitch.data.Theme
 import com.imtrinity94.pitch.ui.AdjustScreen
@@ -73,6 +75,22 @@ class MainActivity : ComponentActivity(), Desk {
     private val picture = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { from ->
         if (from != null) m.addPic(from) { say("That picture could not be read") }
     }
+    private var wants = ""
+    private val read = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        // Android stops asking after two refusals, and holds this back for apps from outside a store.
+        if (!ok && !shouldShowRequestPermissionRationale(wants)) { say("Allow it under Permissions"); appInfo() }
+        appear()
+    }
+    private fun ask(p: String) { if (checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) appInfo() else { wants = p; read.launch(p) } }
+    override fun askContacts() = ask(Manifest.permission.READ_CONTACTS)
+    override fun askMessages() = ask(Manifest.permission.READ_SMS)
+    override fun card(p: Person) { if (!start(Intent(Intent.ACTION_VIEW, p.card))) say("${p.name} could not be opened") }
+    override fun dial(number: String) { if (!start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))) say("No phone app found") }
+    override fun write(address: String) {
+        if (start(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", address, null)))) return
+        val app = Telephony.Sms.getDefaultSmsPackage(this)?.let { packageManager.getLaunchIntentForPackage(it) }
+        if (app == null || !start(app)) say("No messages app found")
+    }
     override fun askPicture() { if (runCatching { picture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.isFailure) say("No picture chooser found") }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -98,10 +116,9 @@ class MainActivity : ComponentActivity(), Desk {
                 val scope = rememberCoroutineScope()
                 // The status icons follow the page that shows: the feed can be on white paper beside a black home.
                 val feed = m.print.takeIf { m.feedPrint && m.screen == Screen.HOME && pager.currentPage == 0 }?.look(look) ?: look
-                // On a picture they follow what is behind them.
+                // Over the owner's picture the top bar is black, whatever the colour of the page.
                 val onPicture = m.screen == Screen.ADJUST || (m.screen == Screen.HOME && pager.currentPage == 1 && m.pic != null)
-                val darkTop = if (onPicture) m.screen == Screen.HOME && m.brightTop else !feed.black
-                SideEffect { WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkTop; isAppearanceLightNavigationBars = !onPicture && !feed.black } }
+                SideEffect { darkIcons = !onPicture && !feed.black; icons() }
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen == Screen.ADJUST) m.stopPlacing() else if (m.screen != Screen.HOME) m.screen = Screen.HOME else scope.launch { pager.animateScrollToPage(1) } }
@@ -123,6 +140,12 @@ class MainActivity : ComponentActivity(), Desk {
             }
         }
     }
+
+    /** White icons on black, black icons on white. Set again on every return, as some phones forget it behind other apps. */
+    private var darkIcons = false
+    private fun icons() { WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkIcons; isAppearanceLightNavigationBars = darkIcons } }
+    override fun onResume() { super.onResume(); icons() }
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) icons() }
 
     private fun appear() { m.isHome = isDefaultHome(); m.appear() }
 

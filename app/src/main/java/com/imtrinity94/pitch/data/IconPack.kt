@@ -14,6 +14,9 @@ data class PackInfo(val pkg: String, val label: String)
 /** An icon pack made for Android launchers. Packs list their drawings in a file called appfilter. */
 class IconPack private constructor(private val pkg: String, private val res: Resources, private val byActivity: Map<String, String>, private val byApp: Map<String, String>, private val calendars: Map<String, String>) {
 
+    /** The drawing changes with the day of the month. */
+    fun dated(c: ComponentName) = calendars.containsKey("${c.packageName}/${c.className}")
+
     /** The pack's drawing for this app, or null when the pack has none. */
     fun icon(c: ComponentName): Drawable? {
         val key = "${c.packageName}/${c.className}"

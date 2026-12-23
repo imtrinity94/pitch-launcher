@@ -58,6 +58,7 @@ import com.imtrinity94.pitch.Screen
 import com.imtrinity94.pitch.core.Day
 import com.imtrinity94.pitch.core.Tone
 import com.imtrinity94.pitch.data.AppItem
+import com.imtrinity94.pitch.data.Person
 import com.imtrinity94.pitch.data.Player
 import com.imtrinity94.pitch.data.WallName
 import kotlinx.coroutines.delay
@@ -85,6 +86,11 @@ interface Desk {
     fun say(s: String)
     /** Choose a picture for the wallpaper. */
     fun askPicture()
+    fun askContacts(); fun askMessages()
+    /** A contact's card, a call ready to be placed, or a message to write. */
+    fun card(p: Person)
+    fun dial(number: String)
+    fun write(address: String)
     fun version(): String
 }
 
@@ -99,15 +105,13 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
     val look = LocalLook.current
     val far = with(LocalDensity.current) { 48.dp.toPx() }
     val touch = LocalHapticFeedback.current
-    // The pictures are made for a black page.
     var room by remember { mutableStateOf(IntSize.Zero) }
     val pic = m.pic
     val photo = rememberPhoto(pic, wide, room)
-    val drawn = rememberWall(if (look.black && pic == null) m.wall else WallName.NONE, wide)
+    val drawn = rememberWall(if (pic == null) m.wall(look.black) else WallName.NONE, wide)
     val wall: Ground? = if (pic != null) photo else drawn
-    LaunchedEffect(photo, pic) { m.brightTop = pic != null && photo?.brightTop == true }
     Column(
-        Modifier.fillMaxSize().then(if (pic != null) Modifier.background(Color.Black) else Modifier).onSizeChanged { room = it }.over(wall)
+        Modifier.fillMaxSize().then(if (pic != null) Modifier.background(Color.Black) else Modifier).onSizeChanged { room = it }.topBar(wall != null).over(wall)
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.screen = Screen.SETTINGS }) }
             .pointerInput(Unit) {
                 // Seen before the app names see it, and acted on when the finger lifts, so a swipe that starts on an app never opens it.

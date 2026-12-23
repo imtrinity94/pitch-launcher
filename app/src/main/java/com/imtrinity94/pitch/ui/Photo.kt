@@ -60,9 +60,9 @@ private fun DrawScope.through(mask: ImageBitmap, text: DrawScope.() -> Unit) {
 }
 
 /** One of the owner's pictures, cut to this screen. */
-class Photo(private val shown: ImageBitmap, private val mask: ImageBitmap, val brightTop: Boolean) : Ground {
+class Photo(private val shown: ImageBitmap, private val mask: ImageBitmap) : Ground {
     override fun DrawScope.back() = drawImage(shown, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
-    override fun DrawScope.onBright(text: DrawScope.() -> Unit) = through(mask, text)
+    override fun DrawScope.where(text: DrawScope.() -> Unit) = through(mask, text)
 }
 
 /** The last ones shown, one for each screen, so home never starts empty after the app list. */
@@ -77,8 +77,7 @@ fun rememberPhoto(pic: Pic?, wide: Boolean, size: IntSize): Photo? {
             runCatching {
                 Pictures.read(c, pic.id)?.let { whole ->
                     val b = Pictures.cut(whole, pic, wide, size.width, size.height)
-                    val (mask, top) = Pictures.ink(b)
-                    Photo(b.asImageBitmap(), mask.asImageBitmap(), top)
+                    Photo(b.asImageBitmap(), Pictures.ink(b).asImageBitmap())
                 }
             }.getOrNull()
         }?.also { ready[key] = it; while (ready.size > 2) ready.remove(ready.keys.first()) }
@@ -100,7 +99,7 @@ fun AdjustScreen(m: PitchModel, wide: Boolean) {
     val mask by produceState<ImageBitmap?>(null, b, pic, size, wide) {
         if (b == null || size.width == 0 || size.height == 0) return@produceState
         delay(80)
-        value = withContext(Dispatchers.Default) { runCatching { Pictures.ink(Pictures.cut(b, pic, wide, size.width / 3, size.height / 3)).first.asImageBitmap() }.getOrNull() }
+        value = withContext(Dispatchers.Default) { runCatching { Pictures.ink(Pictures.cut(b, pic, wide, size.width / 3, size.height / 3)).asImageBitmap() }.getOrNull() }
     }
     val ground = remember(b) {
         val image = b?.asImageBitmap()
@@ -111,7 +110,7 @@ fun AdjustScreen(m: PitchModel, wide: Boolean) {
                 withTransform({ scale(this@back.size.width / f[2], this@back.size.height / f[3], androidx.compose.ui.geometry.Offset.Zero); translate(-f[0], -f[1]) }) { drawImage(image) }
                 drawRect(Color.Black, size = Size(this.size.width, this.size.height), alpha = Pic.SHADES[pic.shade])
             }
-            override fun DrawScope.onBright(text: DrawScope.() -> Unit) { mask?.let { through(it, text) } }
+            override fun DrawScope.where(text: DrawScope.() -> Unit) { mask?.let { through(it, text) } }
         }
     }
     CompositionLocalProvider(LocalLook provides OverPhoto) {
@@ -123,7 +122,7 @@ fun AdjustScreen(m: PitchModel, wide: Boolean) {
                 }
             },
         ) {
-            Column(Modifier.fillMaxSize().over(ground).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 14.dp)) {
+            Column(Modifier.fillMaxSize().topBar(true).over(ground).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 14.dp)) {
                 Column(Modifier.fillMaxWidth(if (wide) 0.5f else 1f)) {
                     HomeClock(m)
                     Say(if (whole == false) "This picture can't be opened. Remove it and add it again." else "Drag to move, pinch to zoom", 17.sp, Modifier.padding(top = 18.dp), color = OverPhoto.sub, lines = 3)

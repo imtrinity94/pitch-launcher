@@ -154,10 +154,12 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
                 Say("If Android says a setting is restricted: open App info, tap the three dots, choose Allow restricted settings, then come back.", 14.sp, Modifier.padding(top = 10.dp), color = look.sub, lines = 5, line = 20.sp)
                 Tap("App info") { desk.appInfo() }
             }
+            Switch("Contacts in search", "Find people by name or number, then call or message them", if (m.contactsAllowed) "On" else "Allow") { desk.askContacts() }
+            Switch("Text messages in search", "Finds SMS by their words. Other apps keep their chats private, so those are found only while waiting in your notifications.", if (m.messagesAllowed) "On" else "Allow") { desk.askMessages() }
             Switch("Setup reminder on home", "", if (m.skipSetup) "Off" else "On") { m.toggleSetup() }
             Switch("Double tap to lock", "Double tap an empty part of home. Android asks for this under Accessibility, Installed apps.", if (m.lockAllowed) "On" else "Allow") { desk.askLock() }
             Switch("Pinned apps", "Always on home, above the recent ones", if (m.pins.isEmpty()) "Add" else "${m.pinned.size}") { m.screen = Screen.PINS }
-            Switch("Wallpaper", if (look.black || m.pic != null) "Pitch's own or your pictures. Text changes ink where they are bright" else "Pitch's own show when the colour below is black. Your pictures always show", if (m.pic != null) "Yours" else m.wall.label) { m.screen = Screen.WALLS }
+            Switch("Wallpaper", "Black and white pages each have nine of their own, or use your pictures. Text changes ink to stay readable", if (m.pic != null) "Yours" else m.wall(look.black).label) { m.screen = Screen.WALLS }
             Switch("Clock", "Font, layout, style, size and colour. You can also hold the clock on home", m.clock.face.label) { m.screen = Screen.CLOCK }
             Options("Colour", Theme.entries, m.theme, { it.label }) { m.choose(it) }
             Switch("Plain wallpaper", "Sets the phone's home wallpaper to the colour above, so no picture flashes past when apps open and close. Turning this off does not bring the old picture back.", if (m.plain) "On" else "Off") { m.togglePlain() }
@@ -229,8 +231,8 @@ fun WallsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
                     Say("Yours", 15.sp, Modifier.padding(top = 8.dp), if (on) FontWeight.Bold else FontWeight.Normal)
                 }
             }
-            items(WallName.entries, key = { it.name }) { w ->
-                val on = w == m.wall && m.pic == null
+            items(WallName.entries.filter { it.light != look.black }, key = { it.name }) { w ->
+                val on = w == m.wall(look.black) && m.pic == null
                 Column(Modifier.clickable(role = Role.RadioButton) { m.choose(w); m.screen = Screen.HOME }) {
                     WallPicture(w, Modifier.fillMaxWidth().aspectRatio(411f / 960f).border(if (on) 3.dp else 1.dp, if (on) look.ink else look.line))
                     Say(w.label, 15.sp, Modifier.padding(top = 8.dp), if (on) FontWeight.Bold else FontWeight.Normal)

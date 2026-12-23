@@ -2,6 +2,14 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.6.0 (2026-12-23)
+
+- Nine wallpapers for the white page: Snow, Eclipse, Ridge, Terrace, Current, Fern, Coral, Poppy and Grain. Text prints white where they are dark. The black page and the white page each remember their own choice.
+- The phone's own time, signal and battery always stand on plain black (or plain white on the white page), so no wallpaper can hide them.
+- Search finds contacts, with Call and Message beside them, and text messages by their words. Both are off until you allow them in Settings, and are read only while you type.
+- Search also finds words in notifications that are still waiting, from any app.
+- Fixed: calendar icons that show the date, as in Arcticons, now change at midnight.
+
 ## 0.5.1 (2026-12-23)
 
 - Fixed: icon packs drawn in white lines, such as Arcticons, were invisible on a white page. Icons are now drawn for the page they stand on, black or white, and drawn again when it changes.

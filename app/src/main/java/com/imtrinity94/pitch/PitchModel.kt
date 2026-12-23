@@ -27,7 +27,10 @@ import com.imtrinity94.pitch.data.LaunchLog
 import com.imtrinity94.pitch.data.LockService
 import com.imtrinity94.pitch.data.NoteService
 import com.imtrinity94.pitch.data.PackInfo
+import com.imtrinity94.pitch.data.Letter
 import com.imtrinity94.pitch.data.Paper
+import com.imtrinity94.pitch.data.People
+import com.imtrinity94.pitch.data.Person
 import com.imtrinity94.pitch.data.Phone
 import com.imtrinity94.pitch.data.Pictures
 import com.imtrinity94.pitch.data.Player
@@ -92,7 +95,9 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     var pictures by mutableStateOf(store.pictures); private set
     var skipSetup by mutableStateOf(store.skipSetup); private set
     var wall by mutableStateOf(store.wall); private set
-    fun choose(v: WallName) { wall = v; store.wall = v; use(null) }
+    var wallLight by mutableStateOf(store.wallLight); private set
+    fun wall(black: Boolean) = if (black) wall else wallLight
+    fun choose(v: WallName) { if (v.light) { wallLight = v; store.wallLight = v } else { wall = v; store.wall = v }; use(null) }
 
     var pics by mutableStateOf(store.pics); private set
     private var picId by mutableStateOf(store.pic)
@@ -100,8 +105,6 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     val pic: Pic? get() = pics.firstOrNull { it.id == picId }
     /** The picture being placed. */
     var placing by mutableStateOf<Pic?>(null); private set
-    /** The picture on home is bright behind the status icons. */
-    var brightTop by mutableStateOf(false)
     var adding by mutableStateOf(false); private set
     private fun use(p: Pic?) { picId = p?.id.orEmpty(); store.pic = picId }
     private fun savePics(v: List<Pic>) { pics = v; store.pics = v }
@@ -177,6 +180,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     private var places: List<Place> = emptyList()
     private var loading: Job? = null
     private var first = true
+    private var day = LocalDate.now()
     private var ranking: Job? = null
 
     init {
@@ -196,6 +200,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
         usageAllowed = Phone.usageAllowed(context)
         notesAllowed = NoteService.allowed(context)
         lockAllowed = LockService.allowed(context)
+        findable()
         NoteService.nudge(context)
         timerEnd = store.timerEnd
         // Android forgets timers when the phone restarts, so set a running one again.
@@ -210,6 +215,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
         alarm = Phone.nextAlarm(context)
         Player.refresh()
         if (timerEnd in 1..now) { timerEnd = 0 }
+        LocalDate.now().let { if (it != day) { day = it; if (apps.newDay(installed)) iconsAt++ } }
     }
 
     private fun reload() {
@@ -302,6 +308,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     fun startSearch() {
         screen = Screen.APPS
+        viewModelScope.launch { people = withContext(Dispatchers.IO) { People.contacts(context) } }
         viewModelScope.launch {
             places = withContext(Dispatchers.IO) {
                 val mine = installed.filter { it.user == Process.myUserHandle() }.associateBy { it.pkg }
@@ -312,6 +319,20 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+    private var people by mutableStateOf<List<Person>>(emptyList())
+    var contactsAllowed by mutableStateOf(false); private set
+    var messagesAllowed by mutableStateOf(false); private set
+    private fun findable() { contactsAllowed = People.mayContacts(context); messagesAllowed = People.mayMessages(context) }
+    fun findPeople(q: String): List<Person> {
+        val digits = q.filter { it.isDigit() }
+        return if (digits.length >= 4 && q.none { it.isLetter() }) people.filter { p -> p.number.filter { it.isDigit() }.contains(digits) }.take(3)
+        else Search.find(people, { it.name }, { if (it.number.isEmpty()) 0.0 else 1.0 }) { Search.text(it, q) }.take(3)
+    }
+    suspend fun findMessages(q: String): List<Letter> = withContext(Dispatchers.IO) { People.messages(context, q, people) }
+    /** Notifications still waiting, in any app, whose text holds what is typed. */
+    fun findWaiting(q: String): List<Pair<AppItem, String>> = if (q.length < 3) emptyList() else waiting.filterValues { Search.fold(it.text).contains(Search.fold(q)) }
+        .mapNotNull { (k, w) -> installed.firstOrNull { it.owner == k }?.let { it to Search.around(w.text, q) } }.take(3)
+
     fun find(q: String): List<AppItem> = Search.find(installed, { it.label }, { likely[it.key] ?: 0.0 }) { Search.text(it, q) }
     fun findPlaces(q: String): List<Place> = Search.find(places, { it.name }, { likely[it.app.key] ?: 0.0 }) { Search.text(it, q) }.take(4)
 
