@@ -2,6 +2,12 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.5.0 (2026-12-23)
+
+- The clock can be made your own: thirteen fonts, on one line, stacked or in words, solid, outlined, half outlined or two tone, in nine colours and three sizes. Hold the clock on home, or open Settings, Clock.
+- Your own pictures as wallpapers. Add one under Settings, Wallpaper, then drag, pinch and shade it. The cover and the inner screen each keep their own framing. Text turns dark where the picture is bright.
+- The clock keeps its size when the digits change.
+
 ## 0.4.0 (2026-12-23)
 
 - Pitch is now signed with a new private key, kept outside this repository. Android will not install it over 0.3.1 or older: uninstall the old one first. That clears its tasks, pins and settings, once.

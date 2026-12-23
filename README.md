@@ -19,6 +19,8 @@ Unfolded, the clock and tasks move to the left and the apps to the right:
 - **One swipe to search.** Swipe up for all apps with the keyboard already open. Typing finds apps first, then shortcuts inside apps, the Play Store and the web.
 - **Notifications in the app's own colour**, beside its name.
 - **Music controls** beside whichever app is playing.
+- **A clock of your own.** Thirteen fonts, on one line, stacked or in words, solid, outlined or two tone, in nine colours.
+- **Your own pictures as wallpapers**, placed separately for the cover and the inner screen. Text turns dark where they are bright.
 - **Nine wallpapers drawn for black screens.** Text changes from white to dark right where the picture turns bright. Or keep it plain black or plain white.
 - **App symbols sorted by colour**, a classic A to Z list, or any icon pack made for Android launchers.
 - **Stories from [The Hinge Times](https://github.com/imtrinity94/the-hinge-times)**, one swipe away.
@@ -33,6 +35,7 @@ Unfolded, the clock and tasks move to the left and the apps to the right:
 | Tap the alarm or timer line | Set an alarm or start a countdown |
 | Tap "To do" | The full list, and add a task |
 | Double tap an empty area | Lock the phone (turn on in Settings first) |
+| Long press the clock | Its font, layout, style, colour and size |
 | Long press an app | Pin to home, app info, keep off home, uninstall |
 | Long press an empty area | Settings |
 
@@ -64,4 +67,4 @@ To build it yourself, run `./gradlew assembleRelease`. Without the key, the APK 
 
 ## Licence
 
-Pitch is under the [MIT licence](LICENSE). The fonts keep their own: Metropolis (public domain) and IBM Plex Sans Condensed (OFL), and for the feed Tinos, PT Serif, Crimson Text and PT Sans (OFL). See `licenses/`.
+Pitch is under the [MIT licence](LICENSE). The fonts keep their own: Metropolis (public domain) and IBM Plex Sans Condensed (OFL), for the clock Anton, League Gothic, Sofia Sans Extra Condensed, Unbounded, Fredoka, Fraunces, Bodoni Moda, Instrument Serif, Outfit, Barlow Condensed and Doto (OFL, Doto with its colon redrawn), and for the feed Tinos, PT Serif, Crimson Text and PT Sans (OFL). See `licenses/`.

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,7 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -50,9 +53,10 @@ import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import com.imtrinity94.pitch.PitchModel
 import com.imtrinity94.pitch.Screen
+import com.imtrinity94.pitch.core.Pic
 import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.AppLook
-import com.imtrinity94.pitch.data.ClockFace
+import com.imtrinity94.pitch.data.Pictures
 import com.imtrinity94.pitch.data.Paper
 import com.imtrinity94.pitch.data.Story
 import com.imtrinity94.pitch.data.Theme
@@ -153,7 +157,8 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Switch("Setup reminder on home", "", if (m.skipSetup) "Off" else "On") { m.toggleSetup() }
             Switch("Double tap to lock", "Double tap an empty part of home. Android asks for this under Accessibility, Installed apps.", if (m.lockAllowed) "On" else "Allow") { desk.askLock() }
             Switch("Pinned apps", "Always on home, above the recent ones", if (m.pins.isEmpty()) "Add" else "${m.pinned.size}") { m.screen = Screen.PINS }
-            Switch("Wallpaper", if (look.black) "Text changes ink where the picture is bright" else "Shows when the colour below is black", m.wall.label) { m.screen = Screen.WALLS }
+            Switch("Wallpaper", if (look.black || m.pic != null) "Pitch's own or your pictures. Text changes ink where they are bright" else "Pitch's own show when the colour below is black. Your pictures always show", if (m.pic != null) "Yours" else m.wall.label) { m.screen = Screen.WALLS }
+            Switch("Clock", "Font, layout, style, size and colour. You can also hold the clock on home", m.clock.face.label) { m.screen = Screen.CLOCK }
             Options("Colour", Theme.entries, m.theme, { it.label }) { m.choose(it) }
             Switch("Plain wallpaper", "Sets the phone's home wallpaper to the colour above, so no picture flashes past when apps open and close. Turning this off does not bring the old picture back.", if (m.plain) "On" else "Off") { m.togglePlain() }
             Options("All apps", AppLook.entries, m.appLook, { it.label }) { m.choose(it) }
@@ -163,7 +168,6 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
                 Switch(name, if (id == "") "Only the drawing, without a box, in the app's colour" else "", if (m.icons == id) "On" else "Use") { m.useIcons(id) }
             }
             Say(if (m.packs.isEmpty()) "Install any Android icon pack and it appears here." else "Apps that a pack doesn't cover keep their Pitch symbol.", 14.sp, Modifier.padding(top = 10.dp), color = look.sub, lines = 3, line = 20.sp)
-            Options("Clock", ClockFace.entries, m.face, { it.label }) { m.choose(it) }
             Options("Recent apps on home", (5..10).toList(), m.recents, { "$it" }) { m.recents(it) }
             Say("When space runs short, two rows are kept for your usual apps.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
             Switch("Message text on home", "Off shows only the number", if (m.showText) "On" else "Off") { m.toggleText() }
@@ -200,14 +204,32 @@ private fun <T> Options(name: String, all: List<T>, now: T, label: (T) -> String
 }
 
 @Composable
-fun WallsScreen(m: PitchModel, wide: Boolean) {
+fun WallsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     val look = LocalLook.current
+    val c = LocalContext.current
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Wallpaper", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.screen = Screen.HOME } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         LazyVerticalGrid(GridCells.Fixed(if (wide) 5 else 3), Modifier.weight(1f), contentPadding = PaddingValues(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            item("add") {
+                Column(Modifier.clickable(role = Role.Button) { if (!m.adding) desk.askPicture() }) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(411f / 960f).border(1.dp, look.line), Alignment.Center) { Say(if (m.adding) "Adding" else "+", if (m.adding) 17.sp else 44.sp, weight = FontWeight.Light) }
+                    Say("Your picture", 15.sp, Modifier.padding(top = 8.dp))
+                }
+            }
+            // Opens the placing page, where it can be moved, shaded, used or removed.
+            items(m.pics, key = { it.id }) { p ->
+                val on = p.id == m.pic?.id
+                Column(Modifier.clickable(role = Role.Button) { m.place(p) }) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(411f / 960f).border(if (on) 3.dp else 1.dp, if (on) look.ink else look.line)) {
+                        AsyncImage(Pictures.file(c, p.id), null, Modifier.fillMaxSize().padding(if (on) 3.dp else 1.dp), contentScale = ContentScale.Crop)
+                        Box(Modifier.fillMaxSize().padding(if (on) 3.dp else 1.dp).background(Color.Black.copy(alpha = Pic.SHADES[p.shade])))
+                    }
+                    Say("Yours", 15.sp, Modifier.padding(top = 8.dp), if (on) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
             items(WallName.entries, key = { it.name }) { w ->
-                val on = w == m.wall
+                val on = w == m.wall && m.pic == null
                 Column(Modifier.clickable(role = Role.RadioButton) { m.choose(w); m.screen = Screen.HOME }) {
                     WallPicture(w, Modifier.fillMaxWidth().aspectRatio(411f / 960f).border(if (on) 3.dp else 1.dp, if (on) look.ink else look.line))
                     Say(w.label, 15.sp, Modifier.padding(top = 8.dp), if (on) FontWeight.Bold else FontWeight.Normal)

@@ -3,6 +3,7 @@ package com.imtrinity94.pitch.ui
 import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +42,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -47,6 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imtrinity94.pitch.PitchModel
@@ -55,6 +59,7 @@ import com.imtrinity94.pitch.core.Day
 import com.imtrinity94.pitch.core.Tone
 import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.Player
+import com.imtrinity94.pitch.data.WallName
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -78,18 +83,31 @@ interface Desk {
     fun askUsage(); fun askNotes(); fun askHome(); fun appInfo()
     fun uninstall(a: AppItem)
     fun say(s: String)
+    /** Choose a picture for the wallpaper. */
+    fun askPicture()
     fun version(): String
 }
 
 @Composable
 fun HomeScreen(m: PitchModel, desk: Desk, wide: Boolean) {
+    // One of the owner's pictures works with the black page and the white one alike: the text takes its ink from the picture.
+    if (m.pic != null) CompositionLocalProvider(LocalLook provides OverPhoto) { Home(m, desk, wide) } else Home(m, desk, wide)
+}
+
+@Composable
+private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
     val look = LocalLook.current
     val far = with(LocalDensity.current) { 48.dp.toPx() }
     val touch = LocalHapticFeedback.current
     // The pictures are made for a black page.
-    val wall = if (look.black) rememberWall(m.wall, wide) else null
+    var room by remember { mutableStateOf(IntSize.Zero) }
+    val pic = m.pic
+    val photo = rememberPhoto(pic, wide, room)
+    val drawn = rememberWall(if (look.black && pic == null) m.wall else WallName.NONE, wide)
+    val wall: Ground? = if (pic != null) photo else drawn
+    LaunchedEffect(photo, pic) { m.brightTop = pic != null && photo?.brightTop == true }
     Column(
-        Modifier.fillMaxSize().over(wall)
+        Modifier.fillMaxSize().then(if (pic != null) Modifier.background(Color.Black) else Modifier).onSizeChanged { room = it }.over(wall)
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.screen = Screen.SETTINGS }) }
             .pointerInput(Unit) {
                 // Seen before the app names see it, and acted on when the finger lifts, so a swipe that starts on an app never opens it.
@@ -140,7 +158,8 @@ private fun Top(m: PitchModel, desk: Desk) {
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
     var panel by remember(m.homePresses) { mutableStateOf(Panel.NONE) }
     var pick by remember { mutableStateOf(390) }
-    BigClock(clock(m.now, is24, false), m.face)
+    val touch = LocalHapticFeedback.current
+    HomeClock(m, Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.screen = Screen.CLOCK } }) })
     Say(SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(m.now)), 30.sp, Modifier.padding(top = 10.dp), FontWeight.Light)
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
         when (panel) {

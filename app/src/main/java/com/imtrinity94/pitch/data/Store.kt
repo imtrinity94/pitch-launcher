@@ -1,12 +1,29 @@
 package com.imtrinity94.pitch.data
 
 import android.content.Context
+import com.imtrinity94.pitch.core.Pic
 
 enum class Theme(val label: String) { BLACK("Black"), WHITE("White"), PHONE("Follow phone") }
 enum class WallName(val label: String) { NONE("Plain black"), DUNE("Dune"), GIANT("Giant"), SUMMIT("Summit"), CANYON("Canyon"), TIDE("Tide"), LEAF("Leaf"), LAVA("Lava"), BLOOM("Bloom"), RINGS("Rings") }
 /** How the list of all apps looks. */
 enum class AppLook(val label: String) { COLOUR("By colour, no names"), NAMES("A to Z, with names") }
-enum class ClockFace(val label: String) { METROPOLIS("Metropolis"), PLEX("Plex, taller") }
+enum class ClockFace(val label: String) {
+    METROPOLIS("Metropolis"), PLEX("Plex"), ANTON("Anton"), LEAGUE("League Gothic"), SOFIA("Sofia"), UNBOUNDED("Unbounded"), FREDOKA("Fredoka"),
+    FRAUNCES("Fraunces"), BODONI("Bodoni"), INSTRUMENT("Instrument"), OUTFIT("Outfit, thin"), BARLOW("Barlow, thin"), DOTO("Doto, dots"),
+}
+enum class ClockLay(val label: String) { LINE("One line"), STACK("Stacked"), WORDS("In words") }
+enum class ClockFill(val label: String) { SOLID("Solid"), OUTLINE("Outline"), HALF("Half outline"), TWO("Two tone") }
+/** [rgb] is null for the page's own black or white. */
+enum class ClockTint(val label: String, val rgb: Int?) {
+    INK("Plain", null), SAND("Sand", 0xE9B872), ORANGE("Orange", 0xFF7A2B), RED("Red", 0xFF4D4D), PINK("Pink", 0xFF6FA8),
+    VIOLET("Violet", 0xA78BFA), BLUE("Blue", 0x5AA9FF), TEAL("Teal", 0x3FD0C9), GREEN("Green", 0x4ADE80),
+}
+enum class ClockSize(val label: String) { SMALL("Small"), MEDIUM("Medium"), LARGE("Large") }
+/** Everything about the large clock on home. */
+data class ClockStyle(
+    val face: ClockFace = ClockFace.METROPOLIS, val lay: ClockLay = ClockLay.LINE, val fill: ClockFill = ClockFill.SOLID,
+    val tint: ClockTint = ClockTint.INK, val size: ClockSize = ClockSize.MEDIUM,
+)
 
 /** The owner's choices and tasks, in this app's private storage. */
 class Store(context: Context) {
@@ -15,7 +32,13 @@ class Store(context: Context) {
     private fun flag(n: String, d: Boolean, v: Boolean) = p.edit().putBoolean(n, v).apply()
 
     var theme: Theme get() = Theme.entries.firstOrNull { it.name == p.getString("theme", null) } ?: Theme.BLACK; set(v) = p.edit().putString("theme", v.name).apply()
-    var face: ClockFace get() = ClockFace.entries.firstOrNull { it.name == p.getString("face", null) } ?: ClockFace.METROPOLIS; set(v) = p.edit().putString("face", v.name).apply()
+    private inline fun <reified T : Enum<T>> pick(n: String, d: T): T = enumValues<T>().firstOrNull { it.name == p.getString(n, null) } ?: d
+    var clock: ClockStyle
+        get() = ClockStyle(pick("face", ClockFace.METROPOLIS), pick("clockLay", ClockLay.LINE), pick("clockFill", ClockFill.SOLID), pick("clockTint", ClockTint.INK), pick("clockSize", ClockSize.MEDIUM))
+        set(v) = p.edit().putString("face", v.face.name).putString("clockLay", v.lay.name).putString("clockFill", v.fill.name).putString("clockTint", v.tint.name).putString("clockSize", v.size.name).apply()
+    /** The owner's pictures, newest first, and which one is the wallpaper. "" means one of Pitch's own is. */
+    var pics: List<Pic> get() = p.getString("pics", "").orEmpty().split('\n').mapNotNull(Pic::of); set(v) = p.edit().putString("pics", v.joinToString("\n") { it.line() }).apply()
+    var pic: String get() = p.getString("pic", "").orEmpty(); set(v) = p.edit().putString("pic", v).apply()
     var wall: WallName get() = WallName.entries.firstOrNull { it.name == p.getString("wall", null) } ?: WallName.DUNE; set(v) = p.edit().putString("wall", v.name).apply()
     var appLook: AppLook get() = AppLook.entries.firstOrNull { it.name == p.getString("appLook", null) } ?: AppLook.COLOUR; set(v) = p.edit().putString("appLook", v.name).apply()
     /** "" for Pitch's bare symbols, "own" for each app's normal icon, or an icon pack's package name. */

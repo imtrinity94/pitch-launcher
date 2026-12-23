@@ -2,6 +2,7 @@ package com.imtrinity94.pitch
 
 import android.app.Application
 import android.content.pm.ShortcutInfo
+import android.net.Uri
 import android.os.Process
 import android.text.format.DateFormat
 import androidx.compose.runtime.getValue
@@ -12,13 +13,14 @@ import androidx.lifecycle.viewModelScope
 import com.imtrinity94.pitch.core.Day
 import com.imtrinity94.pitch.core.Hints
 import com.imtrinity94.pitch.core.Launch
+import com.imtrinity94.pitch.core.Pic
 import com.imtrinity94.pitch.core.Ranker
 import com.imtrinity94.pitch.core.Search
 import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.AppLook
 import com.imtrinity94.pitch.data.Apps
 import com.imtrinity94.pitch.data.Backdrop
-import com.imtrinity94.pitch.data.ClockFace
+import com.imtrinity94.pitch.data.ClockStyle
 import com.imtrinity94.pitch.data.IconPack
 import com.imtrinity94.pitch.data.LaunchLog
 import com.imtrinity94.pitch.data.LockService
@@ -26,6 +28,7 @@ import com.imtrinity94.pitch.data.NoteService
 import com.imtrinity94.pitch.data.PackInfo
 import com.imtrinity94.pitch.data.Paper
 import com.imtrinity94.pitch.data.Phone
+import com.imtrinity94.pitch.data.Pictures
 import com.imtrinity94.pitch.data.Player
 import com.imtrinity94.pitch.data.Playing
 import com.imtrinity94.pitch.data.Print
@@ -46,7 +49,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 
-enum class Screen { HOME, APPS, TODO, SETTINGS, PINS, WALLS }
+enum class Screen { HOME, APPS, TODO, SETTINGS, PINS, WALLS, CLOCK, ADJUST }
 
 /** A place inside an app, such as one WhatsApp chat. */
 data class Place(val name: String, val app: AppItem, val shortcut: ShortcutInfo)
@@ -81,13 +84,44 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     var isHome by mutableStateOf(true)
 
     var theme by mutableStateOf(store.theme); private set
-    var face by mutableStateOf(store.face); private set
+    var clock by mutableStateOf(store.clock); private set
+    fun choose(v: ClockStyle) { clock = v; store.clock = v }
     var recents by mutableStateOf(store.recents); private set
     var showText by mutableStateOf(store.showText); private set
     var pictures by mutableStateOf(store.pictures); private set
     var skipSetup by mutableStateOf(store.skipSetup); private set
     var wall by mutableStateOf(store.wall); private set
-    fun choose(v: WallName) { wall = v; store.wall = v }
+    fun choose(v: WallName) { wall = v; store.wall = v; use(null) }
+
+    var pics by mutableStateOf(store.pics); private set
+    private var picId by mutableStateOf(store.pic)
+    /** The owner's picture on home, or null when one of Pitch's own is there. */
+    val pic: Pic? get() = pics.firstOrNull { it.id == picId }
+    /** The picture being placed. */
+    var placing by mutableStateOf<Pic?>(null); private set
+    /** The picture on home is bright behind the status icons. */
+    var brightTop by mutableStateOf(false)
+    var adding by mutableStateOf(false); private set
+    private fun use(p: Pic?) { picId = p?.id.orEmpty(); store.pic = picId }
+    private fun savePics(v: List<Pic>) { pics = v; store.pics = v }
+    fun place(p: Pic) { placing = p; screen = Screen.ADJUST }
+    /** Copies the picture in and opens it for placing. It is only listed once it is used. */
+    fun addPic(from: Uri, failed: () -> Unit) {
+        if (adding) return
+        adding = true
+        viewModelScope.launch {
+            val id = withContext(NonCancellable + Dispatchers.IO) { Pictures.add(context, from) }
+            adding = false
+            if (id == null) failed() else place(Pic(id))
+        }
+    }
+    fun usePic(p: Pic) { savePics(if (pics.any { it.id == p.id }) pics.map { if (it.id == p.id) p else it } else listOf(p) + pics); use(p); placing = null; screen = Screen.HOME }
+    fun removePic(p: Pic) {
+        if (picId == p.id) use(null)
+        savePics(pics.filter { it.id != p.id }); placing = null; screen = Screen.WALLS
+        viewModelScope.launch(Dispatchers.IO) { Pictures.file(context, p.id).delete() }
+    }
+    fun stopPlacing() { val p = placing ?: return; if (pics.none { it.id == p.id }) removePic(p) else { placing = null; screen = Screen.WALLS } }
     var appLook by mutableStateOf(store.appLook); private set
     fun choose(v: AppLook) { appLook = v; store.appLook = v }
     var icons by mutableStateOf(store.icons); private set
@@ -146,7 +180,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     private val watcher = apps.watch { pkg -> pkg?.let(apps::forget); reload() }
     override fun onCleared() { apps.unwatch(watcher) }
 
-    fun homePressed() { screen = Screen.HOME; held = null; homePresses++ }
+    fun homePressed() { if (screen == Screen.ADJUST) stopPlacing(); screen = Screen.HOME; held = null; homePresses++ }
 
     /** Home came into view. The order changes only here, so apps never move under a finger. */
     fun appear() {
@@ -273,7 +307,6 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun findPlaces(q: String): List<Place> = Search.find(places, { it.name }, { likely[it.app.key] ?: 0.0 }) { Search.text(it, q) }.take(4)
 
     fun choose(v: Theme) { theme = v; store.theme = v }
-    fun choose(v: ClockFace) { face = v; store.face = v }
     fun recents(n: Int) { recents = n; store.recents = n }
     fun toggleText() { showText = !showText; store.showText = showText }
     fun togglePictures() { pictures = !pictures; store.pictures = pictures }

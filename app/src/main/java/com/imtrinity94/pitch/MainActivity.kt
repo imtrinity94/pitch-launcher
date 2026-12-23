@@ -18,6 +18,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
@@ -42,8 +43,10 @@ import com.imtrinity94.pitch.data.NoteService
 import com.imtrinity94.pitch.data.Paper
 import com.imtrinity94.pitch.data.Phone
 import com.imtrinity94.pitch.data.Theme
+import com.imtrinity94.pitch.ui.AdjustScreen
 import com.imtrinity94.pitch.ui.AppMenu
 import com.imtrinity94.pitch.ui.AppsScreen
+import com.imtrinity94.pitch.ui.ClockScreen
 import com.imtrinity94.pitch.ui.Desk
 import com.imtrinity94.pitch.ui.FeedPage
 import com.imtrinity94.pitch.ui.HomeScreen
@@ -67,6 +70,11 @@ class MainActivity : ComponentActivity(), Desk {
         wanted = 0
     }
 
+    private val picture = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { from ->
+        if (from != null) m.addPic(from) { say("That picture could not be read") }
+    }
+    override fun askPicture() { if (runCatching { picture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.isFailure) say("No picture chooser found") }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -89,14 +97,19 @@ class MainActivity : ComponentActivity(), Desk {
                 val scope = rememberCoroutineScope()
                 // The status icons follow the page that shows: the feed can be on white paper beside a black home.
                 val feed = m.print.takeIf { m.feedPrint && m.screen == Screen.HOME && pager.currentPage == 0 }?.look(look) ?: look
-                SideEffect { WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !feed.black; isAppearanceLightNavigationBars = !feed.black } }
+                // On a picture they follow what is behind them.
+                val onPicture = m.screen == Screen.ADJUST || (m.screen == Screen.HOME && pager.currentPage == 1 && m.pic != null)
+                val darkTop = if (onPicture) m.screen == Screen.HOME && m.brightTop else !feed.black
+                SideEffect { WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkTop; isAppearanceLightNavigationBars = !onPicture && !feed.black } }
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
-                BackHandler { if (m.screen != Screen.HOME) m.screen = Screen.HOME else scope.launch { pager.animateScrollToPage(1) } }
+                BackHandler { if (m.screen == Screen.ADJUST) m.stopPlacing() else if (m.screen != Screen.HOME) m.screen = Screen.HOME else scope.launch { pager.animateScrollToPage(1) } }
                 CompositionLocalProvider(LocalLook provides look) {
                     when (m.screen) {
                         Screen.APPS -> AppsScreen(m, this@MainActivity, wide)
-                        Screen.WALLS -> WallsScreen(m, wide)
+                        Screen.WALLS -> WallsScreen(m, this@MainActivity, wide)
+                        Screen.CLOCK -> ClockScreen(m, wide)
+                        Screen.ADJUST -> AdjustScreen(m, wide)
                         Screen.PINS -> PinsScreen(m)
                         Screen.TODO -> TodoScreen(m)
                         Screen.SETTINGS -> SettingsScreen(m, this@MainActivity)

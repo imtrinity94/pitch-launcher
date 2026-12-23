@@ -56,4 +56,35 @@ class CoreTest {
     @Test fun typedSearch() {
         assertNotNull(Search.text("YouTube", "tube")); assertNotNull(Search.text("Google Pay", "google p")); assertNull(Search.text("Maps", "ps"))
     }
+
+    @Test fun picturesFillTheScreenAndStayInside() {
+        val wide = com.imtrinity94.pitch.core.Frame()
+        val p = wide.part(4000f, 3000f, 1080f, 2520f)
+        assertEquals(3000f, p[3], 1f); assertEquals(3000f * 1080 / 2520, p[2], 1f); assertEquals((4000 - p[2]) / 2, p[0], 1f)
+        // Dragging right shows what lies to the left, and never leaves the picture.
+        val left = wide.moved(4000f, 3000f, 1080f, 2520f, 300f, 0f, 1f)
+        assertEquals(p[0] - 300f * 3000 / 2520, left.part(4000f, 3000f, 1080f, 2520f)[0], 1f)
+        assertEquals(0f, wide.moved(4000f, 3000f, 1080f, 2520f, 99999f, 0f, 1f).x, 0f)
+        // Zooming keeps the middle.
+        val z = wide.copy(x = 0.3f).moved(4000f, 3000f, 1080f, 2520f, 0f, 0f, 2f)
+        val a = wide.copy(x = 0.3f).part(4000f, 3000f, 1080f, 2520f); val b = z.part(4000f, 3000f, 1080f, 2520f)
+        assertEquals(a[0] + a[2] / 2, b[0] + b[2] / 2, 1f); assertEquals(a[1] + a[3] / 2, b[1] + b[3] / 2, 1f)
+        val pic = com.imtrinity94.pitch.core.Pic("7", z, left, 2)
+        assertEquals(pic, com.imtrinity94.pitch.core.Pic.of(pic.line())); assertEquals(null, com.imtrinity94.pitch.core.Pic.of("broken|1"))
+    }
+
+    @Test fun darkInkOnlyOverBrightParts() {
+        val w = 40; val h = 20
+        val px = IntArray(w * h) { if (it % w < 20) 0xFF000000.toInt() else 0xFFFFFFFF.toInt() }
+        px[5] = 0xFFFFFFFF.toInt()
+        val m = com.imtrinity94.pitch.core.Light.mask(com.imtrinity94.pitch.core.Light.smooth(px, w, h), w, h)
+        val mw = w * com.imtrinity94.pitch.core.Light.FINER
+        assertEquals(0, m[15] ushr 24); assertEquals(0, m[mw * 30 + 10] ushr 24); assertEquals(255, m[mw * 30 + 110] ushr 24)
+    }
+
+    @Test fun timeInWords() {
+        val s = com.imtrinity94.pitch.core.Spoken
+        assertEquals("Twelve", s.hour(0)); assertEquals("Nine", s.hour(21)); assertEquals("o\u2019clock", s.minute(0))
+        assertEquals("oh five", s.minute(5)); assertEquals("thirteen", s.minute(13)); assertEquals("forty", s.minute(40)); assertEquals("forty-one", s.minute(41))
+    }
 }

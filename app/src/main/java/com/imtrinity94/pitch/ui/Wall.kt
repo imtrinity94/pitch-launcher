@@ -26,6 +26,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 
+/** What home is printed on. */
+interface Ground {
+    fun DrawScope.back()
+    /** Parts of the picture that stand in front of the text. */
+    fun DrawScope.front() {}
+    /** Draws [text] only where the ground is bright. */
+    fun DrawScope.onBright(text: DrawScope.() -> Unit)
+}
+
 private sealed interface Mark
 private class Shape(val path: Path, val fill: Color?, val line: Color?, val width: Float, val alpha: Float, val round: Boolean, val x: Float, val y: Float) : Mark
 private class Inside(val path: Path, val marks: List<Mark>) : Mark
@@ -34,7 +43,7 @@ private class Inside(val path: Path, val marks: List<Mark>) : Mark
  * One wallpaper, drawn from shapes so it is sharp on any screen. [bright] is the outline of its light part:
  * text over that part is printed dark, exactly along the edge.
  */
-class Wall private constructor(private val w: Float, private val h: Float, private val bright: Path, private val back: List<Mark>, private val front: List<Mark>) {
+class Wall private constructor(private val w: Float, private val h: Float, private val bright: Path, private val back: List<Mark>, private val front: List<Mark>) : Ground {
     /** Fills the screen and keeps the lower right corner, where the pictures live. */
     private fun DrawScope.placed(draw: DrawScope.() -> Unit) {
         val s = max(size.width / w, size.height / h)
@@ -49,10 +58,11 @@ class Wall private constructor(private val w: Float, private val h: Float, priva
             }
         }
     }
-    fun DrawScope.back() = placed { put(back) }
-    fun DrawScope.front() = placed { put(front) }
+    override fun DrawScope.back() = placed { put(back) }
+    override fun DrawScope.front() = placed { put(front) }
+    override fun DrawScope.onBright(text: DrawScope.() -> Unit) = clipPath(edge(size.width, size.height)) { text() }
     /** The bright outline in screen pixels. */
-    fun edge(width: Float, height: Float): Path {
+    private fun edge(width: Float, height: Float): Path {
         val s = max(width / w, height / h)
         return Path().apply { addPath(bright); transform(androidx.compose.ui.graphics.Matrix().apply { translate(width - w * s, height - h * s); scale(s, s) }) }
     }
@@ -112,7 +122,7 @@ private val Ink = run {
 
 /** Prints the content over [wall] in two inks, light on the dark part and dark on the bright part. */
 @Composable
-fun Modifier.over(wall: Wall?): Modifier {
+fun Modifier.over(wall: Ground?): Modifier {
     if (wall == null) return this
     val text = rememberGraphicsLayer()
     val dark = rememberGraphicsLayer()
@@ -124,7 +134,7 @@ fun Modifier.over(wall: Wall?): Modifier {
         with(wall) { front() }
         dark.colorFilter = Ink
         dark.record { drawLayer(text) }
-        clipPath(wall.edge(size.width, size.height)) { drawLayer(dark) }
+        with(wall) { onBright { drawLayer(dark) } }
     }
 }
 
