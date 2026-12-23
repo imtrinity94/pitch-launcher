@@ -14,8 +14,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:
 :focus-visible{outline:2px solid #fff;outline-offset:4px}
 .skip{position:absolute;left:-999px}.skip:focus{left:20px;top:20px;z-index:9;background:#fff;color:#000;padding:10px 16px}
 h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
-header{position:absolute;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:baseline;padding:26px var(--pad)}
-.mark{font-weight:800;font-size:24px;letter-spacing:-.05em;text-decoration:none}
+header{position:absolute;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:20px var(--pad)}
+.mark{display:flex;align-items:center;gap:12px;font-weight:800;font-size:24px;letter-spacing:-.05em;text-decoration:none}
 nav{display:flex;gap:28px}nav a{text-decoration:none;font-size:16px;font-weight:500}nav a:hover{text-decoration:underline}
 
 /* Hero. The planet and the headline share one set of numbers, so the ink changes exactly on its edge. */
