@@ -234,14 +234,75 @@ async function load(n, wide) {
   try { art[k] = await (await fetch(`walls/${k}.json`)).json() } catch { /* the page stays plain */ }
 }
 /** Folded, the cover screen. Unfolded, two pages side by side: clock and tasks, then apps. */
-async function fold(wide) {
-  await load(S.wall, wide); S.wide = wide; S.locked = false; $('#fold').innerHTML = wide ? '<b>Fold</b> the phone' : '<b>Unfold</b> the phone'
-  if (S.view !== 'app') S.view = 'home'; fit(); draw(); choices()
+async function fold(wide, goal) {
+  await load(S.wall, wide); if (wide === S.wide) return
+  swing(wide, goal, () => {
+    S.wide = wide; S.locked = false; $('#fold').innerHTML = wide ? '<b>Fold</b> the phone' : '<b>Unfold</b> the phone'
+    if (S.view !== 'app') S.view = 'home'; fit(); draw(); choices()
+  })
 }
+
+/* ---- The hinge ----
+   While it moves, the phone is swapped for a solid stand-in made of copies: the right half lies still and
+   the left half swings like a book, with the cover screen on its back. The real phone returns at the end.
+   It plays with reduced motion on too: it is short, and only runs when the visitor presses the button. */
+const SWING = 1200, HALF = 400, TALL = 886, THICK = 18, ROUND = 36
+let settle = null, copies = 0 // settle finishes a running fold at once
+function copy() {
+  const c = document.createElement('div'), n = '-r' + ++copies
+  // Its own drawing names, or the cover would borrow the colours of the inner wallpaper.
+  c.innerHTML = phone.outerHTML.replace(/ id="(phone|screen)"/g, '').replace(/\bid="([^"]+)"/g, `id="$1${n}"`).replace(/url\((&quot;|'|)#([^)&']+)\1\)/g, `url(#$2${n})`).replace(/href="#([^"]+)"/g, `href="#$1${n}"`)
+  const p = c.firstElementChild; p.style.transform = 'none'
+  const s = $('.screen', p); s.removeAttribute('role'); s.removeAttribute('aria-label'); s.insertAdjacentHTML('beforeend', '<div class="rig-shade"></div>')
+  const at = $('.scroll', screen)?.scrollTop || 0
+  return { p, scroll: () => { const x = $('.scroll', p); if (x) x.scrollTop = at } }
+}
+/** The metal edge of one half: strips standing around its outline. The left half is the mirror image. */
+function edge(to, mirror) {
+  const pts = [[0, 0]], arc = (from, y) => { for (let a = from; a <= from + 90; a += 15) pts.push([HALF - ROUND + ROUND * Math.cos(a * Math.PI / 180), y + ROUND * Math.sin(a * Math.PI / 180)]) }
+  arc(-90, ROUND); arc(0, TALL - ROUND); pts.push([0, TALL], [0, 0])
+  pts.slice(1).forEach(([x2, y2], i) => {
+    let [x1, y1] = pts[i]; if (mirror) { x1 = HALF - x1; x2 = HALF - x2 }
+    const e = document.createElement('div'); e.className = 'rig-edge'; e.style.width = Math.hypot(x2 - x1, y2 - y1) + .5 + 'px'
+    e.style.transform = `translate3d(${x1}px,${y1}px,0) rotateZ(${Math.atan2(y2 - y1, x2 - x1)}rad) rotateX(-90deg)`; to.append(e)
+  })
+}
+/** change() switches the phone. goal(top, height) says where its top should end up in the window, given its new height. */
+function swing(wide, goal, change) {
+  settle?.()
+  const top0 = phone.getBoundingClientRect().top, was = copy(); change(); const now = copy()
+  const [open, cover] = wide ? [now, was] : [was, now], A = size(true), B = size(false), end = wide ? A : B, top1 = goal ? goal(top0, end.h * end.s) : null
+  const rig = document.createElement('div'); rig.className = 'rig'; rig.inert = true; rig.setAttribute('aria-hidden', 'true')
+  rig.innerHTML = '<div class="rig-shadow"></div><div class="rig-body"><div class="rig-side"><div class="rig-half rig-right"></div></div><div class="rig-swing"><div class="rig-half rig-left"></div><div class="rig-half rig-cover"></div></div></div>'
+  const [shadow, body, side, right, leaf, left, back] = ['shadow', 'body', 'side', 'right', 'swing', 'left', 'cover'].map((n) => $('.rig-' + n, rig))
+  left.append(open.p.cloneNode(true)); right.append(open.p); open.p.style.left = -HALF + 'px'
+  back.append(cover.p); cover.p.style.transform = `scale(${HALF / B.w},${TALL / B.h})`
+  edge(side, false); edge(leaf, true); $('.fit').append(rig); open.scroll(); cover.scroll()
+  { const a = $('.scroll', left), b = $('.scroll', right); if (a && b) a.scrollTop = b.scrollTop }
+  phone.style.visibility = 'hidden'
+  const mix = (a, b, c) => a + (b - a) * c
+  const pose = (c, e) => { // c: 0 is open, 1 is closed
+    const x = mix(A.s, B.s * B.w / HALF, c), y = mix(A.s, B.s * B.h / TALL, c), tilt = Math.sin(c * Math.PI), half = HALF * x, reach = Math.max(0, Math.cos(c * Math.PI)) * half
+    body.style.transform = `scale3d(${x},${y},${x}) translate3d(${-HALF / 2 * c}px,0,${-THICK * c}px)`; leaf.style.transform = `rotateY(${180 * c}deg)`
+    left.style.setProperty('--shade', .38 * tilt); back.style.setProperty('--shade', .3 * tilt); right.style.setProperty('--shade', .32 * c)
+    shadow.style.cssText = `width:${half + reach}px;height:${TALL * y}px;transform:translateX(${-half / 2 * c - reach}px)`
+    room(mix(A.room, B.room, c), TALL * y); ink()
+    if (goal) scrollBy({ top: $('.fit').getBoundingClientRect().top - mix(top0, top1, e), behavior: 'instant' })
+  }
+  let t0, frame
+  const step = (t) => { t0 ??= t; const k = Math.min(1, (t - t0) / SWING), e = k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2; pose(wide ? 1 - e : e, e); if (k < 1) frame = requestAnimationFrame(step); else settle() }
+  settle = () => { settle = null; cancelAnimationFrame(frame); rig.remove(); phone.style.visibility = ''; fit() }
+  pose(wide ? 1 : 0, 0); frame = requestAnimationFrame(step)
+}
+// A press or a resize finishes the fold first, so the copies never show an old setting.
+addEventListener('click', () => settle?.(), true); addEventListener('resize', () => settle?.())
 $$('[data-do]').forEach((b) => b.addEventListener('click', async () => {
   const d = b.dataset.do; S.locked = false
   if (d === 'fold') {
-    await fold(!S.wide)
+    const small = innerWidth < 1081, middle = (top, h) => Math.max(12, (innerHeight - h) / 2)
+    // On a small screen the phone is further down, so bring it into view before it moves.
+    if (small) { const to = phone.getBoundingClientRect(), by = to.top - middle(0, to.height); if (Math.abs(by) > 4) { scrollBy({ top: by, behavior: calm ? 'instant' : 'smooth' }); if (!calm) await new Promise((ok) => { addEventListener('scrollend', ok, { once: true }); setTimeout(ok, 900) }) } }
+    return fold(!S.wide, small && middle)
   } else if (d === 'lock') { S.view = 'home'; lock() } else if (d === 'open') open('Messages'); else go(d)
   if (innerWidth < 1081) phone.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
 }))
@@ -253,15 +314,18 @@ function choices() {
   walls.innerHTML = (white() ? LIGHTS : WALLS).map(([v, n, c]) => `<button data-v="${v}" title="${n}" aria-label="${n}" aria-pressed="${S.wall === v}"><i style="background:${c}"></i></button>`).join('')
 }
 async function change(set) { set(); await load(S.wall, S.wide); S.locked = false; if (S.view === 'feed' || S.view === 'apps') S.view = 'home'; choices(); draw(); site() }
-pages.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v; if (v === 'open' || v === 'shut') { const y = pages.getBoundingClientRect().top; fold(v === 'open').then(() => { scrollBy({ top: pages.getBoundingClientRect().top - y, behavior: 'instant' }); const t = phone.getBoundingClientRect().top; if (S.wide && t < 12) scrollBy({ top: t - 12, behavior: 'instant' }) }) } else change(() => { S.theme = v }) })
+pages.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v; if (v === 'open' || v === 'shut') { const f = $('.fit').getBoundingClientRect().bottom; /* the buttons stay under the finger, unless that hides the top of the open phone */ fold(v === 'open', (_, h) => v === 'open' ? Math.max(12, f - h) : f - h) } else change(() => { S.theme = v }) })
 walls.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) change(() => { S.walls[S.theme] = b.dataset.v }) })
 choices()
 
-function fit() {
-  const w = (S.wide ? 780 : 411) + 24, h = (S.wide ? 866 : 960) + 24, small = innerWidth < 1081
-  const s = Math.min(small ? .86 : .92, (small ? innerWidth - 48 : innerWidth * (S.wide ? .44 : .4)) / w, (small ? 720 : Math.max(620, innerHeight - 200)) / h)
-  const d = $('.device'); d.style.setProperty('--s', s); d.style.setProperty('--dw', Math.max(w * s, 250) + 'px'); d.style.setProperty('--dh', h * s + 'px'); requestAnimationFrame(ink)
+/** The phone's size, its scale on this window, and the room kept for it. */
+function size(wide) {
+  const w = (wide ? 780 : 411) + 20, h = (wide ? 866 : 960) + 20, small = innerWidth < 1081
+  const s = Math.min(small ? .86 : .92, (small ? innerWidth - 48 : innerWidth * (wide ? .44 : .4)) / w, (small ? 720 : Math.max(620, innerHeight - 200)) / h)
+  return { w, h, s, room: Math.max(w * s, 250) }
 }
+const room = (w, h) => { const d = $('.device').style; d.setProperty('--dw', w + 'px'); d.setProperty('--dh', h + 'px') }
+function fit() { const z = size(S.wide); $('.device').style.setProperty('--s', z.s); room(z.room, z.h * z.s); requestAnimationFrame(ink) }
 /* Hero text gets a black copy, cut to the planet's outline. */
 $$('[data-ink]').forEach((e) => { const d = document.createElement('span'); d.className = 'dark'; d.inert = true; d.setAttribute('aria-hidden', 'true'); d.innerHTML = e.innerHTML; e.append(d) })
 function ink() {

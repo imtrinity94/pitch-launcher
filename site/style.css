@@ -37,11 +37,32 @@ h1{white-space:nowrap}
 .free{text-wrap:balance;margin-top:22px;font-size:16px;max-width:30em}.free b{font-weight:700}.try{margin-top:40px}.try h2{font-size:18px;font-weight:700;margin-bottom:8px}
 .try ul{display:grid;grid-template-columns:repeat(2,max-content);gap:0 36px}
 .try button{padding:7px 0;font-size:17px;color:var(--sub)}.try b{font-weight:500;color:var(--ink)}.try button:hover b{text-decoration:underline;text-underline-offset:.25em}
-.device{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:20px;width:var(--dw,330px);transition:width .5s cubic-bezier(.3,0,.1,1)}
+.device{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:20px;width:var(--dw,330px)}
 .fit{height:var(--dh,740px);width:100%;position:relative}
-.phone{position:absolute;left:50%;top:0;transform:translateX(-50%) scale(var(--s,.74));transform-origin:50% 0;border:12px solid #000;border-radius:36px;box-shadow:0 0 0 2px var(--frame);background:#000}
-.screen{position:relative;width:411px;height:960px;border-radius:24px;overflow:hidden;background:#000;color:#fff;font-size:15px;line-height:1.25;user-select:none;-webkit-user-select:none;touch-action:pan-y;transition:width .5s cubic-bezier(.3,0,.1,1),height .5s cubic-bezier(.3,0,.1,1)}
-.wide .screen{width:780px;height:866px}
+.phone{position:absolute;left:50%;top:0;transform:translateX(-50%) scale(var(--s,.74));transform-origin:50% 0;border:3px solid;border-color:#b9b9bd #8e8e93 #77777c #a5a5aa;padding:7px;border-radius:8px 36px 36px 8px;box-shadow:0 40px 70px -40px rgba(0,0,0,.6);background:#000}
+.phone.wide{border-radius:36px}
+/* Volume and power keys */
+.phone::before,.phone::after,.rig-body::before,.rig-body::after{content:"";position:absolute;width:4px;border-radius:0 3px 3px 0;background:linear-gradient(90deg,#6c6c70,#a9a9ae)}
+.phone::before,.phone::after{right:-7px}
+.phone::before,.rig-body::before{top:200px;height:112px}.phone::after,.rig-body::after{top:344px;height:68px}
+.screen{position:relative;width:411px;height:960px;border-radius:4px 27px 27px 4px;overflow:hidden;background:#000;color:#fff;font-size:15px;line-height:1.25;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.wide .screen{width:780px;height:866px;border-radius:27px}
+.screen::after{content:"";position:absolute;left:50%;top:15px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle,#2b3a55 0 18%,#0b0b0d 42%);box-shadow:0 0 0 1px #1d1d20;pointer-events:none;z-index:4}.wide .screen::after{left:75%}
+
+/* The 3D stand-in while the phone folds or unfolds, in the open phone's own units: 800 by 886, 18 thick (see swing in demo.js) */
+.rig{position:absolute;inset:0;perspective:1700px;perspective-origin:50% 45%;pointer-events:none}
+.rig-body{position:absolute;left:50%;top:0;width:0;height:886px;transform-origin:0 0;transform-style:preserve-3d}
+.rig-body::before,.rig-body::after{left:400px;transform:translateZ(-9px)}
+.rig-side,.rig-swing{position:absolute;top:0;width:400px;height:886px;transform-style:preserve-3d;will-change:transform}
+.rig-side{left:0}.rig-swing{left:-400px;transform-origin:100% 50%}
+.rig-half{position:absolute;top:0;left:0;width:400px;height:886px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
+.rig-left{border-radius:36px 0 0 36px}.rig-right{border-radius:0 36px 36px 0}
+.rig-cover{border-radius:8px 34px 34px 8px;transform:translateZ(-18px) rotateY(180deg)}
+.rig-edge{position:absolute;left:0;top:0;height:18px;transform-origin:0 0;background:linear-gradient(#727277,#cdcdd2 22%,#a0a0a5 50%,#c2c2c7 78%,#66666b)}
+.rig .phone{left:0;transform-origin:0 0;box-shadow:none}.rig .phone::before,.rig .phone::after{display:none}
+.rig *{animation:none!important}
+.rig-shade{position:absolute;inset:0;background:#000;opacity:var(--shade,0);z-index:9}
+.rig-shadow{position:absolute;left:50%;top:0;border-radius:30px;box-shadow:0 40px 70px -40px rgba(0,0,0,.6)}
 .under{width:100%;display:grid;gap:2px}.pages{display:flex;justify-content:space-between;gap:20px;max-width:360px;width:100%;margin:0 auto}.pages span{display:flex;gap:18px}.pages button{min-height:40px;font-size:16px;color:var(--sub)}.pages [aria-pressed=true]{color:var(--ink);font-weight:700}
 .walls{display:flex;justify-content:center;width:100%}
 .walls button{flex:1;max-width:34px;height:44px;display:grid;place-items:center}
