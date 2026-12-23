@@ -1,6 +1,7 @@
 package com.imtrinity94.pitch.ui
 
 import android.content.Context
+import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
@@ -12,12 +13,14 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -40,6 +43,10 @@ interface Ground {
     fun DrawScope.front() {}
     /** Draws [text] only where the page's own ink would not show: on bright parts of a black page, and dark parts of a white one. */
     fun DrawScope.where(text: DrawScope.() -> Unit)
+    /** Draws [text] everywhere else. A drawn wallpaper lets it run on underneath, as the other ink covers it exactly. */
+    fun DrawScope.rest(text: DrawScope.() -> Unit) = text()
+    /** One of the owner's pictures, where the ground under a word is rarely plain. */
+    val photo: Boolean get() = false
 }
 
 private sealed interface Mark
@@ -117,35 +124,52 @@ fun rememberWall(name: WallName, wide: Boolean): Wall? {
 }
 
 /** White text becomes black, and a coloured name becomes a deep shade of the same colour. With [top] at 255 it is the reverse, for a white page. */
-private fun ink(top: Float) = run {
-    val k = 0.42f
-    ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-        0.574f * k, -1.430f * k, -0.144f * k, 0f, top,
-        -0.426f * k, -0.430f * k, -0.144f * k, 0f, top,
-        -0.426f * k, -1.430f * k, 0.856f * k, 0f, top,
-        0f, 0f, 0f, 1f, 0f,
-    )))
-}
+private fun ink(k: Float, top: Float) = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+    0.574f * k, -1.430f * k, -0.144f * k, 0f, top,
+    -0.426f * k, -0.430f * k, -0.144f * k, 0f, top,
+    -0.426f * k, -1.430f * k, 0.856f * k, 0f, top,
+    0f, 0f, 0f, 1f, 0f,
+)))
 
-private val DarkInk = ink(255f * 0.42f)
-private val LightInk = ink(255f)
+private val DarkInk = ink(0.42f, 255f * 0.42f)
+private val LightInk = ink(0.42f, 255f)
+/** Photos are rarely as bright as a drawn wallpaper, so names over them are deeper. */
+private val PhotoInk = ink(0.34f, 255f * 0.34f)
 
-/** Prints the content over [wall] in two inks, light on the dark part and dark on the bright part. */
+/** A soft glow in one plain colour, black or white, made stronger than the blur leaves it. */
+private fun glow(v: Float) = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(0f, 0f, 0f, 0f, v, 0f, 0f, 0f, 0f, v, 0f, 0f, 0f, 0f, v, 0f, 0f, 0f, 2f, 0f)))
+private val DarkGlow = glow(0f)
+private val LightGlow = glow(255f)
+
+/**
+ * Prints the content over [wall] in two inks, light on the dark part and dark on the bright part. Over a photo each ink
+ * also has a faint glow of the other one behind it, for small bright or dark spots. Android can blur since version 12.
+ */
 @Composable
 fun Modifier.over(wall: Ground?): Modifier {
     if (wall == null) return this
     val black = LocalLook.current.black
     val text = rememberGraphicsLayer()
     val dark = rememberGraphicsLayer()
+    val under = rememberGraphicsLayer()
+    val halo = rememberGraphicsLayer()
+    val soft = wall.photo && Build.VERSION.SDK_INT >= 31
     return clipToBounds().drawWithContent {
         val all = this
         text.record { all.drawContent() }
         with(wall) { back() }
-        drawLayer(text)
+        if (soft) {
+            val blur = BlurEffect(5.dp.toPx(), 5.dp.toPx(), TileMode.Decal)
+            under.renderEffect = blur; under.colorFilter = DarkGlow; under.alpha = 0.8f
+            halo.renderEffect = blur; halo.colorFilter = LightGlow; halo.alpha = 0.6f
+            under.record { drawLayer(text) }
+            halo.record { drawLayer(text) }
+        }
+        with(wall) { rest { if (soft) drawLayer(under); drawLayer(text) } }
         with(wall) { front() }
-        dark.colorFilter = if (black) DarkInk else LightInk
+        dark.colorFilter = if (wall.photo) PhotoInk else if (black) DarkInk else LightInk
         dark.record { drawLayer(text) }
-        with(wall) { where { drawLayer(dark) } }
+        with(wall) { where { if (soft) drawLayer(halo); drawLayer(dark) } }
     }
 }
 

@@ -52,12 +52,12 @@ object Pictures {
 
     /** Where text over [shown] has to be dark. */
     fun ink(shown: Bitmap): Bitmap {
-        val w = 96; val h = (96f * shown.height / shown.width).toInt().coerceIn(24, 400)
+        val w = 192; val h = (192f * shown.height / shown.width).toInt().coerceIn(48, 800)
         // In two steps, so thin bright lines are averaged and not skipped.
-        val half = Bitmap.createScaledBitmap(shown, w * 4, h * 4, true)
+        val half = Bitmap.createScaledBitmap(shown, w * 3, h * 3, true)
         val small = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         Canvas(small).drawBitmap(Bitmap.createScaledBitmap(half, w * 2, h * 2, true), Rect(0, 0, w * 2, h * 2), RectF(0f, 0f, w.toFloat(), h.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG))
         val px = IntArray(w * h).also { small.getPixels(it, 0, w, 0, 0, w, h) }
-        return Bitmap.createBitmap(Light.mask(Light.smooth(px, w, h), w, h), w * Light.FINER, h * Light.FINER, Bitmap.Config.ARGB_8888)
+        return Bitmap.createBitmap(Light.mask(Light.votes(px, w, h), w, h), w * Light.FINER, h * Light.FINER, Bitmap.Config.ARGB_8888)
     }
 }

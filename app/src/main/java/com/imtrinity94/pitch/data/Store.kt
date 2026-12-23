@@ -15,6 +15,12 @@ enum class ClockFace(val label: String) {
     METROPOLIS("Metropolis"), PLEX("Plex"), ANTON("Anton"), LEAGUE("League Gothic"), SOFIA("Sofia"), UNBOUNDED("Unbounded"), FREDOKA("Fredoka"),
     FRAUNCES("Fraunces"), BODONI("Bodoni"), INSTRUMENT("Instrument"), OUTFIT("Outfit, thin"), BARLOW("Barlow, thin"), DOTO("Doto, dots"),
 }
+/** The letters on every page. [face] is the clock that goes with them. */
+enum class Letters(val label: String, val made: String, val face: ClockFace) {
+    PITCH("Pitch", "Metropolis", ClockFace.METROPOLIS), ENGINEER("Engineer", "IBM Plex Sans and Condensed", ClockFace.PLEX), CLEAN("Clean", "Outfit", ClockFace.OUTFIT),
+    EDITORIAL("Editorial", "Instrument Serif and Sans", ClockFace.INSTRUMENT), NOVEL("Novel", "Fraunces and Newsreader", ClockFace.FRAUNCES), FASHION("Fashion", "Bodoni Moda and Jost", ClockFace.BODONI),
+    ROUND("Round", "Fredoka and Nunito", ClockFace.FREDOKA), POSTER("Poster", "Anton and Archivo", ClockFace.ANTON), WIDE("Wide", "Unbounded and Manrope", ClockFace.UNBOUNDED), TERMINAL("Terminal", "JetBrains Mono", ClockFace.DOTO),
+}
 enum class ClockLay(val label: String) { LINE("One line"), STACK("Stacked"), WORDS("In words") }
 enum class ClockFill(val label: String) { SOLID("Solid"), OUTLINE("Outline"), HALF("Half outline"), TWO("Two tone") }
 /** [rgb] is null for the page's own black or white. */
@@ -40,6 +46,7 @@ class Store(context: Context) {
     var clock: ClockStyle
         get() = ClockStyle(pick("face", ClockFace.METROPOLIS), pick("clockLay", ClockLay.LINE), pick("clockFill", ClockFill.SOLID), pick("clockTint", ClockTint.INK), pick("clockSize", ClockSize.MEDIUM))
         set(v) = p.edit().putString("face", v.face.name).putString("clockLay", v.lay.name).putString("clockFill", v.fill.name).putString("clockTint", v.tint.name).putString("clockSize", v.size.name).apply()
+    var letters: Letters get() = pick("letters", Letters.PITCH); set(v) = p.edit().putString("letters", v.name).apply()
     /** The owner's pictures, newest first, and which one is the wallpaper. "" means one of Pitch's own is. */
     var pics: List<Pic> get() = p.getString("pics", "").orEmpty().split('\n').mapNotNull(Pic::of); set(v) = p.edit().putString("pics", v.joinToString("\n") { it.line() }).apply()
     var pic: String get() = p.getString("pic", "").orEmpty(); set(v) = p.edit().putString("pic", v).apply()
@@ -64,6 +71,8 @@ class Store(context: Context) {
     /** The colour and screens already done, such as "black cover". A foldable can keep one wallpaper for each screen. */
     var painted: Set<String> get() = p.getStringSet("painted", emptySet()).orEmpty().toSet(); set(v) = p.edit().putStringSet("painted", v).apply()
     /** Pinned apps, in the owner's order. */
+    /** The first five pinned apps are one row of icons at the bottom of home, instead of names. */
+    var pinIcons: Boolean get() = flag("pinIcons", true); set(v) = flag("pinIcons", true, v)
     var pins: List<String> get() = p.getString("pins", "").orEmpty().split('\n').filter { it.isNotEmpty() }; set(v) = p.edit().putString("pins", v.joinToString("\n")).apply()
     var timerEnd: Long get() = p.getLong("timerEnd", 0); set(v) = p.edit().putLong("timerEnd", v).apply()
     /** Phone usage has been copied into the launch log up to this moment. */

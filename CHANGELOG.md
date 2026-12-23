@@ -2,6 +2,15 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.0 (2026-12-23)
+
+- Ten font styles for the whole of Pitch: home, search, settings and the news page. Three use one font (Pitch, Clean, Terminal) and seven pair two (Engineer, Editorial, Novel, Fashion, Round, Poster, Wide). Choose one under Settings, Font.
+- The clock changes with the style, unless you gave it a font of its own.
+- Up to five pinned apps are now one row of icons at the bottom of home, which leaves more room for the lists. Settings can turn them back into names.
+- Fixed: over your own photos, text could turn black a little before the bright part began, so it was black on dark. It now changes exactly on the edge.
+- On busy photos, words settle on one colour instead of changing every few letters.
+- Text over a photo has a faint glow behind it, so small bright or dark spots no longer hide it. This needs Android 12 or newer.
+
 ## 0.7.1 (2026-12-23)
 
 - The news page now always follows Pitch: its typeface, its text size and its black or white page. Only the pictures keep the tones you set in The Hinge Times.

@@ -22,6 +22,7 @@ import com.imtrinity94.pitch.data.AppLook
 import com.imtrinity94.pitch.data.Apps
 import com.imtrinity94.pitch.data.Backdrop
 import com.imtrinity94.pitch.data.ClockStyle
+import com.imtrinity94.pitch.data.Letters
 import com.imtrinity94.pitch.data.IconPack
 import com.imtrinity94.pitch.data.LaunchLog
 import com.imtrinity94.pitch.data.LockService
@@ -52,7 +53,10 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 
-enum class Screen { HOME, APPS, TODO, SETTINGS, PINS, WALLS, CLOCK, ADJUST }
+/** As many icons as fit in the row without crowding. */
+private const val DOCK = 5
+
+enum class Screen { HOME, APPS, TODO, SETTINGS, PINS, WALLS, CLOCK, FONTS, ADJUST }
 
 /** A place inside an app, such as one WhatsApp chat. */
 data class Place(val name: String, val app: AppItem, val shortcut: ShortcutInfo)
@@ -89,6 +93,9 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     var theme by mutableStateOf(store.theme); private set
     var clock by mutableStateOf(store.clock); private set
     fun choose(v: ClockStyle) { clock = v; store.clock = v }
+    var letters by mutableStateOf(store.letters); private set
+    /** The clock follows, unless the owner gave it a font of its own. */
+    fun choose(v: Letters) { if (clock.face == letters.face) choose(clock.copy(face = v.face)); letters = v; store.letters = v }
     var recents by mutableStateOf(store.recents); private set
     var showText by mutableStateOf(store.showText); private set
     var pictures by mutableStateOf(store.pictures); private set
@@ -346,6 +353,11 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     /** An uninstalled app is skipped but keeps its place in case it returns. */
     val pinned: List<AppItem> get() = pins.mapNotNull { k -> installed.firstOrNull { it.key == k } }
+    var pinIcons by mutableStateOf(store.pinIcons); private set
+    fun iconPins(v: Boolean) { pinIcons = v; store.pinIcons = v }
+    /** Pinned apps in the row of icons, and those listed by name. */
+    val docked: List<AppItem> get() = if (pinIcons) pinned.take(DOCK) else emptyList()
+    val named: List<AppItem> get() = if (pinIcons) pinned.drop(DOCK) else pinned
     private fun savePins(v: List<String>) { pins = v; store.pins = v; arrange() }
     fun pin(a: AppItem) = savePins(if (a.key in pins) pins - a.key else pins + a.key)
     fun pinEarlier(a: AppItem) { val i = pins.indexOf(a.key); if (i > 0) savePins(pins.toMutableList().apply { add(i - 1, removeAt(i)) }) }

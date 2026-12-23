@@ -1,5 +1,6 @@
 package com.imtrinity94.pitch.core
 
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.pow
 
@@ -43,35 +44,49 @@ data class Pic(val id: String, val cover: Frame = Frame(), val inner: Frame = Fr
 
 /** Finds where a picture is too bright for white text. */
 object Light {
-    /** Where white and black text are equally easy to read. */
-    const val EVEN = 0.18f
+    /** Black text starts here. Both inks are readable at this brightness, and coloured names still show. */
+    const val EVEN = 0.22f
     const val FINER = 3
 
     private val linear = FloatArray(256) { v -> val x = v / 255.0; (if (x <= 0.03928) x / 12.92 else ((x + 0.055) / 1.055).pow(2.4)).toFloat() }
 
-    /** Brightness of each pixel, smoothed so that a small highlight doesn't change the ink of half a letter. */
-    fun smooth(pixels: IntArray, w: Int, h: Int, radius: Int = 4): FloatArray {
-        var a = FloatArray(w * h) { i -> val c = pixels[i]; 0.2126f * linear[c shr 16 and 255] + 0.7152f * linear[c shr 8 and 255] + 0.0722f * linear[c and 255] }
-        repeat(2) {
-            val b = FloatArray(w * h)
-            for (y in 0 until h) for (x in 0 until w) { var s = 0f; for (d in -radius..radius) s += a[y * w + (x + d).coerceIn(0, w - 1)]; b[y * w + x] = s / (2 * radius + 1) }
-            val c = FloatArray(w * h)
-            for (y in 0 until h) for (x in 0 until w) { var s = 0f; for (d in -radius..radius) s += b[(y + d).coerceIn(0, h - 1) * w + x]; c[y * w + x] = s / (2 * radius + 1) }
-            a = c
+    private fun box(a: FloatArray, w: Int, h: Int, r: Int): FloatArray {
+        val b = FloatArray(w * h); val c = FloatArray(w * h); val n = 2f * r + 1
+        for (y in 0 until h) {
+            var s = 0f; for (d in -r..r) s += a[y * w + d.coerceIn(0, w - 1)]
+            for (x in 0 until w) { b[y * w + x] = s / n; s += a[y * w + minOf(x + r + 1, w - 1)] - a[y * w + maxOf(x - r, 0)] }
         }
-        return a
+        for (x in 0 until w) {
+            var s = 0f; for (d in -r..r) s += b[d.coerceIn(0, h - 1) * w + x]
+            for (y in 0 until h) { c[y * w + x] = s / n; s += b[minOf(y + r + 1, h - 1) * w + x] - b[maxOf(y - r, 0) * w + x] }
+        }
+        return c
+    }
+
+    /**
+     * Which ink each pixel asks for: above 0 is black, below is white. Every pixel has a vote of at most 1, and the
+     * neighbours are counted instead of averaging their brightness. An average lets a bright side win far into the
+     * dark side of an edge, while votes change exactly on it. The wider count settles busy places on one ink.
+     */
+    fun votes(pixels: IntArray, w: Int, h: Int): FloatArray {
+        val v = FloatArray(w * h) { i ->
+            val c = pixels[i]; val light = 0.2126f * linear[c shr 16 and 255] + 0.7152f * linear[c shr 8 and 255] + 0.0722f * linear[c and 255]
+            (ln((light + 0.05f) / (EVEN + 0.05f)) / 0.79f).coerceIn(-1f, 1f)
+        }
+        val near = w / 38; val far = w / 10
+        val a = box(box(v, w, h, near), w, h, near); val b = box(box(v, w, h, far), w, h, far)
+        return FloatArray(w * h) { a[it] + b[it] }
     }
 
     /** White pixels where dark ink belongs and clear ones elsewhere, [FINER] times as large each way so the edge is clean. */
-    fun mask(light: FloatArray, w: Int, h: Int): IntArray {
+    fun mask(votes: FloatArray, w: Int, h: Int): IntArray {
         val mw = w * FINER; val mh = h * FINER
         return IntArray(mw * mh) { i ->
             val fx = ((i % mw + 0.5f) / FINER - 0.5f).coerceIn(0f, w - 1f); val fy = ((i / mw + 0.5f) / FINER - 0.5f).coerceIn(0f, h - 1f)
             val x = fx.toInt(); val y = fy.toInt(); val x1 = minOf(x + 1, w - 1); val y1 = minOf(y + 1, h - 1)
             val tx = fx - x; val ty = fy - y
-            val v = (light[y * w + x] * (1 - tx) + light[y * w + x1] * tx) * (1 - ty) + (light[y1 * w + x] * (1 - tx) + light[y1 * w + x1] * tx) * ty
-            val a = ((v - EVEN) / 0.012f + 0.5f).coerceIn(0f, 1f)
-            ((a * 255).toInt() shl 24) or 0xFFFFFF
+            val v = (votes[y * w + x] * (1 - tx) + votes[y * w + x1] * tx) * (1 - ty) + (votes[y1 * w + x] * (1 - tx) + votes[y1 * w + x1] * tx) * ty
+            ((v / 0.08f + 0.5f).coerceIn(0f, 1f) * 255).toInt() shl 24 or 0xFFFFFF
         }
     }
 }

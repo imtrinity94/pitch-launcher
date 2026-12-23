@@ -107,7 +107,7 @@ private fun StoryItem(s: Story, lead: Boolean, picture: Boolean, theme: String, 
     var broken by remember(s.picture) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).padding(top = 22.dp)) {
         if (picture && !broken) AsyncImage(s.picture, null, Modifier.fillMaxWidth().padding(bottom = 14.dp).aspectRatio(1.6f).background(look.line), contentScale = ContentScale.Crop, colorFilter = remember(s.tone, theme) { toneFilter(s.tone, theme) }, onError = { broken = true })
-        Say(s.title, if (lead) 27.sp else 21.sp, weight = FontWeight.Bold, lines = 5, line = if (lead) 34.sp else 28.sp)
+        Say(s.title, if (lead) 27.sp else 21.sp, weight = FontWeight.Bold, lines = 5, line = if (lead) 34.sp else 28.sp, head = true)
         if (lead && s.dek.isNotEmpty()) Say(s.dek, 17.sp, Modifier.padding(top = 10.dp), FontWeight.Light, lines = 3, line = 25.sp)
         val ago = DateUtils.getRelativeTimeSpanString(s.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
         Say(listOf(s.source, ago).filter { it.isNotEmpty() }.joinToString(", "), 14.sp, Modifier.padding(top = 10.dp, bottom = 22.dp), color = look.sub, italic = true)
@@ -154,8 +154,10 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Switch("Text messages in search", "Finds SMS by their words. Other apps keep their chats private, so those are found only while waiting in your notifications.", if (m.messagesAllowed) "On" else "Allow") { desk.askMessages() }
             Switch("Setup reminder on home", "", if (m.skipSetup) "Off" else "On") { m.toggleSetup() }
             Switch("Double tap to lock", "Double tap an empty part of home. Android asks for this under Accessibility, Installed apps.", if (m.lockAllowed) "On" else "Allow") { desk.askLock() }
-            Switch("Pinned apps", "Always on home, above the recent ones", if (m.pins.isEmpty()) "Add" else "${m.pinned.size}") { m.screen = Screen.PINS }
+            Switch("Pinned apps", if (m.pinIcons) "Always on home. The first five are icons at the bottom, any others are names" else "Always on home, above the recent ones", if (m.pins.isEmpty()) "Add" else "${m.pinned.size}") { m.screen = Screen.PINS }
+            Options("Pinned apps as", listOf(true, false), m.pinIcons, { if (it) "Icons" else "Names" }) { m.iconPins(it) }
             Switch("Wallpaper", "Black and white pages each have nine of their own, or use your pictures. Text changes ink to stay readable", if (m.pic != null) "Yours" else m.wall(look.black).label) { m.screen = Screen.WALLS }
+            Switch("Font", "The letters on every page, the news too", m.letters.label) { m.screen = Screen.FONTS }
             Switch("Clock", "Font, layout, style, size and colour. You can also hold the clock on home", m.clock.face.label) { m.screen = Screen.CLOCK }
             Options("Colour", Theme.entries, m.theme, { it.label }) { m.choose(it) }
             Switch("Plain wallpaper", "Sets the phone's home wallpaper to the colour above, so no picture flashes past when apps open and close. Turning this off does not bring the old picture back.", if (m.plain) "On" else "Off") { m.togglePlain() }
@@ -265,7 +267,7 @@ fun AppMenu(m: PitchModel, desk: Desk, a: AppItem) {
     val close = { m.held = null }
     Dialog(close) {
         Column(Modifier.fillMaxWidth().background(look.line).padding(1.dp).background(look.page).padding(horizontal = 24.dp, vertical = 16.dp)) {
-            Say(a.label, 25.sp, Modifier.padding(bottom = 8.dp), FontWeight.Bold)
+            Say(a.label, 25.sp, Modifier.padding(bottom = 8.dp), FontWeight.Bold, head = true)
             Tap(if (a.key in m.pins) "Unpin" else "Pin to home", Modifier.fillMaxWidth()) { close(); m.pin(a) }
             if (m.pins.indexOf(a.key) > 0) Tap("Move pin earlier", Modifier.fillMaxWidth()) { close(); m.pinEarlier(a) }
             Tap("App info", Modifier.fillMaxWidth()) { close(); m.apps.info(a) }

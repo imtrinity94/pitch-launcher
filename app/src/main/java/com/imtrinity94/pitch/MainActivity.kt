@@ -52,12 +52,15 @@ import com.imtrinity94.pitch.ui.ClockScreen
 import com.imtrinity94.pitch.ui.Desk
 import com.imtrinity94.pitch.ui.FeedPage
 import com.imtrinity94.pitch.ui.HomeScreen
+import com.imtrinity94.pitch.ui.FontsScreen
 import com.imtrinity94.pitch.ui.LocalLook
+import com.imtrinity94.pitch.ui.LocalType
 import com.imtrinity94.pitch.ui.Look
 import com.imtrinity94.pitch.ui.PinsScreen
 import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
 import com.imtrinity94.pitch.ui.WallsScreen
+import com.imtrinity94.pitch.ui.type
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -119,11 +122,12 @@ class MainActivity : ComponentActivity(), Desk {
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen == Screen.ADJUST) m.stopPlacing() else if (m.screen != Screen.HOME) m.screen = Screen.HOME else scope.launch { pager.animateScrollToPage(1) } }
-                CompositionLocalProvider(LocalLook provides look) {
+                CompositionLocalProvider(LocalLook provides look, LocalType provides m.letters.type) {
                     when (m.screen) {
                         Screen.APPS -> AppsScreen(m, this@MainActivity, wide)
                         Screen.WALLS -> WallsScreen(m, this@MainActivity, wide)
                         Screen.CLOCK -> ClockScreen(m, wide)
+                        Screen.FONTS -> FontsScreen(m, wide)
                         Screen.ADJUST -> AdjustScreen(m, wide)
                         Screen.PINS -> PinsScreen(m)
                         Screen.TODO -> TodoScreen(m)

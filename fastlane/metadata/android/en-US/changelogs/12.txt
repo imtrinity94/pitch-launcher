@@ -1,0 +1,3 @@
+Ten font styles for all of Pitch, the news page too: Settings, Font.
+Up to five pinned apps are one row of icons at the bottom of home.
+Text over your own photos now changes between white and black exactly where the photo does, and stays readable on busy photos.
