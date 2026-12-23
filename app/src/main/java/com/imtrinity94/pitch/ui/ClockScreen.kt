@@ -71,11 +71,11 @@ fun ClockScreen(m: PitchModel, wide: Boolean) {
             Words("Style", ClockFill.entries, s.fill, { it.label }) { m.choose(s.copy(fill = it)) }
             Words("Size", ClockSize.entries, s.size, { it.label }) { m.choose(s.copy(size = it)) }
             Say(if (s.fill == ClockFill.TWO) "Colour of the minutes" else "Colour", 14.sp, Modifier.padding(top = 18.dp, bottom = 4.dp), color = look.sub)
-            FlowRow(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(if (wide) 0.6f else 1f)) {
                 ClockTint.entries.forEach { t ->
                     val c = t.rgb?.let { Color(0xFF000000.toInt() or Tone.readable(it, look.black)) } ?: look.ink
-                    Box(Modifier.size(48.dp).clickable(role = Role.RadioButton) { m.choose(s.copy(tint = t)) }.semantics { contentDescription = t.label }, Alignment.CenterStart) {
-                        Box(Modifier.size(38.dp).border(2.dp, if (t == s.tint) look.ink else Color.Transparent, CircleShape), Alignment.Center) { Box(Modifier.size(28.dp).background(c, CircleShape)) }
+                    Box(Modifier.weight(1f).height(48.dp).clickable(role = Role.RadioButton) { m.choose(s.copy(tint = t)) }.semantics { contentDescription = t.label }, Alignment.CenterStart) {
+                        Box(Modifier.size(36.dp).border(2.dp, if (t == s.tint) look.ink else Color.Transparent, CircleShape), Alignment.Center) { Box(Modifier.size(26.dp).background(c, CircleShape)) }
                     }
                 }
             }

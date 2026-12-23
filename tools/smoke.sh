@@ -27,8 +27,9 @@ home; adb shell input swipe 200 300 200 300 900; sleep 1; shot 4c-clock; front "
 tap Stacked; tap "Two tone"; shot 4d-stacked; tap "In words"; tap Outline; tap Large; shot 4e-words; home; shot 4f-home-words
 adb root >/dev/null; adb wait-for-device; sleep 3; D=/data/data/$P; adb shell am force-stop $P; adb push tools/test-picture.jpg /data/local/tmp/t1.jpg >/dev/null
 adb shell "mkdir -p $D/files/walls; cp /data/local/tmp/t1.jpg $D/files/walls/t1.jpg; chown -R \$(stat -c %U:%G $D) $D/files; restorecon -R $D/files; sed -i 's#</map>#<string name=\"pics\">t1|0.5|0.5|1.0|0.5|0.5|1.0|0</string><string name=\"pic\">t1</string></map>#; s#>WORDS<#>LINE<#; s#>OUTLINE<#>SOLID<#' $D/shared_prefs/pitch.xml"
+adb shell settings put secure enabled_accessibility_services $P/$P.data.LockService; adb shell settings put secure accessibility_enabled 1
 home; sleep 6; home; sleep 3; shot 4g-picture; front "Picture"
-adb shell input swipe 900 1500 900 1500 900; sleep 1; tap Wallpaper; shot 4h-walls; tap Yours; sleep 2; shot 4i-place; adb shell input swipe 300 1200 700 1200 400; sleep 1; tap Strong; sleep 1; shot 4j-moved; tap "Use picture"; sleep 2; shot 4k-used; front "Placing"
+adb shell input swipe 900 2150 900 2150 900; sleep 1; tap Wallpaper; shot 4h-walls; tap Yours; sleep 2; shot 4i-place; adb shell input swipe 300 1200 700 1200 400; sleep 1; tap Strong; sleep 1; shot 4j-moved; tap "Use picture"; sleep 2; shot 4k-used; front "Placing"
 home; adb shell input swipe 200 1300 950 1300 250; shot 5-feed; front "Feed"
 home; adb shell wm size 1968x2184; sleep 4; home; shot 6-unfolded; front "Unfolded"
 adb shell wm size 1080x2520; sleep 3; home; adb shell dumpsys accessibility | grep -i "bound services" ; adb shell "input tap 900 2050 & sleep 0.15; input tap 900 2050"; sleep 3
