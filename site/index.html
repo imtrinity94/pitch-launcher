@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pitch, a pure black Android home screen</title>
+<meta name="description" content="Pitch is a free, open source Android home screen in pure black. The time, what is next and the apps you are about to open, set in type. Try it in your browser.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Pitch, a pure black Android home screen">
+<meta property="og:description" content="Your phone, in words. Try it in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pitch-launcher.vercel.app/">
+<meta property="og:image" content="https://pitch-launcher.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/metropolis_800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/metropolis_300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#features">Skip the demo</a>
+<header>
+  <a class="mark" href="#top">Pitch</a>
+  <nav data-ink><a href="#features">What it does</a><a href="#install">Install</a><a href="https://github.com/imtrinity94/pitch-launcher">GitHub</a></nav>
+</header>
+
+<main id="top">
+<section class="hero" aria-label="Pitch">
+  <div class="planet" aria-hidden="true"><svg viewBox="170 20 296 296"><g id="planet-art"></g></svg></div>
+  <div class="say">
+    <h1 data-ink>Your phone,<br>in words.</h1>
+    <p class="lead" data-ink>Pitch is a pure black Android home screen. The time, what is next, and the apps you are about to open, set in type.</p>
+    <p class="get"><a class="button" href="https://github.com/imtrinity94/pitch-launcher/releases/latest">Download for Android</a><a class="plain" data-ink href="https://github.com/imtrinity94/pitch-launcher">Read the source</a></p>
+    <div class="try">
+      <h2>This one works. Try it.</h2>
+      <ul>
+        <li><button data-do="apps"><b>Swipe up</b> to search everything</button></li>
+        <li><button data-do="clock"><b>Hold the clock</b> to restyle it</button></li>
+        <li><button data-do="feed"><b>Swipe right</b> for the news</button></li>
+        <li><button data-do="lock"><b>Double tap</b> to lock</button></li>
+        <li><button data-do="fold" id="fold"><b>Unfold</b> the phone</button></li>
+      </ul>
+    </div>
+  </div>
+  <div class="device">
+    <div class="fit"><div class="phone" id="phone"><div class="screen" id="screen" role="group" aria-label="Working demo of the Pitch home screen"></div></div></div>
+    <div class="walls" id="walls" role="group" aria-label="Wallpaper"></div>
+  </div>
+  <p class="live" id="live" aria-live="polite"></p>
+</section>
+
+<section class="features" id="features">
+  <h2>What it does</h2>
+  <div class="grid">
+
+    <article class="two" data-t="ink"><div class="stage"><div class="inkw">9:41</div><div class="inkd">9:41</div></div>
+      <h3>Text that knows what is behind it</h3><p>White on the dark part of a wallpaper, black on the bright part, right along the edge.</p></article>
+
+    <article data-t="find"><div class="stage"><div class="mini"><div class="q"><span>ma</span></div><div class="gl" id="find"></div><div class="kb"><i></i><i></i><i></i></div></div></div>
+      <h3>Swipe up and type</h3><p>The keyboard is already open. Apps come first, then shortcuts, settings, the web and the Play Store.</p></article>
+
+    <article data-t="note"><div class="stage left"><div class="row dim">Browser</div><div class="row n"><span class="nm">Messages</span><em>Neha: On my way</em><em class="c">3</em></div><div class="row dim">Camera</div></div>
+      <h3>Only what is new has colour</h3><p>A waiting app takes the colour of its own icon, with the message beside it.</p></article>
+
+    <article data-t="hour"><div class="stage left"><div class="when"><div><small>Usually around 8 am</small><b>Weather</b><b>Mail</b><b>Maps</b></div><div><small>Usually around 1 pm</small><b>Wallet</b><b>Browser</b><b>Phone</b></div><div><small>Usually around 9 pm</small><b>Video</b><b>Books</b><b>Music</b></div></div></div>
+      <h3>The right apps for the hour</h3><p>It learns what you open and when. The learning stays on your phone.</p></article>
+
+    <article data-t="play"><div class="stage left"><div class="row p"><span>Music</span><em><i>Night Bus</i><i>Low Tide</i></em><svg viewBox="0 0 24 24" class="pp"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><svg viewBox="0 0 24 24" class="nx"><path d="M4 4l11 8-11 8zM16 4h4v16h-4z"/></svg></div></div>
+      <h3>Music controls in the list</h3><p>Whatever is playing gets pause and next beside its name.</p></article>
+
+    <article class="two" data-t="faces"><div class="stage"><div class="faces" id="faces"></div></div>
+      <h3>A clock of your own</h3><p>Thirteen fonts. One line, stacked or in words. Solid, outlined or two tone, in nine colours.</p></article>
+
+    <article class="two" data-t="nine"><div class="stage"><div class="nine" id="nine"></div></div>
+      <h3>Nine wallpapers, or your own photos</h3><p>Drawn for black screens and kept clear of the text. Photos can be placed separately for each screen.</p></article>
+
+    <article data-t="todo"><div class="stage left"><div class="task t1"><i></i><span>Book the train</span></div><div class="task"><i></i><span>Call the plumber</span></div><div class="tm">Timer <span class="roll"><span>25:00<br>24:59<br>24:58<br>24:57</span></span></div></div>
+      <h3>To-do, timer and alarm</h3><p>On home, where you will see them. No widgets to set up or break.</p></article>
+
+    <article data-t="az"><div class="stage"><div class="az"><div class="big"><div>A<br>D<br>G<br>J<br>M<br>P</div></div><div class="rail"><span>A</span><span>D</span><span>G</span><span>J</span><span>M</span><span>P</span><span>S</span><span>V</span></div></div></div>
+      <h3>A to Z that zooms</h3><p>Slide along the letters and the one you are on fills the space beside your thumb.</p></article>
+
+    <article data-t="lock"><div class="stage"><div class="lk"><div class="tap"></div><div class="tap b"></div><span>9:41</span></div></div>
+      <h3>Double tap to lock</h3><p>Tap an empty spot twice and the screen is off. Fingerprint and face still work.</p></article>
+
+    <article data-t="news"><div class="stage"><div class="np"><div class="nh">9:41</div><div class="nf"><b>The Hinge Times</b><span></span><span></span><span class="s"></span></div></div></div>
+      <h3>The news, one swipe away</h3><p>Headlines from <a href="https://github.com/imtrinity94/the-hinge-times">The Hinge Times</a>, set the way you read them there.</p></article>
+
+    <article class="two" data-t="open"><div class="stage"><div class="uf"><div class="ua"><b>9:41</b><i></i></div><div class="ub"><i></i><i></i><i></i><i></i></div></div></div>
+      <h3>Made for a phone that folds</h3><p>Closed, one column. Open, the clock and tasks sit left and your apps sit right. It works on ordinary phones too.</p></article>
+  </div>
+</section>
+
+<section class="ask" id="privacy">
+  <h2>What it asks for, and why</h2>
+  <p class="lead">Every permission is optional. Your app use, notifications and tasks stay on the phone. There is no account and no tracking.</p>
+  <dl>
+    <div><dt>Usage access</dt><dd>Recent apps, apps for the hour, and screen time.</dd></div>
+    <div><dt>Notification access</dt><dd>Colours, message text and music controls. Shown, never saved.</dd></div>
+    <div><dt>Accessibility</dt><dd>Double tap to lock, and nothing else.</dd></div>
+    <div><dt>Internet</dt><dd>Pictures beside news stories. You can turn them off.</dd></div>
+  </dl>
+</section>
+
+<section class="install" id="install">
+  <h2>Install it</h2>
+  <ol>
+    <li><b>Download the APK</b> from <a href="https://github.com/imtrinity94/pitch-launcher/releases/latest">the latest release</a> and open it. Pitch needs Android 8 or newer.</li>
+    <li><b>Make it your home app</b> in Pitch’s settings, and allow the access you want it to have.</li>
+    <li><b>If Android calls a setting restricted,</b> open App info, tap the three dots and choose “Allow restricted settings”.</li>
+  </ol>
+  <p>To get updates as well, paste <code>github.com/imtrinity94/pitch-launcher</code> into Obtainium or the Orbit tab of Orion Store.</p>
+  <p class="get"><a class="button" href="https://github.com/imtrinity94/pitch-launcher/releases/latest">Download for Android</a></p>
+</section>
+</main>
+
+<footer>
+  <p>Pitch is free and open source under the MIT licence. Made by <a href="https://github.com/imtrinity94">Mayank Goyal</a>.</p>
+  <p>The demo is a copy of the app for the web, with made-up apps, messages and headlines.</p>
+</footer>
+<script src="demo.js" defer></script>
+</body>
+</html>

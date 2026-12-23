@@ -1,0 +1,237 @@
+'use strict'
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const screen = $('#screen'), phone = $('#phone'), live = $('#live')
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches
+
+/* ---- What the made-up phone holds ---- */
+const G = { // simple drawings, 24 by 24
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/>', video: '<rect x="3" y="5" width="18" height="14" rx="4"/><path class="f" d="M10 9l5 3-5 3z"/>',
+  shop: '<path d="M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2"/>', contacts: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>', files: '<path d="M3 6h6l2 2h10v11H3z"/>', notes: '<path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/>',
+  photos: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M4 18l5-6 4 4 3-3 4 4"/><circle class="f" cx="16" cy="9" r="1.6"/>', maps: '<path d="M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11z"/><circle class="f" cx="12" cy="10" r="2"/>', phone: '<path d="M6 3h3l2 5-2.500 1.500a12 12 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>',
+  messages: '<path d="M4 4h16v12H10l-5 4v-4H4z"/>', music: '<path d="M9 18V5l11-2v13"/><circle class="f" cx="6.500" cy="18" r="2.700"/><circle class="f" cx="17.500" cy="16" r="2.700"/>', weather: '<circle cx="9" cy="8" r="3.500"/><path d="M8 19h9a3.500 3.500 0 0 0 0-7 5 5 0 0 0-9 1 3 3 0 0 0 0 6z"/>',
+  browser: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>', camera: '<path d="M3 7h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.500"/>', calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M15 15h3"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', books: '<path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>', recorder: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.600 5.600l2.900 2.900M15.500 15.500l2.900 2.900M5.600 18.400l2.900-2.900M15.500 8.500l2.900-2.900"/>',
+}
+const APPS = [['Mail', '#ff6b5e', 'mail'], ['Video', '#ff4d4d', 'video'], ['Shop', '#ff7a2b', 'shop'], ['Contacts', '#ff9a4d', 'contacts'], ['Files', '#ffb84d', 'files'], ['Notes', '#ffd23f', 'notes'], ['Photos', '#d8e04a', 'photos'], ['Maps', '#6fdc5b', 'maps'], ['Phone', '#4ade80', 'phone'], ['Messages', '#2fe07a', 'messages'], ['Music', '#2fd9a0', 'music'], ['Weather', '#3fd0c9', 'weather'], ['Browser', '#5ab8ff', 'browser'], ['Camera', '#5aa0ff', 'camera'], ['Calendar', '#6d8dff', 'calendar'], ['Wallet', '#8a7dff', 'wallet'], ['Clock', '#a78bfa', 'clock'], ['Books', '#d07dff', 'books'], ['Recorder', '#ff6fa8', 'recorder'], ['Settings', '#c4c4c4', 'settings']]
+const app = (n) => APPS.find((a) => a[0] === n)
+const REST = [['Wi-Fi', 'Settings'], ['Bluetooth', 'Settings'], ['Battery saver', 'Settings'], ['Display brightness', 'Settings'], ['Sound volume', 'Settings'], ['Neha', 'Messages'], ['Home', 'Maps'], ['Mark all as read', 'Mail'], ['New event', 'Calendar']]
+const TRACKS = ['Night Bus, Paper Lanterns', 'Low Tide, The Quiet Hours', 'Second Floor, Mira Vale']
+const NEWS = [['The library that lends out telescopes', 'One town swapped its late fees for a shed full of lenses, and a waiting list followed.', 'The Slow Week, 12 min. ago'], ['Why old maps put east at the top', '', 'Atlas Notes, 40 min. ago'], ['A night train returns after twenty years', '', 'Platform Nine, 1 hr. ago'], ['How to repair a kettle, and when not to', '', 'Fix It Twice, 2 hr. ago'], ['The village that moved uphill, house by house', '', 'The Slow Week, 3 hr. ago']]
+const FACES = [['Metropolis', 'Metropolis', 800, -.055], ['Plex', 'clock_plex', 400, -.02], ['Anton', 'clock_anton', 400, 0], ['League Gothic', 'clock_league', 400, 0], ['Sofia', 'clock_sofia', 400, 0], ['Unbounded', 'clock_unbounded', 400, -.02], ['Fredoka', 'clock_fredoka', 400, -.03], ['Fraunces', 'clock_fraunces', 400, 0], ['Bodoni', 'clock_bodoni', 400, 0], ['Instrument', 'clock_instrument', 400, -.02], ['Outfit, thin', 'clock_outfit', 400, -.03], ['Barlow, thin', 'clock_barlow', 400, 0], ['Doto, dots', 'clock_doto', 400, 0]]
+const TINTS = [['Plain', ''], ['Sand', '#e9b872'], ['Orange', '#ff7a2b'], ['Red', '#ff4d4d'], ['Pink', '#ff6fa8'], ['Violet', '#a78bfa'], ['Blue', '#5aa9ff'], ['Teal', '#3fd0c9'], ['Green', '#4ade80']]
+const WALLS = [['none', 'Plain black', '#000'], ['white', 'Plain white', '#fff'], ['dune', 'Dune', '#e9b872'], ['giant', 'Giant', '#ff7a2b'], ['summit', 'Summit', '#cfe8ff'], ['canyon', 'Canyon', '#e0532f'], ['tide', 'Tide', '#25b5cf'], ['leaf', 'Leaf', '#3cd68a'], ['lava', 'Lava', '#ffb21e'], ['bloom', 'Bloom', '#ff6fae'], ['rings', 'Rings', '#f0c98a']]
+
+const S = { view: 'home', wide: false, wall: 'dune', q: '', face: 0, lay: 'line', fill: 'solid', tint: 0, playing: true, track: 0, timer: 0, tool: '', alarm: 390, on: true, spent: 0, locked: false,
+  todo: [['Book the train', 0], ['Call the plumber', 0], ['Water the plants', 1]], news: { Messages: [3, 'Neha: On my way'], Mail: [12, 'Your ticket for Friday'] },
+  recent: ['Messages', 'Browser', 'Music', 'Mail', 'Camera'], usual: ['Maps', 'Notes', 'Calendar', 'Weather', 'Books', 'Wallet'], pins: ['Phone', 'Photos'] }
+const art = {} // wallpapers already loaded
+
+/* ---- The clock, drawn by the height of its digits like the app does ---- */
+const pen = document.createElement('canvas').getContext('2d')
+function metrics(f) { // at a text size of 100
+  pen.font = `${f[2]} 100px "${f[1]}"`
+  const m = (t) => pen.measureText(t), w = (t) => m(t).width + f[3] * 100 * t.length
+  return { d: m('0').actualBoundingBoxAscent, cap: m('T').actualBoundingBoxAscent, up: m('Tdfhk').actualBoundingBoxAscent, down: m('gy').actualBoundingBoxDescent, w, one: Math.max(...'0123456789'.split('').map(w)), left: (t) => -m(t).actualBoundingBoxLeft }
+}
+const ONES = ' one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty']
+const hourWord = (h) => { const w = ONES[(h + 11) % 12 + 1]; return w[0].toUpperCase() + w.slice(1) }
+const minWord = (m) => m === 0 ? 'o’clock' : m < 10 ? 'oh ' + ONES[m] : m < 20 ? ONES[m] : TENS[m / 10 | 0] + (m % 10 ? '-' + ONES[m % 10] : '')
+function clockSvg(h, m, { face = 0, lay = 'line', fill = 'solid', tint = '' } = {}, room = 335, most = 92, thin = 2) {
+  const f = FACES[face], k = metrics(f), hh = String((h + 11) % 12 + 1), mm = String(m).padStart(2, '0')
+  const c = tint || 'currentColor', two = fill === 'two'
+  const paint = (second) => { const col = two ? (second ? tint || '#9a9a9a' : 'currentColor') : c, line = fill === 'outline' || (fill === 'half' && second); return line ? `fill="none" stroke="${col}" stroke-width="${thin}" stroke-linejoin="round"` : `fill="${col}"` }
+  let s, H, body
+  const attr = () => `font-family="${f[1]}" font-weight="${f[2]}" font-size="${(100 * s).toFixed(2)}" letter-spacing="${(f[3] * 100 * s).toFixed(2)}"`
+  const T = (t, x, y, second) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" ${attr()} ${paint(second)}>${t}</text>`
+  if (lay === 'words') {
+    const a = hourWord(h), b = minWord(m), long = Math.max(...['Eleven', 'Twelve', 'thirty-seven', 'twenty-seven', 'forty-eight'].map(k.w))
+    s = Math.min(most * .62 / k.cap, room / long); const step = (k.up + k.down) * .97 * s
+    H = k.up * s + step + k.down * s; body = T(a, -k.left(a) * s, k.up * s, 0) + T(b, -k.left(b) * s, k.up * s + step, 1)
+  } else if (lay === 'stack') {
+    s = Math.min(most / k.d, room / (k.one * 2)); H = k.d * 2.13 * s
+    body = T(hh, -k.left(hh) * s, k.d * s, 0) + T(mm, -k.left(mm) * s, H, 1)
+  } else {
+    s = Math.min(most / k.d, room / (k.one * (hh.length + 2) + k.w(':'))); H = k.d * s
+    const x = -k.left(hh) * s; body = T(hh + ':', x, H, 0) + T(mm, x + k.w(hh + ':') * s, H, 1)
+  }
+  return `<svg width="${room}" height="${H.toFixed(1)}" viewBox="0 0 ${room} ${H.toFixed(1)}" aria-hidden="true">${body}</svg>`
+}
+
+/* ---- Screens ---- */
+const glyph = (n) => { const a = app(n); return `<svg class="gl2" viewBox="0 0 24 24" style="--c:${tone(a[1])}" aria-hidden="true">${G[a[2]]}</svg>` }
+const white = () => S.wall === 'white'
+const tone = (c) => white() ? `color-mix(in srgb, ${c} 58%, #000)` : c
+const ampm = (m) => `${(m / 60 + 11 | 0) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'am' : 'pm'}`
+const PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>', PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>', NEXT = '<svg viewBox="0 0 24 24"><path d="M4 4l11 8-11 8zM16 4h4v16h-4z"/></svg>'
+const left = () => { const s = Math.max(0, Math.ceil((S.timer - Date.now()) / 1000)); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}` }
+
+function line(n, small) {
+  const w = S.news[n], music = n === 'Music' && !small, c = tone(app(n)[1])
+  const info = music ? TRACKS[S.track] : w && !small ? w[1] : ''
+  return `<div class="ap${w ? ' new' : ''}" style="--c:${c}"><button class="go" data-a="open" data-v="${n}">${n}${info ? `<em>${info}</em>` : ''}</button>` +
+    (music ? `<button class="ic" data-a="toggle" aria-label="${S.playing ? 'Pause' : 'Play'}">${S.playing ? PAUSE : PLAY}</button><button class="ic" data-a="next" aria-label="Next track">${NEXT}</button>` : w ? `<span class="ct" aria-label="${w[0]} new">${w[0]}</span>` : '') + '</div>'
+}
+function home() {
+  const d = new Date(), h = d.getHours(), open = S.todo.map((t, i) => [...t, i]).filter((t) => !t[1])
+  const style = { face: S.face, lay: S.lay, fill: S.fill, tint: TINTS[S.tint][1] && tone(TINTS[S.tint][1]) }
+  const tools = S.tool === 'timer' ? [5, 10, 15, 25, 45].map((n) => `<button class="num" data-a="start" data-v="${n}">${n}</button>`).join('') + `<button class="sub" data-a="tool" data-v="${S.timer ? 'stop' : ''}">${S.timer ? 'Stop' : 'Cancel'}</button>`
+    : S.tool === 'alarm' ? `<button class="num" data-a="step" data-v="-5" aria-label="Earlier">−</button><b>${ampm(S.alarm)}</b><button class="num" data-a="step" data-v="5" aria-label="Later">+</button><button data-a="set">Set</button><button class="sub" data-a="tool" data-v="">Cancel</button>`
+    : `<button data-a="tool" data-v="alarm">${S.on ? 'Alarm ' + ampm(S.alarm) : 'Set alarm'}</button><button data-a="tool" data-v="timer">${S.timer ? 'Timer <span data-left>' + left() + '</span>' : 'Start timer'}</button><em class="sub">2 h 48 min</em>`
+  const head = `<div class="ck" data-hold="clock" role="button" tabindex="0" data-a="clock" aria-label="Clock. Press to restyle it">${clockSvg(h, d.getMinutes(), style, S.wide ? 330 : 345)}</div><div class="date">${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}</div><div class="tools">${tools}</div>`
+  const todo = `<button class="hd" data-a="todo"><span>To do</span><span>Add</span></button>` + open.slice(0, 2).map((t) => `<button class="tk" data-a="tick" data-v="${t[2]}"><i></i><span>${esc(t[0])}</span></button>`).join('')
+  const tall = S.lay === 'line' ? 5 : 3
+  // Whatever plays is always on home, as in the app.
+  const most = S.wide ? 6 : tall, top = S.recent.slice(0, most), rec = top.includes('Music') ? top : ['Music', ...S.recent].slice(0, most)
+  const lists = `<div class="hd">Pinned</div><div class="two2">${S.pins.map((n) => line(n, 1)).join('')}</div><div class="hd">Recent</div>${rec.map((n) => line(n)).join('')}<div class="hd">Usually around ${(h + 11) % 12 + 1} ${h < 12 ? 'am' : 'pm'}</div>${S.usual.filter((n) => !rec.includes(n)).slice(0, S.wide ? 5 : 3).map((n) => line(n)).join('')}`
+  const up = `<button class="up" data-a="apps">Swipe up to search</button>`
+  return S.wide ? `<div class="cols"><div>${head}${todo}</div><div>${lists}</div></div>${up}` : `<div class="main">${head}${todo}${lists}</div>${up}`
+}
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const bar = () => { const d = new Date(); return `<div class="bar"><span>${(d.getHours() + 11) % 12 + 1}:${String(d.getMinutes()).padStart(2, '0')}</span><svg viewBox="0 0 26 14" aria-hidden="true"><rect x=".75" y=".75" width="21.500" height="12.500" rx="3" fill="none" stroke="currentColor" stroke-width="1.500"/><path fill="currentColor" d="M3 3h14v8H3zM23.500 5h2v4h-2z"/></svg></div>` }
+function found() {
+  const q = S.q.trim().toLowerCase(), hit = (n) => n.toLowerCase().split(/[ -]/).some((w) => w.startsWith(q)) || (q.length > 2 && n.toLowerCase().includes(q))
+  const a = APPS.filter((x) => !q || hit(x[0]))
+  let out = `<div class="gr">${a.map(([n]) => `<button data-a="open" data-v="${n}" aria-label="${n}">${glyph(n)}${q ? `<span>${n}</span>` : ''}</button>`).join('')}</div>`
+  if (q) out += `<div class="rs">${[...REST.filter((r) => hit(r[0])), [esc(S.q.trim()), 'Search the web'], [esc(S.q.trim()), 'Play Store']].map(([n, w]) => `<button data-a="say" data-v="${w === 'Search the web' ? 'Searches the web' : 'Opens ' + w}">${n}<small>${w}</small></button>`).join('')}</div>`
+  return out
+}
+const views = {
+  apps: () => `<div class="top"><input id="q" aria-label="Search" placeholder="Search" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="none"><button class="sub" data-a="home">Close</button></div><div class="scroll" id="found">${found()}</div><div class="keys">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((r, i) => `<div>${[...r].map((k) => `<button data-a="key" data-v="${k}" tabindex="-1">${k}</button>`).join('')}${i === 2 ? '<button class="m" data-a="key" data-v="del" tabindex="-1">Delete</button>' : ''}</div>`).join('')}<div><button class="w" data-a="key" data-v=" " tabindex="-1">space</button><button class="m" data-a="key" data-v="go" tabindex="-1">Open</button></div></div>`,
+  todo: () => `<div class="top"><input id="t" aria-label="Add a task" placeholder="Add a task" autocomplete="off"><button class="sub" data-a="add">Done</button></div><div class="scroll">${S.todo.map((t, i) => [t, i]).sort((a, b) => a[0][1] - b[0][1]).map(([t, i]) => `<button class="tk${t[1] ? ' done' : ''}" data-a="tick" data-v="${i}"><i></i><span>${esc(t[0])}</span></button>`).join('')}</div>`,
+  clock: () => {
+    const d = new Date(), h = d.getHours(), m = d.getMinutes(), t = TINTS[S.tint][1] && tone(TINTS[S.tint][1]), st = { face: S.face, lay: S.lay, fill: S.fill, tint: t }
+    const opt = (k, all) => `<div class="opt">${all.map(([v, n]) => `<button data-a="style" data-k="${k}" data-v="${v}" aria-pressed="${S[k] === v}">${n}</button>`).join('')}</div>`
+    return `<div class="top"><b>Clock</b><button data-a="home">Done</button></div><div style="padding:18px 0;border-bottom:1px solid var(--l)">${clockSvg(h, m, st, 345)}</div><div class="scroll"><div class="sub">Layout</div>${opt('lay', [['line', 'One line'], ['stack', 'Stacked'], ['words', 'In words']])}<div class="sub" style="margin-top:8px">Style</div>${opt('fill', [['solid', 'Solid'], ['outline', 'Outline'], ['half', 'Half outline'], ['two', 'Two tone']])}<div class="sub" style="margin-top:8px">Colour</div><div class="dots">${TINTS.map(([n, c], i) => `<button data-a="style" data-k="tint" data-v="${i}" aria-label="${n}" aria-pressed="${S.tint === i}"><i style="--c:${c ? tone(c) : 'var(--i)'}"></i></button>`).join('')}</div><div class="sub" style="margin-top:8px">Font</div><div class="fg">${FACES.map((f, i) => `<button data-a="style" data-k="face" data-v="${i}" aria-pressed="${S.face === i}">${clockSvg(h, m, { ...st, face: i, lay: 'line' }, 138, 46, 1.2)}${f[0]}</button>`).join('')}</div></div>`
+  },
+  feed: () => `<div class="top"><b style="font-size:32px">The Hinge Times</b><button class="sub" data-a="home">Home</button></div><div class="scroll">${NEWS.map(([t, d, s]) => `<div class="st"><h4>${t}</h4>${d ? `<p>${d}</p>` : ''}<small>${s}</small></div>`).join('')}</div>`,
+}
+const enter = { apps: 'rise', clock: 'fadein', feed: 'fromleft', todo: 'fadein' }
+let shown = ''
+function draw() {
+  const w = art[S.wall + (S.wide ? '_inner' : '_cover')], isHome = S.view === 'home', box = S.wide ? '0 0 780 866' : '0 0 411 960'
+  screen.className = 'screen ' + (white() ? 'white' : 'black'); phone.classList.toggle('wide', S.wide)
+  let html
+  if (isHome) {
+    const c = bar() + home(), pic = (x, id) => `<svg class="pic" viewBox="${box}" aria-hidden="true">${x.replaceAll('ID', id)}</svg>`
+    html = w ? `${pic(w.back, 'b')}<div class="lay" data-back>${c}</div>${w.front ? pic(w.front, 'f') : ''}<div class="lay print" aria-hidden="true" inert style="clip-path:path('${w.bright.replace(/,/g, ' ')}')">${c}</div>` : `<div class="lay" data-back>${c}</div>`
+  } else html = `<div class="lay ${S.view === 'feed' ? 'paper ' : ''}${shown !== S.view ? enter[S.view] : ''}">${bar()}${views[S.view]()}</div>`
+  if (S.locked) html += '<button class="off" data-a="wake">Locked. Tap to wake.</button>'
+  const keep = $('.scroll', screen)?.scrollTop, same = shown === S.view
+  screen.innerHTML = html
+  if (same && keep) $('.scroll', screen).scrollTop = keep
+  if (isHome) $$('.lay', screen).forEach(trim)
+  shown = S.view
+}
+/** Leaves out apps there is no whole row for, and a heading left with nothing under it. */
+function trim(lay) {
+  $$('.main,.cols>div:last-child', lay).forEach((m) => {
+    const end = m.matches('.main') ? m.clientHeight : lay.clientHeight - 90
+    while (m.lastElementChild && (m.lastElementChild.offsetTop - m.offsetTop + m.lastElementChild.offsetHeight > end || m.lastElementChild.matches('.hd:not(button)'))) m.lastElementChild.remove()
+  })
+}
+function go(v) { S.view = v; S.tool = ''; if (v === 'apps') S.q = ''; draw(); if (v === 'apps' || v === 'todo') $('input', screen)?.focus({ preventScroll: true }) }
+let hush
+function say(t) { $('.toast', screen)?.remove(); live.textContent = t; const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; screen.append(e); clearTimeout(hush); hush = setTimeout(() => e.remove(), 1500) }
+function open(n) { delete S.news[n]; S.recent = [n, ...S.recent.filter((x) => x !== n)]; if (S.pins.includes(n)) S.recent.shift(); go('home'); say('Opens ' + n) }
+function search() { $('#found', screen).innerHTML = found(); $('#found', screen).scrollTop = 0; const i = $('#q', screen); if (i.value !== S.q) i.value = S.q }
+function first() { const a = $('#found .gr button', screen); if (a) open(a.dataset.v) }
+function add() { const i = $('#t', screen), v = i.value.trim(); if (v) { S.todo.unshift([v.slice(0, 60), 0]); draw(); $('#t', screen).focus({ preventScroll: true }) } else go('home') }
+
+const acts = {
+  home: () => go('home'), apps: () => go('apps'), todo: () => go('todo'), clock: () => go('clock'), add,
+  open: (v) => open(v), say: (v) => { go('home'); say(v) }, wake: () => { S.locked = false; draw() },
+  tool: (v) => { if (v === 'stop') { S.timer = 0; v = '' } S.tool = v; draw() }, start: (v) => { S.timer = Date.now() + v * 6e4; S.tool = ''; draw() },
+  step: (v) => { S.alarm = (S.alarm + +v + 1440) % 1440; draw() }, set: () => { S.on = true; S.tool = ''; draw(); say('Alarm set for ' + ampm(S.alarm)) },
+  tick: (v) => { S.todo[v][1] ^= 1; draw() }, toggle: () => { S.playing = !S.playing; draw() }, next: () => { S.track = (S.track + 1) % TRACKS.length; S.playing = true; draw() },
+  key: (v) => { if (v === 'go') return S.q && first(); S.q = v === 'del' ? S.q.slice(0, -1) : S.q + v; search() },
+  style: (v, d) => { S[d.k] = d.k === 'tint' || d.k === 'face' ? +v : v; draw() },
+}
+
+/* ---- Fingers ---- */
+let down = null, held = 0, moved = false, tapAt = 0
+screen.addEventListener('pointerdown', (e) => {
+  down = { x: e.clientX, y: e.clientY, t: e.target }; moved = false; clearTimeout(held)
+  const hold = e.target.closest('[data-hold]')
+  if (hold && S.view === 'home') held = setTimeout(() => { moved = true; go('clock') }, 450)
+})
+addEventListener('pointermove', (e) => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 9) { clearTimeout(held); moved = true } })
+addEventListener('pointercancel', () => { down = null; clearTimeout(held) })
+addEventListener('pointerup', (e) => {
+  clearTimeout(held); if (!down) return
+  const dx = e.clientX - down.x, dy = e.clientY - down.y, from = down.t; down = null
+  if (S.locked) return
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) { if (dx > 0 && S.view === 'home') go('feed'); else if (dx < 0 && S.view === 'feed') go('home') }
+  else if (Math.abs(dy) > 45) { if (dy < 0 && S.view === 'home') go('apps'); else if (dy > 0 && S.view === 'apps' && !($('#found', screen)?.scrollTop)) go('home') }
+  else if (!moved && S.view === 'home' && !from.closest?.('button')) { const n = performance.now(); if (n - tapAt < 350) { tapAt = 0; lock() } else tapAt = n }
+})
+function lock() { S.locked = true; draw(); live.textContent = 'Locked. Tap to wake.' }
+screen.addEventListener('click', (e) => {
+  if (moved && e.detail) { moved = false; return }
+  const b = e.target.closest('[data-a]'); if (!b) return
+  if (b.dataset.a === 'clock' && e.detail) return // with a finger or mouse the clock is held, with a keyboard it is pressed
+  acts[b.dataset.a](b.dataset.v, b.dataset)
+})
+screen.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && S.view !== 'home') return go('home')
+  if (e.target.id === 'q' && e.key === 'Enter' && S.q) first()
+  if (e.target.id === 't' && e.key === 'Enter') add()
+  if (e.target.matches('.ck') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go('clock') }
+})
+screen.addEventListener('input', (e) => { if (e.target.id === 'q') { S.q = e.target.value; search() } })
+screen.addEventListener('contextmenu', (e) => { if (e.target.closest('.ck')) e.preventDefault() })
+
+/* ---- Beside the phone ---- */
+async function load(n, wide) {
+  const k = n + (wide ? '_inner' : '_cover'); if (art[k] || n === 'none' || n === 'white') return
+  try { art[k] = await (await fetch(`walls/${k}.json`)).json() } catch { /* the page stays plain */ }
+}
+$$('[data-do]').forEach((b) => b.addEventListener('click', async () => {
+  const d = b.dataset.do; S.locked = false
+  if (d === 'fold') {
+    await load(S.wall, !S.wide); S.wide = !S.wide; b.innerHTML = S.wide ? '<b>Fold</b> the phone' : '<b>Unfold</b> the phone'; S.view = 'home'; fit(); draw()
+  } else if (d === 'lock') { S.view = 'home'; lock() } else go(d)
+  if (innerWidth < 1081) phone.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
+}))
+const walls = $('#walls')
+WALLS.forEach(([v, n, c]) => { const b = document.createElement('button'); b.setAttribute('aria-label', n); b.title = n; b.setAttribute('aria-pressed', v === S.wall); b.innerHTML = `<i style="background:${c}"></i>`
+  b.onclick = async () => { await load(v, S.wide); S.wall = v; S.locked = false; $$('button', walls).forEach((x) => x.setAttribute('aria-pressed', x === b)); if (S.view === 'feed' || S.view === 'apps') S.view = 'home'; draw() }; walls.append(b) })
+
+function fit() {
+  const w = (S.wide ? 780 : 411) + 24, h = (S.wide ? 866 : 960) + 24, small = innerWidth < 1081
+  const s = Math.min(small ? .86 : .92, (small ? innerWidth - 48 : innerWidth * (S.wide ? .44 : .4)) / w, (small ? 720 : Math.max(620, innerHeight - 170)) / h)
+  const d = $('.device'); d.style.setProperty('--s', s); d.style.setProperty('--dw', Math.max(w * s, 250) + 'px'); d.style.setProperty('--dh', h * s + 'px'); requestAnimationFrame(ink)
+}
+/* Hero text gets a black copy, cut to the planet's outline. */
+$$('[data-ink]').forEach((e) => { const d = document.createElement('span'); d.className = 'dark'; d.inert = true; d.setAttribute('aria-hidden', 'true'); d.innerHTML = e.innerHTML; e.append(d) })
+function ink() {
+  const p = $('.planet').getBoundingClientRect(), r = p.width / 2
+  $$('.dark').forEach((d) => { const h = d.getBoundingClientRect(); d.style.clipPath = `circle(${r}px at ${p.left + r - h.left}px ${p.top + r - h.top}px)` })
+}
+addEventListener('resize', fit)
+setInterval(() => {
+  if (S.timer) { if (Date.now() >= S.timer) { S.timer = 0; if (S.view === 'home') draw(); say('Time is up') } else $$('[data-left]', screen).forEach((e) => { e.textContent = left() }) }
+  const m = new Date().getMinutes(); if (m !== minute) { minute = m; if (S.view === 'home' && !S.locked && !down) draw() }
+}, 500)
+let minute = new Date().getMinutes()
+
+/* ---- Blocks ---- */
+$('#find').innerHTML = ['Maps', 'Mail', 'Music', 'Camera', 'Notes', 'Phone', 'Files', 'Books'].map((n, i) => glyph(n).replace('gl2"', i < 2 ? 'gl2"' : 'gl2 no"')).join('')
+$('#nine').innerHTML = WALLS.slice(2).map(([v, n], i) => `<img src="walls/${v}.svg" alt="${n}" loading="lazy" style="--n:${i}">`).join('')
+const blocks = $$('article')
+if (!calm && 'IntersectionObserver' in window) {
+  const seen = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { e.target.classList.remove('arm'); seen.unobserve(e.target) } }), { threshold: .55 })
+  blocks.forEach((a) => { a.classList.add('play', 'arm'); seen.observe(a)
+    let busy = 0; const again = () => { if (a.classList.contains('arm') || performance.now() - busy < 4500) return; busy = performance.now(); a.classList.remove('play'); void a.offsetWidth; a.classList.add('play') }
+    a.addEventListener('pointerenter', again); a.addEventListener('click', again) })
+}
+
+/* ---- Start ---- */
+FACES.slice(1).forEach((f) => document.fonts.add(new FontFace(f[1], `url(fonts/${f[1]}.woff2)`)))
+fit(); draw()
+fetch('walls/giant_cover.json').then((r) => r.json()).then((g) => { art.giant_cover = g; $('#planet-art').innerHTML = g.front.replaceAll('ID', 'planet') })
+load(S.wall, false).then(draw)
+Promise.all([document.fonts.load('800 100px Metropolis'), document.fonts.load('300 20px Metropolis')]).then(() => { draw(); ink() })
+Promise.all([...document.fonts].map((f) => f.load().catch(() => 0))).then(() => {
+  const look = [[2, 'line', 'solid'], [7, 'line', 'solid'], [0, 'words', 'outline'], [12, 'line', 'two', '#4ade80'], [9, 'stack', 'solid'], [5, 'line', 'half'], [0, 'line', 'two', '#ff7a2b']]
+  $('#faces').innerHTML = look.map(([face, lay, fill, tint], i) => clockSvg(9, 41, { face, lay, fill, tint }, 330, lay === 'stack' ? 66 : 96).replace('<svg ', `<svg style="--n:${i}" `)).join(''); ink()
+})
