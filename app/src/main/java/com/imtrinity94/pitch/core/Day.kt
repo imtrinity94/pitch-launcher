@@ -102,6 +102,31 @@ object Tone {
         return x
     }
 
+    /** How far two brightnesses are apart, from 1 (the same) to 21 (black and white). */
+    private fun contrast(a: Double, b: Double) = (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
+
+    /** True when hardly any of this ARGB drawing would show on the page, such as white lines on white paper. */
+    fun lost(pixels: IntArray, onBlack: Boolean): Boolean {
+        val page = if (onBlack) 0.0 else 1.0
+        var all = 0; var clear = 0
+        for (p in pixels) if (p ushr 24 > 100) { all++; if (contrast(light(p and 0xFFFFFF), page) >= 1.9) clear++ }
+        return all > 0 && clear < all * 0.12
+    }
+
+    /** True when a drawing is made in one colour on nothing, as line icons are. */
+    fun line(pixels: IntArray): Boolean {
+        var n = 0; val lo = intArrayOf(255, 255, 255); val hi = intArrayOf(0, 0, 0)
+        for (p in pixels) if (p ushr 24 > 200) { n++; for (i in 0..2) { val v = p shr (16 - 8 * i) and 255; if (v < lo[i]) lo[i] = v; if (v > hi[i]) hi[i] = v } }
+        return n > 0 && n < pixels.size * 0.6 && (0..2).all { hi[it] - lo[it] <= 28 }
+    }
+
+    /** The same drawing with light and dark exchanged. Colours keep their hue. */
+    fun flip(p: Int): Int {
+        val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255
+        val move = 255 - maxOf(r, g, b) - minOf(r, g, b)
+        return (p and 0xFF000000.toInt()) or (r + move shl 16) or (g + move shl 8) or (b + move)
+    }
+
     private fun rgb(r: Double, g: Double, b: Double) =
         (Math.round(r).toInt().coerceIn(0, 255) shl 16) or (Math.round(g).toInt().coerceIn(0, 255) shl 8) or Math.round(b).toInt().coerceIn(0, 255)
 }

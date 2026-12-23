@@ -62,7 +62,7 @@ private val ClockFace.gap: Float get() = when (this) {
 
 /** A typeface with the measures the clock needs, all at a text size of 1000. */
 private class Cut(type: Typeface?, gap: Float) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = type; textSize = 1000f; letterSpacing = gap }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = type; textSize = 1000f; letterSpacing = gap; fontFeatureSettings = "'liga' 0, 'clig' 0" }
     fun path(s: String) = Path().also { paint.getTextPath(s, 0, s.length, 0f, 0f, it) }
     fun wide(s: String) = paint.measureText(s)
     fun box(s: String) = RectF().also { path(s).computeBounds(it, true) }

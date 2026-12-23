@@ -43,6 +43,8 @@ class Store(context: Context) {
     var appLook: AppLook get() = AppLook.entries.firstOrNull { it.name == p.getString("appLook", null) } ?: AppLook.COLOUR; set(v) = p.edit().putString("appLook", v.name).apply()
     /** "" for Pitch's bare symbols, "own" for each app's normal icon, or an icon pack's package name. */
     var icons: String get() = p.getString("icons", "").orEmpty(); set(v) = p.edit().putString("icons", v).apply()
+    /** Line icons from a pack take each app's colour. */
+    var iconTint: Boolean get() = flag("iconTint", false); set(v) = flag("iconTint", false, v)
     var recents: Int get() = p.getInt("recents", 6); set(v) = p.edit().putInt("recents", v).apply()
     var showText: Boolean get() = flag("showText", true); set(v) = flag("showText", true, v)
     var pictures: Boolean get() = flag("pictures", true); set(v) = flag("pictures", true, v)

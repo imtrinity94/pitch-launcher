@@ -2,6 +2,13 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.5.1 (2026-12-23)
+
+- Fixed: icon packs drawn in white lines, such as Arcticons, were invisible on a white page. Icons are now drawn for the page they stand on, black or white, and drawn again when it changes.
+- Fixed: Pitch's own symbols could be too pale to see on a white page.
+- Line icon packs can be shown in one ink, sorted A to Z, or in each app's own colour, sorted by colour. Choose under Settings, Icons.
+- Fixed: an outlined clock in words showed a stray line inside "fi", as in "fifty".
+
 ## 0.5.0 (2026-12-23)
 
 - The clock can be made your own: thirteen fonts, on one line, stacked or in words, solid, outlined, half outlined or two tone, in nine colours and three sizes. Hold the clock on home, or open Settings, Clock.

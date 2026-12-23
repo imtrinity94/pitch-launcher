@@ -55,17 +55,42 @@ class Apps(private val context: Context) {
     /** "" for bare symbols, "own" for normal icons, or an icon pack's package name. */
     @Volatile var source = ""; private set
     @Volatile private var pack: IconPack? = null
-    fun use(from: String) {
+    /** The page is black. Icons are drawn for the page they stand on. */
+    @Volatile var black = true; private set
+    /** Line icons from a pack take each app's own colour instead of the page's ink. */
+    @Volatile private var coloured = false
+    /** The pack in use is made of one-colour lines. */
+    @Volatile var lines = false; private set
+    fun use(from: String, black: Boolean, coloured: Boolean, sample: List<AppItem>) {
+        this.black = black; this.coloured = coloured
         pack = if (from.isEmpty() || from == "own") null else IconPack.open(context, from)
         source = if (from.isNotEmpty() && from != "own" && pack == null) "" else from
+        val seen = pack?.let { p -> sample.asSequence().mapNotNull { p.icon(it.component) }.take(9).map { Tone.line(pixels(it.toBitmap(SIZE, SIZE))) }.toList() }.orEmpty()
+        lines = seen.count { it } * 2 > seen.size
         icons.clear(); tones.clear()
     }
 
     fun icon(a: AppItem): ImageBitmap? = icons[a.key] ?: runCatching {
         val from = source
-        val b = pack?.icon(a.component)?.toBitmap(SIZE, SIZE) ?: if (from == "own") drawable(a)?.toBitmap(SIZE, SIZE) else symbol(a)
+        val b = pack?.icon(a.component)?.toBitmap(SIZE, SIZE)?.let { fit(it, a) } ?: if (from == "own") drawable(a)?.toBitmap(SIZE, SIZE) else symbol(a)
         b?.asImageBitmap()
     }.getOrNull()?.also { icons[a.key] = it }
+
+    private fun pixels(b: Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+
+    /** Packs are drawn for one kind of page, often white lines for a dark one. This makes them show on either. */
+    private fun fit(b: Bitmap, a: AppItem): Bitmap {
+        val p = pixels(b)
+        val c = when {
+            Tone.line(p) -> if (coloured) tint(a)?.let { Tone.readable(it, black) } ?: ink else if (Tone.lost(p, black)) ink else return b
+            // Icons on a plate of their own always show something.
+            p.count { it ushr 24 > 100 } < p.size * 0.6 && Tone.lost(p, black) -> null
+            else -> return b
+        }
+        for (i in p.indices) p[i] = if (c == null) Tone.flip(p[i]) else (p[i] and 0xFF000000.toInt()) or c
+        return Bitmap.createBitmap(p, b.width, b.height, Bitmap.Config.ARGB_8888)
+    }
+    private val ink get() = if (black) 0xFFFFFF else 0
 
     /** The app's own drawing without the plate behind it, in the app's colour. */
     private fun symbol(a: AppItem): Bitmap? {
@@ -76,7 +101,7 @@ class Apps(private val context: Context) {
             val full = SIZE * 108 / units; val edge = (full - SIZE) / 2
             layer.setBounds(-edge, -edge, SIZE + edge, SIZE + edge); layer.draw(Canvas(out)); return out
         }
-        val colour = 0xFF000000.toInt() or Tone.readable(tint(a) ?: 0xFFFFFF, true)
+        val colour = 0xFF000000.toInt() or Tone.readable(tint(a) ?: ink, black)
         if (d is AdaptiveIconDrawable) {
             if (Build.VERSION.SDK_INT >= 33) d.monochrome?.let { return trim(middle(it.mutate().apply { setTint(colour) }, 72)) }
             val front = d.foreground ?: return d.toBitmap(SIZE, SIZE)
@@ -88,9 +113,9 @@ class Apps(private val context: Context) {
             for (i in pixels.indices step 7) if (pixels[i] ushr 24 > 200) { val v = Tone.light(pixels[i] and 0xFFFFFF); if (v < low) low = v; if (v > high) high = v }
             // A drawing that fills everything has its plate painted in, and an empty one has nothing to show.
             if (solid > pixels.size * 0.86 || solid < pixels.size * 0.02) return d.toBitmap(SIZE, SIZE)
-            // One flat colour that would vanish on black takes the app's own colour.
+            // One flat colour that could vanish on the page takes the app's own colour.
             if (high - low < 0.12) { for (i in pixels.indices) pixels[i] = (pixels[i] and 0xFF000000.toInt()) or (colour and 0xFFFFFF); out.setPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE) }
-            else if (high < 0.12) return d.toBitmap(SIZE, SIZE)
+            else if (Tone.lost(pixels, black)) return d.toBitmap(SIZE, SIZE)
             return trim(out)
         }
         return d.toBitmap(SIZE, SIZE)
@@ -115,13 +140,15 @@ class Apps(private val context: Context) {
 
     /** Where an app sits when the list is sorted by colour: hue first, then the ones without a colour. */
     private val tones = ConcurrentHashMap<String, Int>()
-    private val saved = File(context.filesDir, "tones.csv")
+    private val saved = File(context.filesDir, "tones2.csv")
     /** Colours are worked out once and kept, so the list is in order from the first moment next time. */
     fun remembered() { runCatching { saved.readLines().forEach { l -> val p = l.split(','); if (p.size == 3) { p[0].toIntOrNull()?.let { tones[p[2]] = it }; p[1].toIntOrNull()?.let { tints[p[2]] = it } } } } }
     fun remember() { runCatching { saved.writeText(tones.entries.joinToString("\n") { "${it.value},${tints[it.key] ?: ""},${it.key}" }) } }
     fun knows(l: List<AppItem>) = l.all { tones.containsKey(it.key) }
     fun order(a: AppItem): Int = tones.getOrPut(a.key) {
-        val c = (pack?.icon(a.component)?.let(::main) ?: tint(a)) ?: return@getOrPut 1000
+        // Lines all in one ink have no colours to sort by, so they go A to Z.
+        if (lines && !coloured) return@getOrPut 1000
+        val c = ((if (lines) null else pack?.icon(a.component)?.let(::main)) ?: tint(a)) ?: return@getOrPut 1000
         val hsv = FloatArray(3); Color.colorToHSV(0xFF000000.toInt() or c, hsv)
         // Start just before red, so pinkish reds and oranges are not torn apart.
         ((hsv[0] + 15) % 360).toInt()

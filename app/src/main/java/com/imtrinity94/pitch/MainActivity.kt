@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity(), Desk {
         setContent {
             val dark = isSystemInDarkTheme()
             val look = remember(m.theme, dark) { Look(m.theme == Theme.BLACK || (m.theme == Theme.PHONE && dark)) }
+            LaunchedEffect(look.black) { m.page(look.black) }
             LaunchedEffect(look) { window.setBackgroundDrawable(ColorDrawable(if (look.black) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())) }
             LaunchedEffect(Unit) {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {

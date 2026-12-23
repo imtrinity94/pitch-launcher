@@ -87,4 +87,18 @@ class CoreTest {
         assertEquals("Twelve", s.hour(0)); assertEquals("Nine", s.hour(21)); assertEquals("o\u2019clock", s.minute(0))
         assertEquals("oh five", s.minute(5)); assertEquals("thirteen", s.minute(13)); assertEquals("forty", s.minute(40)); assertEquals("forty-one", s.minute(41))
     }
+
+    @Test fun lineIconsAreFoundAndMadeToShow() {
+        val W = 0xFFFFFFFF.toInt(); val K = 0xFF000000.toInt(); val none = 0x00FFFFFF
+        val white = IntArray(100) { if (it % 7 == 0) W else none }
+        assertTrue(Tone.line(white)); assertTrue(Tone.lost(white, false)); assertFalse(Tone.lost(white, true))
+        val dark = IntArray(100) { if (it % 7 == 0) K else none }
+        assertTrue(Tone.lost(dark, true)); assertFalse(Tone.lost(dark, false))
+        // Yellow is pale on white, and two colours are not a line drawing.
+        assertTrue(Tone.lost(IntArray(100) { if (it % 5 == 0) 0xFFFFF27A.toInt() else none }, false))
+        val two = IntArray(100) { if (it % 5 == 0) (if (it % 2 == 0) 0xFFE53935.toInt() else W) else none }
+        assertFalse(Tone.line(two)); assertFalse(Tone.lost(two, false))
+        assertFalse(Tone.line(IntArray(100) { W }))
+        assertEquals(K, Tone.flip(W)); assertEquals(W, Tone.flip(K)); assertEquals(0xFF800000.toInt(), Tone.flip(0xFFFF7F7F.toInt()))
+    }
 }

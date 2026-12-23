@@ -2,6 +2,7 @@ package com.imtrinity94.pitch
 
 import android.app.Application
 import android.content.pm.ShortcutInfo
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Process
 import android.text.format.DateFormat
@@ -130,6 +131,13 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     var byColour by mutableStateOf<List<AppItem>>(emptyList()); private set
     private var sorting: Job? = null
     fun useIcons(from: String) { store.icons = from; icons = from; dress(true) }
+    var iconTint by mutableStateOf(store.iconTint); private set
+    fun tintIcons(v: Boolean) { iconTint = v; store.iconTint = v; dress(true) }
+    /** The icon pack in use is drawn in lines of one colour. */
+    var linePack by mutableStateOf(false); private set
+    private var blackPage = store.theme == Theme.BLACK || (store.theme == Theme.PHONE && app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+    /** The page changed colour, so the icons are drawn again for it. */
+    fun page(black: Boolean) { if (black != blackPage) { blackPage = black; dress(true) } }
     fun findPacks() { viewModelScope.launch { packs = withContext(Dispatchers.IO) { IconPack.installed(context) } } }
     private fun dress(change: Boolean) {
         val list = installed
@@ -138,10 +146,11 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
             // On the very first start, let home draw and settle before working through every icon.
             if (!change && !apps.knows(list)) delay(1500)
             byColour = withContext(Dispatchers.IO) {
-                if (change) apps.use(store.icons)
+                if (change) apps.use(store.icons, blackPage, store.iconTint, list)
                 val new = !apps.knows(list)
                 list.map { it to apps.order(it) }.sortedWith(compareBy({ it.second / 12 }, { it.first.label.lowercase() })).map { it.first }.also { if (new) apps.remember() }
             }
+            linePack = apps.lines
             if (change) iconsAt++
             // One after another in the background, so the list opens with its symbols already there.
             withContext(Dispatchers.IO) { for (a in byColour) { ensureActive(); apps.icon(a) } }
@@ -205,7 +214,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     private fun reload() {
         loading?.cancel()
-        loading = viewModelScope.launch { installed = withContext(Dispatchers.IO) { if (first) { first = false; apps.use(store.icons); apps.remembered() }; apps.load() }; colour(); dress(false); rank() }
+        loading = viewModelScope.launch { installed = withContext(Dispatchers.IO) { apps.load().also { l -> if (first) { first = false; apps.use(store.icons, blackPage, store.iconTint, l); apps.remembered() } } }; colour(); dress(false); rank() }
     }
 
     private fun colour() {

@@ -167,7 +167,8 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             (listOf("" to "Pitch symbols", "own" to "Each app's own icon") + m.packs.map { it.pkg to it.label }).forEach { (id, name) ->
                 Switch(name, if (id == "") "Only the drawing, without a box, in the app's colour" else "", if (m.icons == id) "On" else "Use") { m.useIcons(id) }
             }
-            Say(if (m.packs.isEmpty()) "Install any Android icon pack and it appears here." else "Apps that a pack doesn't cover keep their Pitch symbol.", 14.sp, Modifier.padding(top = 10.dp), color = look.sub, lines = 3, line = 20.sp)
+            if (m.linePack) Options("Line icons in", listOf(false, true), m.iconTint, { if (it) "Each app's colour" else "One ink" }) { m.tintIcons(it) }
+            Say(if (m.packs.isEmpty()) "Install any Android icon pack and it appears here. Pitch works best with Arcticons, free on the Play Store." else "Apps that a pack doesn't cover keep their Pitch symbol.", 14.sp, Modifier.padding(top = 10.dp), color = look.sub, lines = 3, line = 20.sp)
             Options("Recent apps on home", (5..10).toList(), m.recents, { "$it" }) { m.recents(it) }
             Say("When space runs short, two rows are kept for your usual apps.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
             Switch("Message text on home", "Off shows only the number", if (m.showText) "On" else "Off") { m.toggleText() }
