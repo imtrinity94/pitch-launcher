@@ -152,8 +152,8 @@ text{font-variant-ligatures:none}
 article{padding:14px 28px 30px;border-radius:30px;background:linear-gradient(165deg,var(--card),var(--card2));box-shadow:inset 0 1px 0 var(--lit);cursor:default;min-width:0}
 article h3{font-size:19px;font-weight:500;line-height:1.25;letter-spacing:-.01em}article p{font-size:16px;color:var(--sub);margin-top:8px;max-width:27em}
 .two{grid-column:span 2}.three{grid-column:span 3}
-.find1{width:100%}.find1 .q{height:34px;font-size:20px}.find1 .q span{line-height:26px}.who{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;font-size:19px;white-space:nowrap}.who b{font-weight:300}.who span{display:flex;gap:12px;font-size:14px}.who i{font-style:normal;font-weight:500;color:var(--new)}.who.dim{margin-top:10px;font-size:16px}
-.play .find1 .q span{animation:typed 1.2s steps(4,jump-none) .4s both}@keyframes typed{from{max-width:2px}to{max-width:60px}}.play .who{animation:in .5s 1.6s both}.play .who.dim{animation-delay:1.8s}
+.find1{width:100%}.find1 .q{height:34px;font-size:20px}.find1 .q span{line-height:26px}.who{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;margin-top:16px;font-size:19px;white-space:nowrap}.who b{font-weight:300}.who span{display:flex;gap:12px;font-size:14px}.who i{font-style:normal;font-weight:500;color:var(--new)}.who.dim{margin-top:10px;font-size:16px}
+.play .find1 .q span{animation:typed 1.2s steps(8,jump-none) .4s both}@keyframes typed{from{max-width:2px}to{max-width:110px}}.play .who{animation:in .5s 1.6s both}.play .who.dim{animation-delay:1.8s}
 .stage{position:relative;height:210px;overflow:hidden;display:grid;align-items:center;margin-bottom:6px;font-size:24px}
 .stage.left{align-content:center}
 .row{display:flex;align-items:baseline;gap:10px;height:42px;white-space:nowrap}.row em{font-size:15px}.dim{color:var(--dim)}
