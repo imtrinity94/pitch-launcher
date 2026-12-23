@@ -295,7 +295,8 @@ function swing(wide, goal, change) {
   pose(wide ? 1 : 0, 0); frame = requestAnimationFrame(step)
 }
 // A press or a resize finishes the fold first, so the copies never show an old setting.
-addEventListener('click', () => settle?.(), true); addEventListener('resize', () => settle?.())
+// A second press on the fold buttons lets it play on, and the opposite one turns it around (see swing).
+addEventListener('click', (e) => { if (!e.target.closest?.('#pages, [data-do=fold]')) settle?.() }, true); addEventListener('resize', () => settle?.())
 $$('[data-do]').forEach((b) => b.addEventListener('click', async () => {
   const d = b.dataset.do; S.locked = false
   if (d === 'fold') {
@@ -317,11 +318,13 @@ async function change(set) { set(); await load(S.wall, S.wide); S.locked = false
 pages.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v; if (v === 'open' || v === 'shut') { const f = $('.fit').getBoundingClientRect().bottom; /* the buttons stay under the finger, unless that hides the top of the open phone */ fold(v === 'open', (_, h) => v === 'open' ? Math.max(12, f - h) : f - h) } else change(() => { S.theme = v }) })
 walls.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) change(() => { S.walls[S.theme] = b.dataset.v }) })
 choices()
+// The other side's wallpaper is fetched early, so the first fold starts at once.
+addEventListener('load', () => load(S.wall, !S.wide))
 
 /** The phone's size, its scale on this window, and the room kept for it. */
 function size(wide) {
   const w = (wide ? 780 : 411) + 20, h = (wide ? 866 : 960) + 20, small = innerWidth < 1081
-  const s = Math.min(small ? .86 : .92, (small ? innerWidth - 48 : innerWidth * (wide ? .44 : .4)) / w, (small ? 720 : Math.max(620, innerHeight - 200)) / h)
+  const s = Math.min(small ? .86 : .92, (small ? innerWidth - 48 : innerWidth * (wide ? .36 : .4)) / w, (small ? 720 : Math.max(620, innerHeight - 200)) / h)
   return { w, h, s, room: Math.max(w * s, 250) }
 }
 const room = (w, h) => { const d = $('.device').style; d.setProperty('--dw', w + 'px'); d.setProperty('--dh', h + 'px') }

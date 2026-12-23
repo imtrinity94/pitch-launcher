@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="fonts/metropolis_800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/metropolis_300.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <a class="skip" href="#features">Skip the demo</a>
@@ -33,22 +33,22 @@
     <h1>Your phone,<br>in words.</h1>
     <p class="lead">Pitch is an Android home screen in pure black or pure white. The time, what is next, and the apps you are about to open, set in type.</p>
     <p class="get"><a class="button" href="https://github.com/imtrinity94/pitch-launcher/releases/latest">Download for Android</a><a class="button second" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.imtrinity94.pitch%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fimtrinity94%2Fpitch-launcher%22%2C%22author%22%3A%22imtrinity94%22%2C%22name%22%3A%22Pitch%22%7D">Add to Obtainium</a><a class="plain" href="https://github.com/imtrinity94/pitch-launcher">Read the source</a></p>
-    <p class="free"><b>Completely free and safe to use.</b><br>No ads, no account, no tracking. The code is open to all.</p>
-    <div class="try">
-      <h2>This one works. Try it.</h2>
-      <ul>
-        <li><button data-do="apps"><b>Swipe up</b> to search everything</button></li>
-        <li><button data-do="clock"><b>Hold the clock</b> to restyle it</button></li>
-        <li><button data-do="feed"><b>Swipe right</b> for the news</button></li>
-        <li><button data-do="lock"><b>Double tap</b> to lock</button></li>
-        <li><button data-do="open"><b>Tap an app</b> to open it</button></li>
-        <li><button data-do="fold" id="fold"><b>Unfold</b> the phone</button></li>
-      </ul>
-    </div>
   </div>
   <div class="device">
     <div class="fit"><div class="phone" id="phone"><div class="screen" id="screen" role="group" aria-label="Working demo of the Pitch home screen"></div></div></div>
     <div class="under"><div class="pages" id="pages"></div><div class="walls" id="walls" role="group" aria-label="Wallpaper"></div></div>
+  </div>
+  <div class="try">
+    <h2>This one works. Try it.</h2>
+    <ul>
+      <li><button data-do="apps"><b>Swipe up</b> to search everything</button></li>
+      <li><button data-do="clock"><b>Hold the clock</b> to restyle it</button></li>
+      <li><button data-do="feed"><b>Swipe right</b> for the news</button></li>
+      <li><button data-do="lock"><b>Double tap</b> to lock</button></li>
+      <li><button data-do="open"><b>Tap an app</b> to open it</button></li>
+      <li><button data-do="fold" id="fold"><b>Unfold</b> the phone</button></li>
+    </ul>
+    <p class="free"><b>Completely free and safe to use.</b><br>No ads, no account, no tracking. The code is open to all.</p>
   </div>
   <p class="live" id="live" aria-live="polite"></p>
 </section>
@@ -178,6 +178,6 @@
   <div class="vm"><button data-v="-1" aria-label="Previous wallpaper"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><img id="vpic" alt="" draggable="false"><button data-v="1" aria-label="Next wallpaper"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
   <div class="vb"><div class="vs" role="group" aria-label="Size"><button data-v="cover">Phone</button><button data-v="inner">Tablet</button></div><a id="vget">Download</a></div>
 </dialog>
-<script src="demo.js?v=7" defer></script>
+<script src="demo.js?v=8" defer></script>
 </body>
 </html>
