@@ -29,7 +29,7 @@ tap() { XY=$(where "$1"); [ -n "$XY" ] && adb shell input tap $XY || { echo "No 
 feed() { adb shell input swipe 200 1300 950 1300 250; sleep 4; shot $1; adb shell input keyevent HOME; sleep 1; }
 adb logcat -c
 i=0
-while read L F; do set_to $L $F BLACK "" DUNE; shot a$i-$L; [ $L != PITCH ] && feed b$i-$L; i=$((i+1)); done <<< "PITCH METROPOLIS
+while read -u 3 L F; do set_to $L $F BLACK "" DUNE; shot a$i-$L; [ $L != PITCH ] && feed b$i-$L; i=$((i+1)); done 3<<< "PITCH METROPOLIS
 ENGINEER PLEX
 CLEAN OUTFIT
 EDITORIAL INSTRUMENT

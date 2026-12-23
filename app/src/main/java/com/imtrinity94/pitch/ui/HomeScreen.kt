@@ -184,7 +184,8 @@ private fun Dock(m: PitchModel, desk: Desk) {
                     if (count > 0) Say(if (count > 99) "99" else "$count", 13.sp, Modifier.align(Alignment.TopEnd), FontWeight.Bold)
                 }
             }
-        }    }
+        }
+    }
 }
 
 private fun clock(at: Long, is24: Boolean, mark: Boolean) = SimpleDateFormat(if (is24) "HH:mm" else if (mark) "h:mm a" else "h:mm", Locale.getDefault()).format(Date(at)).let { if (mark) it.lowercase() else it }
