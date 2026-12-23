@@ -41,6 +41,10 @@ Unfolded, the clock and tasks move to the left and the apps to the right:
 - **App symbols drawn as one set**, each a single flat shape in the app's own colour or all in one ink. Sorted by colour, a classic A to Z list, or any icon pack made for Android launchers.
 - **Stories from [The Hinge Times](https://github.com/imtrinity94/the-hinge-times)**, one swipe away, set in Pitch's own type and colours.
 
+## Best news feed: The Hinge Times
+
+Swipe right on home for your news. Pitch works best with [The Hinge Times](https://the-hinge-times.vercel.app), a feed reader made for foldables: install it, add the blogs and sites you like, and its latest stories appear in Pitch by themselves.
+
 ## Works best with Arcticons
 
 [Arcticons](https://play.google.com/store/apps/details?id=com.donnnno.arcticons) is a free pack of line icons, and it suits Pitch perfectly. Install it, then choose it in Pitch under Settings, Icons. It works on black and on white, in one ink or in each app's own colour.
