@@ -58,7 +58,6 @@ import com.imtrinity94.pitch.ui.PinsScreen
 import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
 import com.imtrinity94.pitch.ui.WallsScreen
-import com.imtrinity94.pitch.ui.look
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
