@@ -68,7 +68,9 @@ Icons in these pictures by the [Arcticons Team](https://github.com/Arcticons-Tea
 
 ## Install
 
-Pitch needs Android 8 or newer. Download the APK from [Releases](https://github.com/imtrinity94/pitch-launcher/releases/latest) and open it. To get updates too, paste this repository's link into Obtainium or the Orbit tab of Orion Store.
+Pitch needs Android 8 or newer. Download the APK from [Releases](https://github.com/imtrinity94/pitch-launcher/releases/latest) and open it. To get updates too, add it to Obtainium with the button below, or paste this repository's link into the Orbit tab of Orion Store.
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.imtrinity94.pitch%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fimtrinity94%2Fpitch-launcher%22%2C%22author%22%3A%22imtrinity94%22%2C%22name%22%3A%22Pitch%22%7D"><img src="docs/obtainium.png" alt="Get it on Obtainium" height="48"></a>
 
 Coming from 0.3.1 or older? Uninstall it first: the signing key changed in 0.4.0.
 
