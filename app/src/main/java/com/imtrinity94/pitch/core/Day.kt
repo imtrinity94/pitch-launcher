@@ -90,14 +90,27 @@ object Tone {
     }
 
     /** [c] moved towards white (on black) or black (on white) just far enough to read easily. */
-    fun readable(c: Int, onBlack: Boolean): Int {
+    fun readable(c: Int, onBlack: Boolean, least: Double = 5.5): Int {
         var x = c
         repeat(40) {
             val contrast = if (onBlack) (light(x) + 0.05) / 0.05 else 1.05 / (light(x) + 0.05)
-            if (contrast >= 5.5) return x
+            if (contrast >= least) return x
             val to = if (onBlack) 255 else 0
             fun mix(v: Int) = v + (to - v) * 0.07
             x = rgb(mix(x shr 16 and 255), mix(x shr 8 and 255), mix(x and 255))
+        }
+        return x
+    }
+
+    /** [c] at much the same strength as every other icon colour. Shapes need less contrast than text: clear to see, and on white never so dark that it passes for black. */
+    fun even(c: Int, onBlack: Boolean): Int {
+        var x = readable(c, onBlack, if (onBlack) 5.5 else 3.7)
+        if (onBlack) return x
+        // Brighten by scaling, which keeps the colour full, and add white only once a part is at its limit.
+        repeat(60) {
+            if (1.05 / (light(x) + 0.05) <= 6.5) return x
+            val r = x shr 16 and 255; val g = x shr 8 and 255; val b = x and 255
+            x = if (maxOf(r, g, b) < 235) rgb(r * 1.06 + 1, g * 1.06 + 1, b * 1.06 + 1) else rgb(r + (255 - r) * 0.05, g + (255 - g) * 0.05, b + (255 - b) * 0.05)
         }
         return x
     }

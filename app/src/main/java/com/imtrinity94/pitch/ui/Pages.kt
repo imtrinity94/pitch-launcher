@@ -167,8 +167,9 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             LaunchedEffect(Unit) { m.findPacks() }
             Say("Icons", 14.sp, Modifier.padding(top = 22.dp), color = look.sub)
             (listOf("" to "Pitch symbols", "own" to "Each app's own icon") + m.packs.map { it.pkg to it.label }).forEach { (id, name) ->
-                Switch(name, if (id == "") "Only the drawing, without a box, in the app's colour" else "", if (m.icons == id) "On" else "Use") { m.useIcons(id) }
+                Switch(name, if (id == "") "Every app as one flat shape, without a box" else "", if (m.icons == id) "On" else "Use") { m.useIcons(id) }
             }
+            if (m.icons == "") Options("Symbols in", listOf(false, true), m.symbolInk, { if (it) "One ink" else "Each app's colour" }) { m.inkSymbols(it) }
             if (m.linePack) Options("Line icons in", listOf(false, true), m.iconTint, { if (it) "Each app's colour" else "One ink" }) { m.tintIcons(it) }
             Say(if (m.packs.isEmpty()) "Install any Android icon pack and it appears here. Pitch works best with Arcticons, free on the Play Store." else "Apps that a pack doesn't cover keep their Pitch symbol.", 14.sp, Modifier.padding(top = 10.dp), color = look.sub, lines = 3, line = 20.sp)
             Options("Recent apps on home", (5..10).toList(), m.recents, { "$it" }) { m.recents(it) }

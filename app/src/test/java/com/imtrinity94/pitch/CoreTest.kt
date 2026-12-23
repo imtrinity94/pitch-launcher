@@ -110,4 +110,28 @@ class CoreTest {
         assertTrue(cut.startsWith("\u2026")); assertTrue(cut.indexOf("parcel") in 1..26)
         assertEquals(cut, Search.around("Dear customer, we are happy to say that your parcel arrives today", "PARCEL"))
     }
+
+    @Test fun stampsMakeOneFlatShape() {
+        val n = 96; val white = -1; val blue = 0xFF2A5CC8.toInt()
+        fun draw(f: (Int, Int) -> Int) = IntArray(n * n) { f(it % n, it / n) }
+        fun bar(x: Int, y: Int) = x in 40..56 && y in 24..72
+        // A white bar on a blue tile: the bar is kept and the tile is not.
+        val a = Stamp.of(null, draw { x, y -> if (bar(x, y)) white else blue }, n)!!
+        assertEquals(255, a[48 * n + 48]); assertEquals(0, a[48 * n + 10])
+        // The same on a tile that fades from one colour to another.
+        val b = Stamp.of(null, draw { x, y -> if (bar(x, y)) white else 0xFF000000.toInt() or (240 - y * 2 shl 16) or (y shl 8) or 90 + y }, n)!!
+        assertEquals(255, b[48 * n + 48]); assertEquals(0, b[90 * n + 10])
+        // A free-standing blue block with a white bar in it stays a block with an opening.
+        val front = draw { x, y -> if (x !in 20..76 || y !in 20..76) 0 else if (bar(x, y)) white else blue }
+        val c = Stamp.of(front, front, n)!!
+        assertEquals(255, c[48 * n + 25]); assertEquals(0, c[48 * n + 48]); assertEquals(0, c[5])
+        // A folder is solid too, but its tab makes it a drawing.
+        assertTrue(Stamp.ok(IntArray(n * n) { val x = it % n; val y = it / n; if (x in 10..85 && y in 20..80 && (x < 45 || y > 30)) 255 else 0 }, n))
+        // A plain square has nothing to show.
+        assertNull(Stamp.of(null, draw { _, _ -> blue }, n))
+    }
+
+    @Test fun iconColoursAreEven() {
+        for (c in listOf(0x36314F, 0xFAB530, 0x157537, 0x0AAAF3)) { val x = 1.05 / (Tone.light(Tone.even(c, false)) + 0.05); assertTrue("$x", x in 3.6..6.8) }
+    }
 }

@@ -51,6 +51,8 @@ class Store(context: Context) {
     var icons: String get() = p.getString("icons", "").orEmpty(); set(v) = p.edit().putString("icons", v).apply()
     /** Line icons from a pack take each app's colour. */
     var iconTint: Boolean get() = flag("iconTint", false); set(v) = flag("iconTint", false, v)
+    /** Pitch's symbols all in the page's ink, instead of each app's colour. */
+    var symbolInk: Boolean get() = flag("symbolInk", false); set(v) = flag("symbolInk", false, v)
     var recents: Int get() = p.getInt("recents", 6); set(v) = p.edit().putInt("recents", v).apply()
     var showText: Boolean get() = flag("showText", true); set(v) = flag("showText", true, v)
     var pictures: Boolean get() = flag("pictures", true); set(v) = flag("pictures", true, v)

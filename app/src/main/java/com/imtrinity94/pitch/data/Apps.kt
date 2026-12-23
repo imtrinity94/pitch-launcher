@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
@@ -21,12 +22,15 @@ import android.os.UserManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import com.imtrinity94.pitch.R
 import com.imtrinity94.pitch.core.Launch
 import com.imtrinity94.pitch.core.Move
+import com.imtrinity94.pitch.core.Stamp
 import com.imtrinity94.pitch.core.Step
 import com.imtrinity94.pitch.core.Tone
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.sqrt
 
 data class AppItem(val key: String, val pkg: String, val component: ComponentName, val user: UserHandle, val label: String, val audio: Boolean) {
     /** Shared by every launcher icon of one app in one profile, as notifications are. */
@@ -59,10 +63,13 @@ class Apps(private val context: Context) {
     @Volatile var black = true; private set
     /** Line icons from a pack take each app's own colour instead of the page's ink. */
     @Volatile private var coloured = false
+    /** Pitch's symbols are in the page's ink instead of each app's colour. Beside line icons they do as those do. */
+    @Volatile private var plain = false
+    private val inked get() = if (lines) !coloured else plain
     /** The pack in use is made of one-colour lines. */
     @Volatile var lines = false; private set
-    fun use(from: String, black: Boolean, coloured: Boolean, sample: List<AppItem>) {
-        this.black = black; this.coloured = coloured
+    fun use(from: String, black: Boolean, coloured: Boolean, plain: Boolean, sample: List<AppItem>) {
+        this.black = black; this.coloured = coloured; this.plain = plain
         pack = if (from.isEmpty() || from == "own") null else IconPack.open(context, from)
         source = if (from.isNotEmpty() && from != "own" && pack == null) "" else from
         val seen = pack?.let { p -> sample.asSequence().mapNotNull { p.icon(it.component) }.take(9).map { Tone.line(pixels(it.toBitmap(SIZE, SIZE))) }.toList() }.orEmpty()
@@ -82,7 +89,7 @@ class Apps(private val context: Context) {
     private fun fit(b: Bitmap, a: AppItem): Bitmap {
         val p = pixels(b)
         val c = when {
-            Tone.line(p) -> if (coloured) tint(a)?.let { Tone.readable(it, black) } ?: ink else if (Tone.lost(p, black)) ink else return b
+            Tone.line(p) -> if (coloured) tint(a)?.let { Tone.even(it, black) } ?: ink else if (Tone.lost(p, black)) ink else return b
             // Icons on a plate of their own always show something.
             p.count { it ushr 24 > 100 } < p.size * 0.6 && Tone.lost(p, black) -> null
             else -> return b
@@ -92,44 +99,44 @@ class Apps(private val context: Context) {
     }
     private val ink get() = if (black) 0xFFFFFF else 0
 
-    /** The app's own drawing without the plate behind it, in the app's colour. */
+    /** The app's own drawing as one flat shape, without the box behind it, in the app's colour or in the page's ink. */
     private fun symbol(a: AppItem): Bitmap? {
         val d = launcher.resolveActivity(Intent().setComponent(a.component), a.user)?.getIcon(0) ?: return null
-        val out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
-        // The layers of an icon are 108 units wide with the drawing in the middle, so draw large and keep the middle.
-        fun middle(layer: Drawable, units: Int): Bitmap {
-            val full = SIZE * 108 / units; val edge = (full - SIZE) / 2
-            layer.setBounds(-edge, -edge, SIZE + edge, SIZE + edge); layer.draw(Canvas(out)); return out
+        // The layers of an icon are 108 units wide and 72 of them show, so draw large and keep the middle.
+        fun middle(vararg layers: Drawable?): IntArray {
+            val out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888); val edge = (SIZE * 108 / 72 - SIZE) / 2
+            for (l in layers) l?.apply { setBounds(-edge, -edge, SIZE + edge, SIZE + edge); draw(Canvas(out)) }
+            return pixels(out)
         }
-        val colour = 0xFF000000.toInt() or Tone.readable(tint(a) ?: ink, black)
-        if (d is AdaptiveIconDrawable) {
-            if (Build.VERSION.SDK_INT >= 33) d.monochrome?.let { return trim(middle(it.mutate().apply { setTint(colour) }, 72)) }
-            val front = d.foreground ?: return d.toBitmap(SIZE, SIZE)
-            middle(front, 72)
-            val pixels = IntArray(SIZE * SIZE).also { out.getPixels(it, 0, SIZE, 0, 0, SIZE, SIZE) }
-            var solid = 0; var low = 1.0; var high = 0.0
-            for (p in pixels) if (p ushr 24 > 200) solid++
-            // A sample is enough to tell one flat colour from a real picture.
-            for (i in pixels.indices step 7) if (pixels[i] ushr 24 > 200) { val v = Tone.light(pixels[i] and 0xFFFFFF); if (v < low) low = v; if (v > high) high = v }
-            // A drawing that fills everything has its plate painted in, and an empty one has nothing to show.
-            if (solid > pixels.size * 0.86 || solid < pixels.size * 0.02) return d.toBitmap(SIZE, SIZE)
-            // One flat colour that could vanish on the page takes the app's own colour.
-            if (high - low < 0.12) { for (i in pixels.indices) pixels[i] = (pixels[i] and 0xFF000000.toInt()) or (colour and 0xFFFFFF); out.setPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE) }
-            else if (Tone.lost(pixels, black)) return d.toBitmap(SIZE, SIZE)
-            return trim(out)
-        }
-        return d.toBitmap(SIZE, SIZE)
+        val shape = if (d is AdaptiveIconDrawable) {
+            // Many apps bring a one-colour version of their own. A few of those are only a filled square.
+            (if (Build.VERSION.SDK_INT >= 33) d.monochrome?.let { m -> middle(m.mutate().apply { setTint(Color.BLACK) }).let { p -> IntArray(p.size) { p[it] ushr 24 } }.takeIf { Stamp.ok(it, SIZE) } } else null)
+                ?: Stamp.of(d.foreground?.let { middle(it) }, middle(d.background, d.foreground), SIZE)
+        } else Stamp.of(null, pixels(d.toBitmap(SIZE, SIZE)), SIZE)
+        val c = if (inked) ink else tint(a)?.let { Tone.even(it, black) } ?: ink
+        return trim(shape ?: letter(a) ?: return d.toBitmap(SIZE, SIZE), c)
     }
 
-    /** Cuts away empty margins, so every symbol is about the same size. */
-    private fun trim(b: Bitmap): Bitmap {
-        val p = IntArray(SIZE * SIZE); b.getPixels(p, 0, SIZE, 0, 0, SIZE, SIZE)
+    /** For an app whose icon has no drawing in it: the first letter of its name. */
+    private fun letter(a: AppItem): IntArray? {
+        val c = a.label.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: return null
+        val b = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face; textSize = SIZE * 0.8f; textAlign = Paint.Align.CENTER }
+        Canvas(b).drawText(c, SIZE / 2f, SIZE / 2f - (pen.ascent() + pen.descent()) / 2, pen)
+        return pixels(b).let { p -> IntArray(p.size) { p[it] ushr 24 } }.takeIf { p -> p.any { it > 100 } }
+    }
+    private val face by lazy { runCatching { context.resources.getFont(R.font.metropolis_800) }.getOrDefault(Typeface.DEFAULT_BOLD) }
+
+    /** Cuts away empty margins, so every symbol looks about the same size, and prints it in [c]. */
+    private fun trim(p: IntArray, c: Int): Bitmap {
         var l = SIZE; var t = SIZE; var r = -1; var e = -1
-        for (y in 0 until SIZE) for (x in 0 until SIZE) if (p[y * SIZE + x] ushr 24 > 40) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > e) e = y }
+        for (y in 0 until SIZE) for (x in 0 until SIZE) if (p[y * SIZE + x] > 40) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > e) e = y }
+        val b = Bitmap.createBitmap(IntArray(p.size) { (p[it] shl 24) or c }, SIZE, SIZE, Bitmap.Config.ARGB_8888)
         if (r < l || e < t) return b
-        val side = maxOf(r - l + 1, e - t + 1)
-        // Never enlarge more than about one and a half times, or thin drawings turn soft.
-        val scale = minOf(SIZE * 0.94f / side, 1.6f)
+        val w = r - l + 1f; val h = e - t + 1f
+        // Wide words may run the full width, but blocks and discs stay smaller or they would look heavier than the rest.
+        // Never enlarge more than about twice, or thin drawings turn soft.
+        val scale = minOf(SIZE * 0.94f / maxOf(w, h), SIZE * 0.84f / sqrt(w * h), 2f)
         val out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         Canvas(out).apply {
             translate(SIZE / 2f, SIZE / 2f); scale(scale, scale); translate(-(l + r + 1) / 2f, -(t + e + 1) / 2f)
@@ -151,11 +158,11 @@ class Apps(private val context: Context) {
         }
     }
     fun remember() { runCatching { saved.writeText(setup + "\n" + tones.entries.joinToString("\n") { "${it.value},${tints[it.key] ?: ""},${it.key}" }) } }
-    private val setup get() = "#$source $lines $coloured"
+    private val setup get() = "#$source $lines $coloured $plain"
     fun knows(l: List<AppItem>) = l.all { tones.containsKey(it.key) }
     fun order(a: AppItem): Int = tones.getOrPut(a.key) {
-        // Lines all in one ink have no colours to sort by, so they go A to Z.
-        if (lines && !coloured) return@getOrPut 1000
+        // Icons all in one ink have no colours to sort by, so they go A to Z.
+        if (if (source == "") plain else lines && !coloured) return@getOrPut 1000
         val c = ((if (lines) null else pack?.icon(a.component)?.let(::main)) ?: tint(a)) ?: return@getOrPut 1000
         val hsv = FloatArray(3); Color.colorToHSV(0xFF000000.toInt() or c, hsv)
         // Start just before red, so pinkish reds and oranges are not torn apart.
