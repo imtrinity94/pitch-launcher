@@ -11,3 +11,5 @@
 *.jks
 dist/
 shots/
+*.keystore
+*.p12

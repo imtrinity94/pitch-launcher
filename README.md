@@ -2,6 +2,27 @@
 
 A pure black, text-first Android home screen for AMOLED phones, made with the tall Galaxy Z Fold 7 cover screen in mind.
 
+<p>
+  <img src="docs/screens/home.png" width="24%" alt="Home with the Dune wallpaper: clock, date, to-do, pinned and recent apps">
+  <img src="docs/screens/giant.png" width="24%" alt="Home with the Giant wallpaper, the clock changing from white to black where it crosses the planet">
+  <img src="docs/screens/search.png" width="24%" alt="All apps as coloured symbols, with the keyboard open">
+  <img src="docs/screens/wallpapers.png" width="24%" alt="Choosing a wallpaper">
+</p>
+
+Unfolded, the clock and tasks move to the left and the apps to the right:
+
+<img src="docs/screens/unfolded.png" width="60%" alt="Home on the unfolded inner screen with the Leaf wallpaper">
+
+## What it does
+
+- **Home in words.** A large clock and date, alarm, countdown timer, screen time, tasks, pinned apps, recent apps, and the apps you usually open at this hour.
+- **One swipe to search.** Swipe up for all apps with the keyboard already open. Typing finds apps first, then shortcuts inside apps, the Play Store and the web.
+- **Notifications in the app's own colour**, beside its name.
+- **Music controls** beside whichever app is playing.
+- **Nine wallpapers drawn for black screens.** Text changes from white to dark right where the picture turns bright. Or keep it plain black or plain white.
+- **App symbols sorted by colour**, a classic A to Z list, or any icon pack made for Android launchers.
+- **Stories from [The Hinge Times](https://github.com/imtrinity94/the-hinge-times)**, one swipe away.
+
 ## Use it
 
 | Do this | To get |
@@ -17,9 +38,19 @@ A pure black, text-first Android home screen for AMOLED phones, made with the ta
 
 ## Install
 
-Download the APK from Releases and open it. In Pitch's settings, make it the home app and allow usage access and notification access. If Android calls a setting restricted, open App info, tap the three dots and choose "Allow restricted settings".
+Pitch needs Android 8 or newer. Download the APK from [Releases](https://github.com/imtrinity94/pitch-launcher/releases/latest) and open it. To get updates too, paste this repository's link into Obtainium or the Orbit tab of Orion Store.
 
-Stories from The Hinge Times need a version of that app that shares them with Pitch.
+Coming from 0.3.1 or older? Uninstall it first: the signing key changed in 0.4.0.
+
+In Pitch's settings, make it the home app and allow usage access and notification access. If Android calls a setting restricted, open App info, tap the three dots and choose "Allow restricted settings".
+
+Stories need The Hinge Times 0.10.0 or newer.
+
+To check a download, its signing certificate should have this SHA-256 fingerprint:
+
+```
+7D:4C:3A:EE:81:EA:A7:12:42:15:FC:C5:67:E9:E7:36:89:DA:D6:D0:ED:2B:0D:13:5A:F2:E1:E3:A4:2E:C0:A3
+```
 
 ## Privacy
 
@@ -27,6 +58,8 @@ App use, notifications and tasks stay on the phone. The internet is used only fo
 
 ## Build
 
-Pushing to `main` runs the tests and builds the APK on GitHub. A new `versionName` in `app/build.gradle.kts` also publishes a release.
+Pushing to `main` runs the tests and builds the APK on GitHub. A new `versionName` in `app/build.gradle.kts` also publishes a release, if the build has Pitch's signing key.
+
+To build it yourself, run `./gradlew assembleRelease`. Without the key, the APK is signed with your own debug key.
 
 Fonts: Metropolis (public domain) and IBM Plex Sans Condensed (OFL), and for the feed Tinos, PT Serif, Crimson Text and PT Sans (OFL). See `licenses/`.

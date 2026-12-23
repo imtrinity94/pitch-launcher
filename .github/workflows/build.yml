@@ -1,6 +1,8 @@
 name: Build APK
 
-# Every push tests and builds. A push to main with a new versionName also publishes a release with the APK.
+# Every push tests and builds. On main, a new versionName also publishes a release with the APK, but only
+# when it was signed with Pitch's own key. That key is in two repository secrets: PITCH_KEY (the key file
+# as base64) and PITCH_KEY_PASSWORD.
 on:
   push:
     branches: [ main ]
@@ -19,7 +21,22 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and build
-        run: chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest assembleRelease
+        env: { PITCH_KEY: "${{ secrets.PITCH_KEY }}", PITCH_KEY_PASSWORD: "${{ secrets.PITCH_KEY_PASSWORD }}" }
+        run: |
+          if [ -n "$PITCH_KEY" ]; then
+            export PITCH_KEY_FILE="$RUNNER_TEMP/pitch.p12"
+            trap 'rm -f "$PITCH_KEY_FILE"' EXIT
+            printf %s "$PITCH_KEY" | tr -d '[:space:]' | base64 -d > "$PITCH_KEY_FILE"
+          fi
+          unset PITCH_KEY
+          chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest assembleRelease
+      - name: Is it signed with Pitch's key?
+        id: signed
+        env: { EXPECTED: "7d4c3aee81eaa7124215fcc567e9e73689dad6d0ed2b0d135af2e1e3a42ec0a3" }
+        run: |
+          TOOL=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          FOUND=$("${TOOL}apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -m1 -oP 'certificate SHA-256 digest: \K\w+')
+          if [ "$FOUND" = "$EXPECTED" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "::warning::Not signed with Pitch's key, so no release will be published."; fi
       - name: Name the APK
         id: apk
         run: |
@@ -30,7 +47,7 @@ jobs:
         with: { name: Pitch-apk, path: dist/*.apk }
       - name: Is this version new?
         id: rel
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.signed.outputs.ok == 'true'
         env: { GH_TOKEN: "${{ github.token }}", VERSION: "${{ steps.apk.outputs.version }}" }
         run: |
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "publish=false"; else echo "publish=true"; fi >> "$GITHUB_OUTPUT"

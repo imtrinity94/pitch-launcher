@@ -12,25 +12,26 @@ android {
         applicationId = "com.imtrinity94.pitch"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.3.1"
+        versionCode = 6
+        versionName = "0.4.0"
     }
 
-    // One fixed key, so each APK installs over the last. Only for installing straight from GitHub:
-    // a store release needs a private key.
+    // The release key lives outside the repo. GitHub Actions hands it over through these variables;
+    // without them the build still works and signs with your own Android debug key.
+    val keyFile = System.getenv("PITCH_KEY_FILE")?.takeIf { it.isNotBlank() }
     signingConfigs {
-        create("sideload") {
-            storeFile = rootProject.file("signing/sideload.keystore")
-            storePassword = "pitchlauncher"
+        if (keyFile != null) create("pitch") {
+            storeFile = file(keyFile)
+            storeType = "PKCS12"
+            storePassword = System.getenv("PITCH_KEY_PASSWORD")
             keyAlias = "pitch"
-            keyPassword = "pitchlauncher"
+            keyPassword = System.getenv("PITCH_KEY_PASSWORD")
         }
     }
     buildTypes {
-        debug { signingConfig = signingConfigs.getByName("sideload") }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("sideload")
+            signingConfig = signingConfigs.getByName(if (keyFile != null) "pitch" else "debug")
         }
     }
     compileOptions {

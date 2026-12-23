@@ -2,6 +2,12 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.4.0 (2026-12-23)
+
+- Pitch is now signed with a new private key, kept outside this repository. Android will not install it over 0.3.1 or older: uninstall the old one first. That clears its tasks, pins and settings, once.
+- Anyone can build Pitch from the source without that key.
+- The README shows Pitch in pictures and covers wallpapers, icon packs and music controls.
+
 ## 0.3.1 (2026-12-22)
 
 - Sliding along A to Z now swells the letters under the finger and shows the current one large beside it. While the list is scrolled, the rail marks the letter it is at.
