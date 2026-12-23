@@ -29,6 +29,18 @@ Unfolded, the clock and tasks move to the left and the apps to the right:
 - **App symbols sorted by colour**, a classic A to Z list, or any icon pack made for Android launchers.
 - **Stories from [The Hinge Times](https://github.com/imtrinity94/the-hinge-times)**, one swipe away.
 
+## Works best with Arcticons
+
+[Arcticons](https://play.google.com/store/apps/details?id=com.donnnno.arcticons) is a free pack of line icons, and it suits Pitch perfectly. Install it, then choose it in Pitch under Settings, Icons. It works on black and on white, in one ink or in each app's own colour.
+
+<p>
+  <img src="docs/screens/arcticons-black.png" width="30%" alt="All apps as white Arcticons on black">
+  <img src="docs/screens/arcticons-colour.png" width="30%" alt="All apps as Arcticons in each app's own colour, sorted by colour">
+  <img src="docs/screens/arcticons-white.png" width="30%" alt="All apps as black Arcticons on white">
+</p>
+
+Icons in these pictures by the [Arcticons Team](https://github.com/Arcticons-Team/Arcticons), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Pitch recolours them to suit the page. Pitch is a separate project and doesn't include the pack.
+
 ## Use it
 
 | Do this | To get |
