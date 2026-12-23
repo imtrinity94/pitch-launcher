@@ -142,8 +142,16 @@ class Apps(private val context: Context) {
     private val tones = ConcurrentHashMap<String, Int>()
     private val saved = File(context.filesDir, "tones2.csv")
     /** Colours are worked out once and kept, so the list is in order from the first moment next time. */
-    fun remembered() { runCatching { saved.readLines().forEach { l -> val p = l.split(','); if (p.size == 3) { p[0].toIntOrNull()?.let { tones[p[2]] = it }; p[1].toIntOrNull()?.let { tints[p[2]] = it } } } } }
-    fun remember() { runCatching { saved.writeText(tones.entries.joinToString("\n") { "${it.value},${tints[it.key] ?: ""},${it.key}" }) } }
+    fun remembered() {
+        runCatching {
+            val l = saved.readLines()
+            // An order saved for other icons says nothing about these.
+            if (l.firstOrNull() != setup) return
+            l.drop(1).forEach { val p = it.split(','); if (p.size == 3) { p[0].toIntOrNull()?.let { v -> tones[p[2]] = v }; p[1].toIntOrNull()?.let { v -> tints[p[2]] = v } } }
+        }
+    }
+    fun remember() { runCatching { saved.writeText(setup + "\n" + tones.entries.joinToString("\n") { "${it.value},${tints[it.key] ?: ""},${it.key}" }) } }
+    private val setup get() = "#$source $lines $coloured"
     fun knows(l: List<AppItem>) = l.all { tones.containsKey(it.key) }
     fun order(a: AppItem): Int = tones.getOrPut(a.key) {
         // Lines all in one ink have no colours to sort by, so they go A to Z.
