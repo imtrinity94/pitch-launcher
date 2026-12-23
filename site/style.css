@@ -19,9 +19,9 @@ header{position:absolute;inset:0 0 auto;z-index:5;display:flex;justify-content:s
 nav{display:flex;gap:28px}nav a{text-decoration:none;font-size:16px;font-weight:500}nav a:hover{text-decoration:underline}
 
 /* Hero. The app's own first wallpapers, Dune on black and Snow on white, shaded so they fade into the page. */
-.hero{position:relative;min-height:max(100vh,800px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:center;padding:96px var(--pad) 48px;overflow:hidden}
+.hero{position:relative;min-height:max(100vh,800px);display:grid;grid-template-columns:minmax(0,max-content) auto;justify-content:start;gap:clamp(40px,3.4vw,96px);align-items:center;padding:96px var(--pad) 48px;overflow:hidden}
 .scene{position:absolute;inset:0}
-.scene svg{position:absolute;overflow:visible;height:100%;bottom:0}.dunes{left:22vw}.snow{left:38vw}
+.scene svg{position:absolute;overflow:visible;height:100%;bottom:0}.dunes{left:37vw}.snow{left:50vw}
 .white .dunes,:root:not(.white) .snow{display:none}
 .scene::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--page),transparent 26%),linear-gradient(90deg,var(--page) 26%,transparent 50%)}
 .say{position:relative;z-index:2}
@@ -219,7 +219,7 @@ footer{padding:32px var(--pad) 48px;display:flex;flex-wrap:wrap;gap:10px 48px;ju
 
 .paper img{display:block;width:100%;height:auto;border:10px solid #000;border-radius:34px;box-shadow:0 0 0 2px var(--frame),0 30px 60px -30px rgba(0,0,0,.55)}
 @media(max-width:1080px){.turned>div:first-child{order:0}.pack{grid-template-columns:minmax(0,1fr);gap:44px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inkd,.inkw{font-size:150px!important}
-.hero{grid-template-columns:minmax(0,1fr);gap:56px;min-height:0;padding-top:120px}h1{font-size:clamp(46px,10.5vw,104px)}.scene svg{height:900px}.dunes{left:calc(50% - 560px)}.snow{left:calc(50% - 260px)}.scene::after{background:linear-gradient(to top,var(--page),transparent 240px)}.three{grid-column:span 2}.device{margin:0 auto;max-width:100%}.say .lead{max-width:26em}}
+.hero{grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:56px;min-height:0;padding-top:120px}h1{font-size:clamp(46px,10.5vw,104px)}.scene svg{height:900px}.dunes{left:calc(50% - 560px)}.snow{left:calc(50% - 260px)}.scene::after{background:linear-gradient(to top,var(--page),transparent 240px)}.three{grid-column:span 2}.device{margin:0 auto;max-width:100%}.say .lead{max-width:26em}}
 @media(max-width:600px){.vm button{display:none}.vm{padding:0 var(--pad)}.vb{padding-bottom:22px}.mark{font-size:22px;line-height:1.05;gap:10px}.kind{display:block;font-size:13px;letter-spacing:0;white-space:nowrap;margin-top:2px}.plain{margin-left:0}body{font-size:17px}nav a:nth-child(2){display:none}nav{gap:18px}nav a{font-size:15px}.hero{padding-top:112px}h1{font-size:13.6vw}.free{max-width:none}.try ul{grid-template-columns:1fr}.try button{min-height:44px}
 .grid{grid-template-columns:minmax(0,1fr)}.two,.three{grid-column:auto}.grid{gap:14px}article{padding:10px 22px 26px}.ask dl{padding:6px 22px}.stage .inkw,.stage .inkd{font-size:132px!important}.nine{gap:5px}.nine img{height:80px}.ask dl div{grid-template-columns:1fr;gap:4px}.part,.ask,.pack{padding-top:80px}.shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(var(--pad)*-1);padding:0 var(--pad);scrollbar-width:none}.shots img{flex:0 0 68%;width:68%;scroll-snap-align:center}.install{padding:88px var(--pad)}.install li{padding-left:44px}}
 @media(max-width:365px){nav a:first-child{display:none}}
