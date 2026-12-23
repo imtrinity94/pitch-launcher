@@ -48,7 +48,7 @@
   </div>
   <div class="device">
     <div class="fit"><div class="phone" id="phone"><div class="screen" id="screen" role="group" aria-label="Working demo of the Pitch home screen"></div></div></div>
-    <div class="under"><div class="pages" id="pages" role="group" aria-label="Page colour"></div><div class="walls" id="walls" role="group" aria-label="Wallpaper"></div></div>
+    <div class="under"><div class="pages" id="pages"></div><div class="walls" id="walls" role="group" aria-label="Wallpaper"></div></div>
   </div>
   <p class="live" id="live" aria-live="polite"></p>
 </section>
@@ -76,7 +76,7 @@
       <h3>A clock of your own</h3><p>Thirteen fonts. One line, stacked or in words. Solid, outlined or two tone, in nine colours.</p></article>
 
     <article class="two" data-t="nine"><div class="stage"><div class="nine" id="nine"></div></div>
-      <h3>Eighteen wallpapers, or your own photos</h3><p>Nine drawn for a black page and nine for a white one, all kept clear of the text. Photos can be placed separately for each screen.</p></article>
+      <h3>Eighteen wallpapers, or your own photos</h3><p>Nine drawn for a black page and nine for a white one, all kept clear of the text. Photos can be placed separately for each screen. Tap one to see it whole and download it for your phone or tablet.</p></article>
 
     <article data-t="todo"><div class="stage left"><div class="task t1"><i></i><span>Book the train</span></div><div class="task"><i></i><span>Call the plumber</span></div><div class="tm">Timer <span class="roll"><span>25:00<br>24:59<br>24:58<br>24:57</span></span></div></div>
       <h3>To-do, timer and alarm</h3><p>On home, where you will see them. No widgets to set up or break.</p></article>
@@ -88,7 +88,7 @@
       <h3>Double tap to lock</h3><p>Tap an empty spot twice and the screen is off. Fingerprint and face still work.</p></article>
 
     <article data-t="news"><div class="stage"><div class="np"><div class="nh">9:41</div><div class="nf"><b>The Hinge Times</b><span></span><span></span><span class="s"></span></div></div></div>
-      <h3>The news, one swipe away</h3><p>Headlines from <a href="https://github.com/imtrinity94/the-hinge-times">The Hinge Times</a>, set the way you read them there.</p></article>
+      <h3>The news, one swipe away</h3><p>Headlines from <a href="https://github.com/imtrinity94/the-hinge-times">The Hinge Times</a>, in Pitch’s own type and colours.</p></article>
 
     <article class="two" data-t="open"><div class="stage"><div class="uf"><div class="ua"><b>9:41</b><i></i></div><div class="ub"><i></i><i></i><i></i><i></i></div></div></div>
       <h3>Made for a phone that folds</h3><p>Closed, one column. Open, the clock and tasks sit left and your apps sit right. It works on ordinary phones too.</p></article>
@@ -138,6 +138,11 @@
   <p>Pitch is free and open source under the MIT licence. Made by <a href="https://github.com/imtrinity94">Mayank Goyal</a>.</p>
   <p>The demo is a copy of the app for the web, with made-up apps, messages and headlines.</p>
 </footer>
+<dialog class="view" id="view" aria-labelledby="vname">
+  <div class="vt"><b id="vname"></b><button data-v="close">Close</button></div>
+  <div class="vm"><button data-v="-1" aria-label="Previous wallpaper"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><img id="vpic" alt="" draggable="false"><button data-v="1" aria-label="Next wallpaper"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
+  <div class="vb"><div class="vs" role="group" aria-label="Size"><button data-v="cover">Phone</button><button data-v="inner">Tablet</button></div><a id="vget">Download</a></div>
+</dialog>
 <script src="demo.js" defer></script>
 </body>
 </html>

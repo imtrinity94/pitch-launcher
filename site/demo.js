@@ -144,7 +144,7 @@ function draw() {
   if (isHome) {
     const c = home(), pic = (x, id) => `<svg class="pic" viewBox="${box}" aria-hidden="true">${x.replaceAll('ID', id)}</svg>`
     html = w ? `${pic(w.back, 'b')}<div class="lay" data-back>${c}</div>${w.front ? pic(w.front, 'f') : ''}<div class="lay print" aria-hidden="true" inert style="clip-path:path('${w.bright.replace(/,/g, ' ')}')">${c}</div><div class="lid"></div>${bar()}` : `<div class="lay" data-back>${c}</div>${bar()}`
-  } else html = `<div class="lay ${S.view === 'feed' ? 'paper ' : ''}${shown !== S.view ? enter[S.view] : ''}">${bar()}${views[S.view]()}</div>`
+  } else html = `<div class="lay ${S.view === 'feed' ? 'news ' : ''}${shown !== S.view ? enter[S.view] : ''}">${bar()}${views[S.view]()}</div>`
   if (S.locked) html += '<button class="off" data-a="wake">Locked. Tap to wake.</button>'
   const keep = $('.scroll', screen)?.scrollTop, same = shown === S.view
   screen.innerHTML = html
@@ -233,21 +233,27 @@ async function load(n, wide) {
   const k = n + (wide ? '_inner' : '_cover'); if (art[k] || n === 'none' || n === 'paper') return
   try { art[k] = await (await fetch(`walls/${k}.json`)).json() } catch { /* the page stays plain */ }
 }
+/** Folded, the cover screen. Unfolded, two pages side by side: clock and tasks, then apps. */
+async function fold(wide) {
+  await load(S.wall, wide); S.wide = wide; S.locked = false; $('#fold').innerHTML = wide ? '<b>Fold</b> the phone' : '<b>Unfold</b> the phone'
+  if (S.view !== 'app') S.view = 'home'; fit(); draw(); choices()
+}
 $$('[data-do]').forEach((b) => b.addEventListener('click', async () => {
   const d = b.dataset.do; S.locked = false
   if (d === 'fold') {
-    await load(S.wall, !S.wide); S.wide = !S.wide; b.innerHTML = S.wide ? '<b>Fold</b> the phone' : '<b>Unfold</b> the phone'; S.view = 'home'; fit(); draw()
+    await fold(!S.wide)
   } else if (d === 'lock') { S.view = 'home'; lock() } else if (d === 'open') open('Messages'); else go(d)
   if (innerWidth < 1081) phone.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
 }))
 const walls = $('#walls'), pages = $('#pages')
 /** The choices under the phone. The black page and the white page each have their own wallpapers. */
 function choices() {
-  pages.innerHTML = [['black', 'Black page'], ['white', 'White page']].map(([v, n]) => `<button data-v="${v}" aria-pressed="${S.theme === v}">${n}</button>`).join('')
+  const pick = (name, now, l) => `<span role="group" aria-label="${name}">${l.map(([v, n]) => `<button data-v="${v}" aria-pressed="${now === v}">${n}</button>`).join('')}</span>`
+  pages.innerHTML = pick('Page colour', S.theme, [['black', 'Black'], ['white', 'White']]) + pick('Phone', S.wide ? 'open' : 'shut', [['shut', 'Folded'], ['open', 'Unfolded']])
   walls.innerHTML = (white() ? LIGHTS : WALLS).map(([v, n, c]) => `<button data-v="${v}" title="${n}" aria-label="${n}" aria-pressed="${S.wall === v}"><i style="background:${c}"></i></button>`).join('')
 }
 async function change(set) { set(); await load(S.wall, S.wide); S.locked = false; if (S.view === 'feed' || S.view === 'apps') S.view = 'home'; choices(); draw(); site() }
-pages.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) change(() => { S.theme = b.dataset.v }) })
+pages.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v; if (v === 'open' || v === 'shut') { const y = pages.getBoundingClientRect().top; fold(v === 'open').then(() => { scrollBy({ top: pages.getBoundingClientRect().top - y, behavior: 'instant' }); const t = phone.getBoundingClientRect().top; if (S.wide && t < 12) scrollBy({ top: t - 12, behavior: 'instant' }) }) } else change(() => { S.theme = v }) })
 walls.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) change(() => { S.walls[S.theme] = b.dataset.v }) })
 choices()
 
@@ -272,7 +278,51 @@ let minute = new Date().getMinutes()
 /* ---- Blocks ---- */
 const finds = () => { $('#find').innerHTML = ['Maps', 'Mail', 'Music', 'Camera', 'Notes', 'Phone', 'Files', 'Books'].map((n, i) => glyph(n).replace('gl2"', i < 2 ? 'gl2"' : 'gl2 no"')).join('') }
 finds()
-$('#nine').innerHTML = [...WALLS.slice(1), ...LIGHTS.slice(1)].map(([v, n], i) => `<img src="walls/${v}.svg" alt="${n}" loading="lazy" style="--n:${i}${v === 'giant' ? ';object-position:100% 0' : ''}">`).join('')
+const ALL = [...WALLS.slice(1), ...LIGHTS.slice(1)]
+$('#nine').innerHTML = ALL.map(([v, n], i) => `<button data-i="${i}" aria-label="Open the ${n} wallpaper"><img src="walls/${v}.svg" alt="" loading="lazy" style="--n:${i}${v === 'giant' ? ';object-position:100% 0' : ''}"></button>`).join('')
+
+/* ---- One wallpaper at a time, to look at and to keep ---- */
+const view = $('#view'), vpic = $('#vpic'), vget = $('#vget'), made = {}
+const V = { i: 0, size: 'cover' }, SIZES = { cover: [411, 960, 1440 / 411], inner: [780, 866, 3] }
+/** Draws a wallpaper at full size, with a small faint signature near the bottom. */
+async function picture(i, size) {
+  const k = i + size; if (made[k]) return made[k]
+  const n = ALL[i][0], [w, h, s] = SIZES[size], light = i >= WALLS.length - 1, page = light ? '#fff' : '#000'
+  await load(n, size === 'inner'); const g = art[n + '_' + size]; if (!g) throw new Error('no picture')
+  const W = Math.round(w * s), H = Math.round(h * s)
+  const url = URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${page}"/>${(g.back + g.front).replaceAll('ID', 'v')}</svg>`], { type: 'image/svg+xml' }))
+  const im = new Image(); im.src = url; await im.decode()
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true })
+  x.drawImage(im, 0, 0, W, H); URL.revokeObjectURL(url)
+  await document.fonts.load('500 20px Metropolis')
+  const t = 'Pitch by @imtrinity94', px = 7.5 * s; x.font = `500 ${px}px Metropolis`; x.textAlign = 'right'; x.textBaseline = 'alphabetic'
+  const tw = x.measureText(t).width, right = W - 22 * s, base = H - 20 * s
+  const d = x.getImageData(right - tw, base - px, tw, px * 1.2).data; let l = 0
+  for (let j = 0; j < d.length; j += 4) l += .2126 * d[j] + .7152 * d[j + 1] + .0722 * d[j + 2]
+  l /= d.length / 4; x.fillStyle = l > 110 ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.24)'; x.fillText(t, right, base)
+  const b = await new Promise((ok) => c.toBlob(ok, 'image/png'))
+  return made[k] = { url: URL.createObjectURL(b), W, H }
+}
+async function show() {
+  const { i, size } = V, n = ALL[i][1]
+  view.classList.toggle('light', i >= WALLS.length - 1); $('#vname').textContent = n
+  $$('.vs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === size))
+  try {
+    const p = await picture(i, size); if (V.i !== i || V.size !== size) return
+    vpic.width = p.W; vpic.height = p.H; vpic.src = p.url; vpic.alt = n + ' wallpaper'
+    vget.href = p.url; vget.download = `Pitch ${n}${size === 'inner' ? ' tablet' : ''}.png`; vget.textContent = 'Download'
+    picture((i + 1) % ALL.length, size).catch(() => {})
+  } catch { vget.removeAttribute('href'); vget.textContent = 'Could not load. Check your connection.' }
+}
+const turn = (by) => { V.i = (V.i + by + ALL.length) % ALL.length; show() }
+$('#nine').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); V.i = +b.dataset.i; view.showModal(); show() })
+view.addEventListener('click', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v === 'close') view.close(); else if (v === 'cover' || v === 'inner') { V.size = v; show() } else if (v) turn(+v) })
+view.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') turn(-1); if (e.key === 'ArrowRight') turn(1) })
+view.addEventListener('close', () => $(`#nine [data-i="${V.i}"]`)?.focus({ preventScroll: true }))
+let vx = null
+$('.vm').addEventListener('pointerdown', (e) => { vx = e.isPrimary ? e.clientX : null })
+$('.vm').addEventListener('pointerup', (e) => { if (vx !== null && Math.abs(e.clientX - vx) > 45) turn(e.clientX < vx ? 1 : -1); vx = null })
+$('.vm').addEventListener('pointercancel', () => { vx = null })
 const blocks = $$('article')
 /** The whole website follows the page colour picked under the phone. */
 function site() {
