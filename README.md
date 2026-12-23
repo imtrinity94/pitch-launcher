@@ -15,6 +15,8 @@ Unfolded, the clock and tasks move to the left and the apps to the right:
 
 <img src="docs/screens/unfolded.png" width="60%" alt="Home on the unfolded inner screen with the Leaf wallpaper">
 
+**[Try it in your browser](https://pitch-launcher.vercel.app)**
+
 ## What it does
 
 - **Home in words.** A large clock and date, alarm, countdown timer, screen time, tasks, pinned apps, recent apps, and the apps you usually open at this hour.
