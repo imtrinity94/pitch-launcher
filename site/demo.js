@@ -384,7 +384,7 @@ $('.vm').addEventListener('pointercancel', () => { vx = null })
 const blocks = $$('article')
 /** The whole website follows the page colour picked under the phone. */
 function site() {
-  document.documentElement.classList.toggle('white', white()); $('meta[name=theme-color]').content = white() ? '#e4ecf6' : '#12131c'
+  document.documentElement.classList.toggle('white', white()); $('meta[name=theme-color]').content = white() ? '#ffffff' : '#000000'
   finds(); faces()
 }
 if (!calm && 'IntersectionObserver' in window) {
