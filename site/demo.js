@@ -286,7 +286,7 @@ function swing(wide, goal, change) {
     body.style.transform = `scale3d(${x},${y},${x}) translate3d(${-HALF / 2 * c}px,0,${-THICK * c}px)`; leaf.style.transform = `rotateY(${180 * c}deg)`
     left.style.setProperty('--shade', .38 * tilt); back.style.setProperty('--shade', .3 * tilt); right.style.setProperty('--shade', .32 * c)
     shadow.style.cssText = `width:${half + reach}px;height:${TALL * y}px;transform:translateX(${-half / 2 * c - reach}px)`
-    room(mix(A.room, B.room, c), TALL * y); ink()
+    room(mix(A.room, B.room, c), TALL * y)
     if (goal) scrollBy({ top: $('.fit').getBoundingClientRect().top - mix(top0, top1, e), behavior: 'instant' })
   }
   let t0, frame
@@ -325,18 +325,7 @@ function size(wide) {
   return { w, h, s, room: Math.max(w * s, 250) }
 }
 const room = (w, h) => { const d = $('.device').style; d.setProperty('--dw', w + 'px'); d.setProperty('--dh', h + 'px') }
-function fit() { const z = size(S.wide); $('.device').style.setProperty('--s', z.s); room(z.room, z.h * z.s); requestAnimationFrame(ink) }
-/* Hero text gets a black copy, cut to the outline of the dunes or the planet. */
-$$('[data-ink]').forEach((e) => { const d = document.createElement('span'); d.className = 'dark'; d.inert = true; d.setAttribute('aria-hidden', 'true'); d.innerHTML = e.innerHTML.replace(/ id="[^"]*"/g, ''); e.append(d) })
-const SAND = $('#sand').getAttribute('d')
-function ink() {
-  if (!white()) {
-    const v = $('.dunes').getBoundingClientRect(), k = v.width / 780
-    return $$('.dark').forEach((d) => { const h = d.getBoundingClientRect(); let i = 0; d.style.clipPath = `path('${SAND.replace(/-?[\d.]+/g, (n) => (n * k + (i++ % 2 ? v.top - h.top : v.left - h.left)).toFixed(1))}')` })
-  }
-  const p = $('.planet').getBoundingClientRect(), r = p.width / 2
-  $$('.dark').forEach((d) => { const h = d.getBoundingClientRect(); d.style.clipPath = `circle(${r}px at ${p.left + r - h.left}px ${p.top + r - h.top}px)` })
-}
+function fit() { const z = size(S.wide); $('.device').style.setProperty('--s', z.s); room(z.room, z.h * z.s) }
 addEventListener('resize', fit)
 setInterval(() => {
   if (S.timer) { if (Date.now() >= S.timer) { S.timer = 0; if (S.view === 'home') draw(); say('Time is up') } else $$('[data-left]', screen).forEach((e) => { e.textContent = left() }) }
@@ -395,8 +384,8 @@ $('.vm').addEventListener('pointercancel', () => { vx = null })
 const blocks = $$('article')
 /** The whole website follows the page colour picked under the phone. */
 function site() {
-  document.documentElement.classList.toggle('white', white()); $('meta[name=theme-color]').content = white() ? '#ffffff' : '#000000'
-  finds(); faces(); ink()
+  document.documentElement.classList.toggle('white', white()); $('meta[name=theme-color]').content = white() ? '#e4ecf6' : '#12131c'
+  finds(); faces()
 }
 if (!calm && 'IntersectionObserver' in window) {
   const seen = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { e.target.classList.remove('arm'); seen.unobserve(e.target) } }), { threshold: .55 })
@@ -409,9 +398,9 @@ if (!calm && 'IntersectionObserver' in window) {
 FACES.slice(1).forEach((f) => document.fonts.add(new FontFace(f[1], `url(fonts/${f[1]}.woff2)`)))
 fit(); draw()
 load(S.wall, false).then(draw)
-Promise.all([document.fonts.load('800 100px Metropolis'), document.fonts.load('300 20px Metropolis')]).then(() => { draw(); ink() })
+Promise.all([document.fonts.load('800 100px Metropolis'), document.fonts.load('300 20px Metropolis')]).then(draw)
 function faces() {
   const look = [[2, 'line', 'solid'], [7, 'line', 'solid'], [0, 'words', 'outline'], [12, 'line', 'two', '#4ade80'], [9, 'stack', 'solid'], [5, 'line', 'half'], [0, 'line', 'two', '#ff7a2b']]
   $('#faces').innerHTML = look.map(([face, lay, fill, tint], i) => clockSvg(9, 41, { face, lay, fill, tint: tint && tone(tint) }, 330, lay === 'stack' ? 66 : 96).replace('<svg ', `<svg style="--n:${i}" `)).join('')
 }
-Promise.all([...document.fonts].map((f) => f.load().catch(() => 0))).then(() => { faces(); ink() })
+Promise.all([...document.fonts].map((f) => f.load().catch(() => 0))).then(faces)
