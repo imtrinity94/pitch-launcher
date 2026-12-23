@@ -1,5 +1,7 @@
 # Pitch
 
+<img src="docs/social-preview.png" alt="Pitch, a pure black Android home screen that starts with words, not icons">
+
 A pure black, text-first Android home screen for AMOLED phones, made with the tall Galaxy Z Fold 7 cover screen in mind.
 
 <p>
