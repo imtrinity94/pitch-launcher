@@ -136,6 +136,8 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun useIcons(from: String) { store.icons = from; icons = from; dress(true) }
     var iconTint by mutableStateOf(store.iconTint); private set
     fun tintIcons(v: Boolean) { iconTint = v; store.iconTint = v; dress(true) }
+    var symbolInk by mutableStateOf(store.symbolInk); private set
+    fun inkSymbols(v: Boolean) { symbolInk = v; store.symbolInk = v; dress(true) }
     /** The icon pack in use is drawn in lines of one colour. */
     var linePack by mutableStateOf(false); private set
     private var blackPage = store.theme == Theme.BLACK || (store.theme == Theme.PHONE && app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
@@ -149,7 +151,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
             // On the very first start, let home draw and settle before working through every icon.
             if (!change && !apps.knows(list)) delay(1500)
             byColour = withContext(Dispatchers.IO) {
-                if (change) apps.use(store.icons, blackPage, store.iconTint, list)
+                if (change) apps.use(store.icons, blackPage, store.iconTint, store.symbolInk, list)
                 val new = !apps.knows(list)
                 list.map { it to apps.order(it) }.sortedWith(compareBy({ it.second / 12 }, { it.first.label.lowercase() })).map { it.first }.also { if (new) apps.remember() }
             }
@@ -220,7 +222,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     private fun reload() {
         loading?.cancel()
-        loading = viewModelScope.launch { installed = withContext(Dispatchers.IO) { apps.load().also { l -> if (first) { first = false; apps.use(store.icons, blackPage, store.iconTint, l); apps.remembered() } } }; colour(); dress(false); rank() }
+        loading = viewModelScope.launch { installed = withContext(Dispatchers.IO) { apps.load().also { l -> if (first) { first = false; apps.use(store.icons, blackPage, store.iconTint, store.symbolInk, l); apps.remembered() } } }; colour(); dress(false); rank() }
     }
 
     private fun colour() {

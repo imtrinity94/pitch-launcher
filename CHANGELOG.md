@@ -2,6 +2,14 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.7.0 (2026-12-23)
+
+- Pitch's own symbols now look like one set. Every app becomes one flat shape in a single colour: no gradients, no second colours and no boxes.
+- Choose the colour under Settings, Icons: each app's own, or one ink, which is black on a white page and white on a black one.
+- App colours are evened out, so dark ones no longer pass for black on a white page and yellows stay clear.
+- Symbols are closer to each other in size.
+- Fixed: an app with nothing but a filled square for a symbol, such as Tata AIA, showed that square. Pitch now finds the logo inside the icon, or shows the app's first letter.
+
 ## 0.6.0 (2026-12-23)
 
 - Nine wallpapers for the white page: Snow, Eclipse, Ridge, Terrace, Current, Fern, Coral, Poppy and Grain. Text prints white where they are dark. The black page and the white page each remember their own choice.
