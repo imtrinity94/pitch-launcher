@@ -13,7 +13,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 12
-        versionName = "0.7.2"
+        versionName = "0.8.0"
     }
 
     // The release key lives outside the repo. GitHub Actions hands it over through these variables;

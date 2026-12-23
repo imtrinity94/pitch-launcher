@@ -34,6 +34,7 @@ Unfolded, the clock and tasks move to the left and the apps to the right:
 - **One swipe to search.** Swipe up for all apps with the keyboard already open. Typing finds apps first, then contacts, text messages, shortcuts inside apps, the Play Store and the web.
 - **Notifications in the app's own colour**, beside its name.
 - **Music controls** beside whichever app is playing.
+- **Ten font styles.** One font or a pair for every page, the news too, from plain Metropolis to serif, rounded, poster and monospaced letters. The clock follows.
 - **A clock of your own.** Thirteen fonts, on one line, stacked or in words, solid, outlined or two tone, in nine colours.
 - **Your own pictures as wallpapers**, placed separately for the cover and the inner screen. Text turns dark where they are bright.
 - **Eighteen wallpapers**, nine drawn for a black page and nine for a white one. Text changes ink right where the picture turns bright or dark. Or keep it plain.
@@ -96,4 +97,4 @@ To build it yourself, run `./gradlew assembleRelease`. Without the key, the APK 
 
 ## Licence
 
-Pitch is under the [MIT licence](LICENSE). The fonts keep their own: Metropolis (public domain) and IBM Plex Sans Condensed (OFL), for the clock Anton, League Gothic, Sofia Sans Extra Condensed, Unbounded, Fredoka, Fraunces, Bodoni Moda, Instrument Serif, Outfit, Barlow Condensed and Doto (OFL, Doto with its colon redrawn). See `licenses/`.
+Pitch is under the [MIT licence](LICENSE). The fonts keep their own: Metropolis (public domain) and, all under the OFL, for text IBM Plex Sans and Condensed, Instrument Sans, Newsreader, Jost, Nunito, Archivo, JetBrains Mono and Manrope, and for the clock and titles Anton, League Gothic, Sofia Sans Extra Condensed, Unbounded, Fredoka, Fraunces, Bodoni Moda, Instrument Serif, Outfit, Barlow Condensed and Doto (OFL, Doto with its colon redrawn). See `licenses/`.

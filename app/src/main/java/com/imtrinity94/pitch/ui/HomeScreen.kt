@@ -3,6 +3,7 @@ package com.imtrinity94.pitch.ui
 import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -30,6 +32,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,7 +64,9 @@ import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.Person
 import com.imtrinity94.pitch.data.Player
 import com.imtrinity94.pitch.data.WallName
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -110,8 +115,10 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
     val photo = rememberPhoto(pic, wide, room)
     val drawn = rememberWall(if (pic == null) m.wall(look.black) else WallName.NONE, wide)
     val wall: Ground? = if (pic != null) photo else drawn
-    Column(
-        Modifier.fillMaxSize().then(if (pic != null) Modifier.background(Color.Black) else Modifier).onSizeChanged { room = it }.topBar(wall != null).over(wall)
+    // Flat symbols are printed like the text, in two inks. Icons with colours of their own lie on top, so a wallpaper never changes them.
+    val flat = m.icons == "" || m.linePack
+    Box(
+        Modifier.fillMaxSize().then(if (pic != null) Modifier.background(Color.Black) else Modifier).onSizeChanged { room = it }
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.screen = Screen.SETTINGS }) }
             .pointerInput(Unit) {
                 // Seen before the app names see it, and acted on when the finger lifts, so a swipe that starts on an app never opens it.
@@ -136,20 +143,48 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
                     }
                     if (mine && by.y < -far) m.startSearch() else if (mine && by.y > far) desk.shade()
                 }
-            }
-            .windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 14.dp),
+            },
     ) {
-        if (wide) Row(Modifier.weight(1f), Arrangement.spacedBy(48.dp)) {
-            BoxWithConstraints(Modifier.weight(1f).clipToBounds()) {
-                val tall = maxHeight > 620.dp
-                Column { Top(m, desk, 26.sp); Todo(m, if (tall) 4 else 2); if (tall) Spent(m) }
+        Column(Modifier.fillMaxSize().topBar(wall != null).over(wall).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 14.dp)) {
+            if (wide) Row(Modifier.weight(1f), Arrangement.spacedBy(48.dp)) {
+                BoxWithConstraints(Modifier.weight(1f).clipToBounds()) {
+                    val tall = maxHeight > 620.dp
+                    Column { Top(m, desk, 26.sp); Todo(m, if (tall) 4 else 2); if (tall) Spent(m) }
+                }
+                Lists(m, desk, Modifier.weight(1f))
+            } else {
+                Top(m, desk); Todo(m, if (m.named.size > 2) 2 else 3); Lists(m, desk, Modifier.weight(1f))
             }
-            Lists(m, desk, Modifier.weight(1f))
-        } else {
-            Top(m, desk); Todo(m, if (m.pins.size > 2) 2 else 3); Lists(m, desk, Modifier.weight(1f))
+            if (m.docked.isNotEmpty()) { if (flat) Dock(m, desk) else Box(Modifier.height(DOCK_HIGH)) }
+            Box(Modifier.fillMaxWidth().height(44.dp).clickable(role = Role.Button) { m.startSearch() }, Alignment.Center) { Say("Swipe up to search", 14.sp, weight = FontWeight.Medium, color = look.sub) }
         }
-        Box(Modifier.fillMaxWidth().height(44.dp).clickable(role = Role.Button) { m.startSearch() }, Alignment.Center) { Say("Swipe up to search", 14.sp, weight = FontWeight.Medium, color = look.sub) }
+        if (!flat && m.docked.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, bottom = 44.dp)) { Dock(m, desk) }
     }
+}
+
+private val DOCK_HIGH = 68.dp
+
+/** Pinned apps as one row of icons, near the thumb. A number beside one is what waits there. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Dock(m: PitchModel, desk: Desk) {
+    val touch = LocalHapticFeedback.current
+    val apps = m.docked
+    Box(Modifier.fillMaxWidth(), Alignment.Center) {
+        Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().height(DOCK_HIGH), if (apps.size > 3) Arrangement.SpaceBetween else Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            apps.forEach { a ->
+                val image by produceState(m.apps.iconNow(a.key), a.key, m.iconsAt) { value = m.apps.iconNow(a.key) ?: withContext(Dispatchers.IO) { m.apps.icon(a) } }
+                val count = m.waiting[a.owner]?.count ?: 0
+                Box(
+                    Modifier.size(56.dp).combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a } }, onClick = { if (!m.swiping) desk.open(a) })
+                        .semantics { contentDescription = if (count > 0) "${a.label}, $count waiting" else a.label },
+                    Alignment.Center,
+                ) {
+                    image?.let { Image(it, null, Modifier.size(42.dp)) }
+                    if (count > 0) Say(if (count > 99) "99" else "$count", 13.sp, Modifier.align(Alignment.TopEnd), FontWeight.Bold)
+                }
+            }
+        }    }
 }
 
 private fun clock(at: Long, is24: Boolean, mark: Boolean) = SimpleDateFormat(if (is24) "HH:mm" else if (mark) "h:mm a" else "h:mm", Locale.getDefault()).format(Date(at)).let { if (mark) it.lowercase() else it }
@@ -164,7 +199,7 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
     var pick by remember { mutableStateOf(390) }
     val touch = LocalHapticFeedback.current
     HomeClock(m, Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.screen = Screen.CLOCK } }) })
-    Say(SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(m.now)), date, Modifier.padding(top = 10.dp), FontWeight.Light)
+    Say(SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(m.now)), date, Modifier.padding(top = 10.dp), FontWeight.Light, head = true)
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
         when (panel) {
             Panel.NONE -> {
@@ -249,7 +284,7 @@ private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier) {
     val look = LocalLook.current
     val row = 44.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
     BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
-        val pinned = m.pinned
+        val pinned = m.named
         // Two to a row, so they leave space for the lists below.
         val pinRows = (pinned.size + 1) / 2
         val taken = if (pinRows == 0) 0.dp else 36.dp + row * pinRows
