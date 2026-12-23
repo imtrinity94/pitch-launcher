@@ -199,7 +199,7 @@ function choices() {
   pages.innerHTML = [['black', 'Black page'], ['white', 'White page']].map(([v, n]) => `<button data-v="${v}" aria-pressed="${S.theme === v}">${n}</button>`).join('')
   walls.innerHTML = (white() ? LIGHTS : WALLS).map(([v, n, c]) => `<button data-v="${v}" title="${n}" aria-label="${n}" aria-pressed="${S.wall === v}"><i style="background:${c}"></i></button>`).join('')
 }
-async function change(set) { set(); await load(S.wall, S.wide); S.locked = false; if (S.view === 'feed' || S.view === 'apps') S.view = 'home'; choices(); draw() }
+async function change(set) { set(); await load(S.wall, S.wide); S.locked = false; if (S.view === 'feed' || S.view === 'apps') S.view = 'home'; choices(); draw(); site() }
 pages.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) change(() => { S.theme = b.dataset.v }) })
 walls.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) change(() => { S.walls[S.theme] = b.dataset.v }) })
 choices()
@@ -223,9 +223,15 @@ setInterval(() => {
 let minute = new Date().getMinutes()
 
 /* ---- Blocks ---- */
-$('#find').innerHTML = ['Maps', 'Mail', 'Music', 'Camera', 'Notes', 'Phone', 'Files', 'Books'].map((n, i) => glyph(n).replace('gl2"', i < 2 ? 'gl2"' : 'gl2 no"')).join('')
+const finds = () => { $('#find').innerHTML = ['Maps', 'Mail', 'Music', 'Camera', 'Notes', 'Phone', 'Files', 'Books'].map((n, i) => glyph(n).replace('gl2"', i < 2 ? 'gl2"' : 'gl2 no"')).join('') }
+finds()
 $('#nine').innerHTML = [...WALLS.slice(1), ...LIGHTS.slice(1)].map(([v, n], i) => `<img src="walls/${v}.svg" alt="${n}" loading="lazy" style="--n:${i}${v === 'giant' ? ';object-position:100% 0' : ''}">`).join('')
 const blocks = $$('article')
+/** The whole website follows the page colour picked under the phone. */
+function site() {
+  document.documentElement.classList.toggle('white', white()); $('meta[name=theme-color]').content = white() ? '#ffffff' : '#000000'
+  finds(); faces()
+}
 if (!calm && 'IntersectionObserver' in window) {
   const seen = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { e.target.classList.remove('arm'); seen.unobserve(e.target) } }), { threshold: .55 })
   blocks.forEach((a) => { a.classList.add('play', 'arm'); seen.observe(a)
@@ -236,10 +242,11 @@ if (!calm && 'IntersectionObserver' in window) {
 /* ---- Start ---- */
 FACES.slice(1).forEach((f) => document.fonts.add(new FontFace(f[1], `url(fonts/${f[1]}.woff2)`)))
 fit(); draw()
-fetch('walls/giant_cover.json').then((r) => r.json()).then((g) => { art.giant_cover = g; $('#planet-art').innerHTML = g.front.replaceAll('ID', 'planet') })
+fetch('walls/giant_cover.json').then((r) => r.json()).then((g) => { art.giant_cover = g; $('#giant-art').innerHTML = g.front.replaceAll('ID', 'planet') })
 load(S.wall, false).then(draw)
 Promise.all([document.fonts.load('800 100px Metropolis'), document.fonts.load('300 20px Metropolis')]).then(() => { draw(); ink() })
-Promise.all([...document.fonts].map((f) => f.load().catch(() => 0))).then(() => {
+function faces() {
   const look = [[2, 'line', 'solid'], [7, 'line', 'solid'], [0, 'words', 'outline'], [12, 'line', 'two', '#4ade80'], [9, 'stack', 'solid'], [5, 'line', 'half'], [0, 'line', 'two', '#ff7a2b']]
-  $('#faces').innerHTML = look.map(([face, lay, fill, tint], i) => clockSvg(9, 41, { face, lay, fill, tint }, 330, lay === 'stack' ? 66 : 96).replace('<svg ', `<svg style="--n:${i}" `)).join(''); ink()
-})
+  $('#faces').innerHTML = look.map(([face, lay, fill, tint], i) => clockSvg(9, 41, { face, lay, fill, tint: tint && tone(tint) }, 330, lay === 'stack' ? 66 : 96).replace('<svg ', `<svg style="--n:${i}" `)).join('')
+}
+Promise.all([...document.fonts].map((f) => f.load().catch(() => 0))).then(() => { faces(); ink() })
