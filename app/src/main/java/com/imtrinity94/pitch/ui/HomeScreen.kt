@@ -142,7 +142,7 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
         if (wide) Row(Modifier.weight(1f), Arrangement.spacedBy(48.dp)) {
             BoxWithConstraints(Modifier.weight(1f).clipToBounds()) {
                 val tall = maxHeight > 620.dp
-                Column { Top(m, desk); Todo(m, if (tall) 4 else 2); if (tall) Spent(m) }
+                Column { Top(m, desk, 26.sp); Todo(m, if (tall) 4 else 2); if (tall) Spent(m) }
             }
             Lists(m, desk, Modifier.weight(1f))
         } else {
@@ -157,14 +157,14 @@ private fun clock(at: Long, is24: Boolean, mark: Boolean) = SimpleDateFormat(if 
 private enum class Panel { NONE, TIMER, ALARM }
 
 @Composable
-private fun Top(m: PitchModel, desk: Desk) {
+private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUnit = 30.sp) {
     val look = LocalLook.current
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
     var panel by remember(m.homePresses) { mutableStateOf(Panel.NONE) }
     var pick by remember { mutableStateOf(390) }
     val touch = LocalHapticFeedback.current
     HomeClock(m, Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.screen = Screen.CLOCK } }) })
-    Say(SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(m.now)), 30.sp, Modifier.padding(top = 10.dp), FontWeight.Light)
+    Say(SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(m.now)), date, Modifier.padding(top = 10.dp), FontWeight.Light)
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
         when (panel) {
             Panel.NONE -> {

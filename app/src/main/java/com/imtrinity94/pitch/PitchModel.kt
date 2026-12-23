@@ -328,10 +328,12 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
         return if (digits.length >= 4 && q.none { it.isLetter() }) people.filter { p -> p.number.filter { it.isDigit() }.contains(digits) }.take(3)
         else Search.find(people, { it.name }, { if (it.number.isEmpty()) 0.0 else 1.0 }) { Search.text(it, q) }.take(3)
     }
+    private val smsApp by lazy { android.provider.Telephony.Sms.getDefaultSmsPackage(context) }
     suspend fun findMessages(q: String): List<Letter> = withContext(Dispatchers.IO) { People.messages(context, q, people) }
     /** Notifications still waiting, in any app, whose text holds what is typed. */
     fun findWaiting(q: String): List<Pair<AppItem, String>> = if (q.length < 3) emptyList() else waiting.filterValues { Search.fold(it.text).contains(Search.fold(q)) }
-        .mapNotNull { (k, w) -> installed.firstOrNull { it.owner == k }?.let { it to Search.around(w.text, q) } }.take(3)
+        // An SMS is found among the messages already.
+        .mapNotNull { (k, w) -> installed.firstOrNull { it.owner == k && !(messagesAllowed && it.pkg == smsApp) }?.let { it to Search.around(w.text, q) } }.take(3)
 
     fun find(q: String): List<AppItem> = Search.find(installed, { it.label }, { likely[it.key] ?: 0.0 }) { Search.text(it, q) }
     fun findPlaces(q: String): List<Place> = Search.find(places, { it.name }, { likely[it.app.key] ?: 0.0 }) { Search.text(it, q) }.take(4)

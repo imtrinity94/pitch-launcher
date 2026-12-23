@@ -8,6 +8,7 @@ All notable changes to Pitch. Newest first.
 - The phone's own time, signal and battery always stand on plain black (or plain white on the white page), so no wallpaper can hide them.
 - Search finds contacts, with Call and Message beside them, and text messages by their words. Both are off until you allow them in Settings, and are read only while you type.
 - Search also finds words in notifications that are still waiting, from any app.
+- Fixed: long dates were cut off when unfolded.
 - Fixed: calendar icons that show the date, as in Arcticons, now change at midnight.
 
 ## 0.5.1 (2026-12-23)

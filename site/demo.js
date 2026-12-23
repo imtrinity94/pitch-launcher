@@ -14,14 +14,15 @@ const G = { // simple drawings, 24 by 24
 }
 const APPS = [['Mail', '#ff6b5e', 'mail'], ['Video', '#ff4d4d', 'video'], ['Shop', '#ff7a2b', 'shop'], ['Contacts', '#ff9a4d', 'contacts'], ['Files', '#ffb84d', 'files'], ['Notes', '#ffd23f', 'notes'], ['Photos', '#d8e04a', 'photos'], ['Maps', '#6fdc5b', 'maps'], ['Phone', '#4ade80', 'phone'], ['Messages', '#2fe07a', 'messages'], ['Music', '#2fd9a0', 'music'], ['Weather', '#3fd0c9', 'weather'], ['Browser', '#5ab8ff', 'browser'], ['Camera', '#5aa0ff', 'camera'], ['Calendar', '#6d8dff', 'calendar'], ['Wallet', '#8a7dff', 'wallet'], ['Clock', '#a78bfa', 'clock'], ['Books', '#d07dff', 'books'], ['Recorder', '#ff6fa8', 'recorder'], ['Settings', '#c4c4c4', 'settings']]
 const app = (n) => APPS.find((a) => a[0] === n)
-const REST = [['Wi-Fi', 'Settings'], ['Bluetooth', 'Settings'], ['Battery saver', 'Settings'], ['Display brightness', 'Settings'], ['Sound volume', 'Settings'], ['Neha', 'Messages'], ['Home', 'Maps'], ['Mark all as read', 'Mail'], ['New event', 'Calendar']]
+const REST = [['Wi-Fi', 'Settings'], ['Bluetooth', 'Settings'], ['Battery saver', 'Settings'], ['Display brightness', 'Settings'], ['Sound volume', 'Settings'], ['Neha Rao', 'Contact'], ['Neha: On my way', 'Message'], ['Your parcel arrives today', 'Message'], ['Home', 'Maps'], ['Mark all as read', 'Mail'], ['New event', 'Calendar']]
 const TRACKS = ['Night Bus, Paper Lanterns', 'Low Tide, The Quiet Hours', 'Second Floor, Mira Vale']
 const NEWS = [['The library that lends out telescopes', 'One town swapped its late fees for a shed full of lenses, and a waiting list followed.', 'The Slow Week, 12 min. ago'], ['Why old maps put east at the top', '', 'Atlas Notes, 40 min. ago'], ['A night train returns after twenty years', '', 'Platform Nine, 1 hr. ago'], ['How to repair a kettle, and when not to', '', 'Fix It Twice, 2 hr. ago'], ['The village that moved uphill, house by house', '', 'The Slow Week, 3 hr. ago']]
 const FACES = [['Metropolis', 'Metropolis', 800, -.055], ['Plex', 'clock_plex', 400, -.02], ['Anton', 'clock_anton', 400, 0], ['League Gothic', 'clock_league', 400, 0], ['Sofia', 'clock_sofia', 400, 0], ['Unbounded', 'clock_unbounded', 400, -.02], ['Fredoka', 'clock_fredoka', 400, -.03], ['Fraunces', 'clock_fraunces', 400, 0], ['Bodoni', 'clock_bodoni', 400, 0], ['Instrument', 'clock_instrument', 400, -.02], ['Outfit, thin', 'clock_outfit', 400, -.03], ['Barlow, thin', 'clock_barlow', 400, 0], ['Doto, dots', 'clock_doto', 400, 0]]
 const TINTS = [['Plain', ''], ['Sand', '#e9b872'], ['Orange', '#ff7a2b'], ['Red', '#ff4d4d'], ['Pink', '#ff6fa8'], ['Violet', '#a78bfa'], ['Blue', '#5aa9ff'], ['Teal', '#3fd0c9'], ['Green', '#4ade80']]
-const WALLS = [['none', 'Plain black', '#000'], ['white', 'Plain white', '#fff'], ['dune', 'Dune', '#e9b872'], ['giant', 'Giant', '#ff7a2b'], ['summit', 'Summit', '#cfe8ff'], ['canyon', 'Canyon', '#e0532f'], ['tide', 'Tide', '#25b5cf'], ['leaf', 'Leaf', '#3cd68a'], ['lava', 'Lava', '#ffb21e'], ['bloom', 'Bloom', '#ff6fae'], ['rings', 'Rings', '#f0c98a']]
+const LIGHTS = [['paper', 'Plain white', '#fff'], ['snow', 'Snow', '#c7d8ea'], ['eclipse', 'Eclipse', '#ff8a1f'], ['ridge', 'Ridge', '#1f466c'], ['terrace', 'Terrace', '#17603a'], ['current', 'Current', '#2b56c8'], ['fern', 'Fern', '#2f7a47'], ['coral', 'Coral', '#e2483b'], ['poppy', 'Poppy', '#b81a14'], ['grain', 'Grain', '#8a4520']]
+const WALLS = [['none', 'Plain black', '#000'], ['dune', 'Dune', '#e9b872'], ['giant', 'Giant', '#ff7a2b'], ['summit', 'Summit', '#cfe8ff'], ['canyon', 'Canyon', '#e0532f'], ['tide', 'Tide', '#25b5cf'], ['leaf', 'Leaf', '#3cd68a'], ['lava', 'Lava', '#ffb21e'], ['bloom', 'Bloom', '#ff6fae'], ['rings', 'Rings', '#f0c98a']]
 
-const S = { view: 'home', wide: false, wall: 'dune', q: '', face: 0, lay: 'line', fill: 'solid', tint: 0, playing: true, track: 0, timer: 0, tool: '', alarm: 390, on: true, spent: 0, locked: false,
+const S = { view: 'home', wide: false, theme: 'black', walls: { black: 'dune', white: 'snow' }, get wall() { return this.walls[this.theme] }, q: '', face: 0, lay: 'line', fill: 'solid', tint: 0, playing: true, track: 0, timer: 0, tool: '', alarm: 390, on: true, spent: 0, locked: false,
   todo: [['Book the train', 0], ['Call the plumber', 0], ['Water the plants', 1]], news: { Messages: [3, 'Neha: On my way'], Mail: [12, 'Your ticket for Friday'] },
   recent: ['Messages', 'Browser', 'Music', 'Mail', 'Camera'], usual: ['Maps', 'Notes', 'Calendar', 'Weather', 'Books', 'Wallet'], pins: ['Phone', 'Photos'] }
 const art = {} // wallpapers already loaded
@@ -59,7 +60,7 @@ function clockSvg(h, m, { face = 0, lay = 'line', fill = 'solid', tint = '' } = 
 
 /* ---- Screens ---- */
 const glyph = (n) => { const a = app(n); return `<svg class="gl2" viewBox="0 0 24 24" style="--c:${tone(a[1])}" aria-hidden="true">${G[a[2]]}</svg>` }
-const white = () => S.wall === 'white'
+const white = () => S.theme === 'white'
 const tone = (c) => white() ? `color-mix(in srgb, ${c} 58%, #000)` : c
 const ampm = (m) => `${(m / 60 + 11 | 0) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'am' : 'pm'}`
 const PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>', PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>', NEXT = '<svg viewBox="0 0 24 24"><path d="M4 4l11 8-11 8zM16 4h4v16h-4z"/></svg>'
@@ -112,8 +113,8 @@ function draw() {
   screen.className = 'screen ' + (white() ? 'white' : 'black'); phone.classList.toggle('wide', S.wide)
   let html
   if (isHome) {
-    const c = bar() + home(), pic = (x, id) => `<svg class="pic" viewBox="${box}" aria-hidden="true">${x.replaceAll('ID', id)}</svg>`
-    html = w ? `${pic(w.back, 'b')}<div class="lay" data-back>${c}</div>${w.front ? pic(w.front, 'f') : ''}<div class="lay print" aria-hidden="true" inert style="clip-path:path('${w.bright.replace(/,/g, ' ')}')">${c}</div>` : `<div class="lay" data-back>${c}</div>`
+    const c = home(), pic = (x, id) => `<svg class="pic" viewBox="${box}" aria-hidden="true">${x.replaceAll('ID', id)}</svg>`
+    html = w ? `${pic(w.back, 'b')}<div class="lay" data-back>${c}</div>${w.front ? pic(w.front, 'f') : ''}<div class="lay print" aria-hidden="true" inert style="clip-path:path('${w.bright.replace(/,/g, ' ')}')">${c}</div><div class="lid"></div>${bar()}` : `<div class="lay" data-back>${c}</div>${bar()}`
   } else html = `<div class="lay ${S.view === 'feed' ? 'paper ' : ''}${shown !== S.view ? enter[S.view] : ''}">${bar()}${views[S.view]()}</div>`
   if (S.locked) html += '<button class="off" data-a="wake">Locked. Tap to wake.</button>'
   const keep = $('.scroll', screen)?.scrollTop, same = shown === S.view
@@ -182,7 +183,7 @@ screen.addEventListener('contextmenu', (e) => { if (e.target.closest('.ck')) e.p
 
 /* ---- Beside the phone ---- */
 async function load(n, wide) {
-  const k = n + (wide ? '_inner' : '_cover'); if (art[k] || n === 'none' || n === 'white') return
+  const k = n + (wide ? '_inner' : '_cover'); if (art[k] || n === 'none' || n === 'paper') return
   try { art[k] = await (await fetch(`walls/${k}.json`)).json() } catch { /* the page stays plain */ }
 }
 $$('[data-do]').forEach((b) => b.addEventListener('click', async () => {
@@ -192,13 +193,20 @@ $$('[data-do]').forEach((b) => b.addEventListener('click', async () => {
   } else if (d === 'lock') { S.view = 'home'; lock() } else go(d)
   if (innerWidth < 1081) phone.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
 }))
-const walls = $('#walls')
-WALLS.forEach(([v, n, c]) => { const b = document.createElement('button'); b.setAttribute('aria-label', n); b.title = n; b.setAttribute('aria-pressed', v === S.wall); b.innerHTML = `<i style="background:${c}"></i>`
-  b.onclick = async () => { await load(v, S.wide); S.wall = v; S.locked = false; $$('button', walls).forEach((x) => x.setAttribute('aria-pressed', x === b)); if (S.view === 'feed' || S.view === 'apps') S.view = 'home'; draw() }; walls.append(b) })
+const walls = $('#walls'), pages = $('#pages')
+/** The choices under the phone. The black page and the white page each have their own wallpapers. */
+function choices() {
+  pages.innerHTML = [['black', 'Black page'], ['white', 'White page']].map(([v, n]) => `<button data-v="${v}" aria-pressed="${S.theme === v}">${n}</button>`).join('')
+  walls.innerHTML = (white() ? LIGHTS : WALLS).map(([v, n, c]) => `<button data-v="${v}" title="${n}" aria-label="${n}" aria-pressed="${S.wall === v}"><i style="background:${c}"></i></button>`).join('')
+}
+async function change(set) { set(); await load(S.wall, S.wide); S.locked = false; if (S.view === 'feed' || S.view === 'apps') S.view = 'home'; choices(); draw() }
+pages.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) change(() => { S.theme = b.dataset.v }) })
+walls.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) change(() => { S.walls[S.theme] = b.dataset.v }) })
+choices()
 
 function fit() {
   const w = (S.wide ? 780 : 411) + 24, h = (S.wide ? 866 : 960) + 24, small = innerWidth < 1081
-  const s = Math.min(small ? .86 : .92, (small ? innerWidth - 48 : innerWidth * (S.wide ? .44 : .4)) / w, (small ? 720 : Math.max(620, innerHeight - 170)) / h)
+  const s = Math.min(small ? .86 : .92, (small ? innerWidth - 48 : innerWidth * (S.wide ? .44 : .4)) / w, (small ? 720 : Math.max(620, innerHeight - 200)) / h)
   const d = $('.device'); d.style.setProperty('--s', s); d.style.setProperty('--dw', Math.max(w * s, 250) + 'px'); d.style.setProperty('--dh', h * s + 'px'); requestAnimationFrame(ink)
 }
 /* Hero text gets a black copy, cut to the planet's outline. */
@@ -216,7 +224,7 @@ let minute = new Date().getMinutes()
 
 /* ---- Blocks ---- */
 $('#find').innerHTML = ['Maps', 'Mail', 'Music', 'Camera', 'Notes', 'Phone', 'Files', 'Books'].map((n, i) => glyph(n).replace('gl2"', i < 2 ? 'gl2"' : 'gl2 no"')).join('')
-$('#nine').innerHTML = WALLS.slice(2).map(([v, n], i) => `<img src="walls/${v}.svg" alt="${n}" loading="lazy" style="--n:${i}">`).join('')
+$('#nine').innerHTML = [...WALLS.slice(1), ...LIGHTS.slice(1)].map(([v, n], i) => `<img src="walls/${v}.svg" alt="${n}" loading="lazy" style="--n:${i}${v === 'giant' ? ';object-position:100% 0' : ''}">`).join('')
 const blocks = $$('article')
 if (!calm && 'IntersectionObserver' in window) {
   const seen = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { e.target.classList.remove('arm'); seen.unobserve(e.target) } }), { threshold: .55 })

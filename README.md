@@ -11,6 +11,15 @@ A pure black, text-first Android home screen for AMOLED phones, made with the ta
   <img src="docs/screens/wallpapers.png" width="24%" alt="Choosing a wallpaper">
 </p>
 
+On white paper, with its own wallpapers:
+
+<p>
+  <img src="docs/screens/snow.png" width="24%" alt="White home with the Snow wallpaper">
+  <img src="docs/screens/current.png" width="24%" alt="White home with the Current wallpaper">
+  <img src="docs/screens/poppy.png" width="24%" alt="White home with the Poppy wallpaper">
+  <img src="docs/screens/ridge.png" width="24%" alt="White home with the Ridge wallpaper">
+</p>
+
 Unfolded, the clock and tasks move to the left and the apps to the right:
 
 <img src="docs/screens/unfolded.png" width="60%" alt="Home on the unfolded inner screen with the Leaf wallpaper">
@@ -20,12 +29,12 @@ Unfolded, the clock and tasks move to the left and the apps to the right:
 ## What it does
 
 - **Home in words.** A large clock and date, alarm, countdown timer, screen time, tasks, pinned apps, recent apps, and the apps you usually open at this hour.
-- **One swipe to search.** Swipe up for all apps with the keyboard already open. Typing finds apps first, then shortcuts inside apps, the Play Store and the web.
+- **One swipe to search.** Swipe up for all apps with the keyboard already open. Typing finds apps first, then contacts, text messages, shortcuts inside apps, the Play Store and the web.
 - **Notifications in the app's own colour**, beside its name.
 - **Music controls** beside whichever app is playing.
 - **A clock of your own.** Thirteen fonts, on one line, stacked or in words, solid, outlined or two tone, in nine colours.
 - **Your own pictures as wallpapers**, placed separately for the cover and the inner screen. Text turns dark where they are bright.
-- **Nine wallpapers drawn for black screens.** Text changes from white to dark right where the picture turns bright. Or keep it plain black or plain white.
+- **Eighteen wallpapers**, nine drawn for a black page and nine for a white one. Text changes ink right where the picture turns bright or dark. Or keep it plain.
 - **App symbols sorted by colour**, a classic A to Z list, or any icon pack made for Android launchers.
 - **Stories from [The Hinge Times](https://github.com/imtrinity94/the-hinge-times)**, one swipe away.
 
@@ -73,7 +82,7 @@ To check a download, its signing certificate should have this SHA-256 fingerprin
 
 ## Privacy
 
-App use, notifications and tasks stay on the phone. The internet is used only for the pictures beside stories, which can be turned off.
+App use, notifications and tasks stay on the phone. Contacts and text messages are searched only if you allow it in Settings, only while you type, and are never copied or sent. The internet is used only for the pictures beside stories, which can be turned off.
 
 ## Build
 
