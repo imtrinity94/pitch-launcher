@@ -1,0 +1,1 @@
+Text over your own photos now changes between white and black exactly where the photo does, stays steady on busy photos, and has a faint glow so small spots no longer hide it.

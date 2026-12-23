@@ -12,8 +12,8 @@ android {
         applicationId = "com.imtrinity94.pitch"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.7.1"
+        versionCode = 12
+        versionName = "0.7.2"
     }
 
     // The release key lives outside the repo. GitHub Actions hands it over through these variables;

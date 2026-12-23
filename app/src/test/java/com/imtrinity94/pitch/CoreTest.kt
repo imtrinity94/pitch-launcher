@@ -74,12 +74,14 @@ class CoreTest {
     }
 
     @Test fun darkInkOnlyOverBrightParts() {
-        val w = 40; val h = 20
-        val px = IntArray(w * h) { if (it % w < 20) 0xFF000000.toInt() else 0xFFFFFFFF.toInt() }
-        px[5] = 0xFFFFFFFF.toInt()
-        val m = com.imtrinity94.pitch.core.Light.mask(com.imtrinity94.pitch.core.Light.smooth(px, w, h), w, h)
-        val mw = w * com.imtrinity94.pitch.core.Light.FINER
-        assertEquals(0, m[15] ushr 24); assertEquals(0, m[mw * 30 + 10] ushr 24); assertEquals(255, m[mw * 30 + 110] ushr 24)
+        val light = com.imtrinity94.pitch.core.Light; val w = 192; val h = 60; val fine = light.FINER
+        val px = IntArray(w * h) { if (it % w < 80) 0xFF000000.toInt() else 0xFFFFFFFF.toInt() }
+        // A small bright spot is not worth a change of ink.
+        px[w * 30 + 20] = 0xFFFFFFFF.toInt()
+        val m = light.mask(light.votes(px, w, h), w, h); val row = w * fine * 90
+        assertEquals(0, m[row + 20 * fine] ushr 24)
+        // The ink changes on the edge itself, not before it.
+        assertEquals(0, m[row + 79 * fine] ushr 24); assertEquals(255, m[row + 81 * fine] ushr 24)
     }
 
     @Test fun timeInWords() {
