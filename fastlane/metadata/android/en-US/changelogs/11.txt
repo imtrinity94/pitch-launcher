@@ -1,0 +1,2 @@
+- The news page now always follows Pitch: its typeface, its text size and its black or white page. Only the pictures keep the tones you set in The Hinge Times.
+- The setting "Feed page looks like" is gone, as there is nothing left to choose, and so are four typefaces only that page used. The download is smaller.

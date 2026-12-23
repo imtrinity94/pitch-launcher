@@ -1,0 +1,16 @@
+Pitch is an Android home screen in pure black or pure white. The time, what is next, and the apps you are about to open, set in type.
+
+Completely free and safe to use. No ads, no account, no tracking, and the code is open to all.
+
+- A large clock in thirteen fonts, with alarm, timer, tasks and screen time
+- Recent apps, pinned apps, and the apps you usually open at this hour
+- Swipe up to search apps, contacts, text messages, settings and the web
+- New notifications in the app's own colour, with the message beside the name
+- Music controls beside whatever is playing
+- Eighteen wallpapers, or your own photos. Text changes colour to stay readable
+- Works best with Arcticons, and with other Android icon packs
+- Stories from The Hinge Times, one swipe away
+- Double tap to lock
+- Made for folding phones, and works on ordinary ones too
+
+Every permission is optional.
