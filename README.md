@@ -62,4 +62,6 @@ Pushing to `main` runs the tests and builds the APK on GitHub. A new `versionNam
 
 To build it yourself, run `./gradlew assembleRelease`. Without the key, the APK is signed with your own debug key.
 
-Fonts: Metropolis (public domain) and IBM Plex Sans Condensed (OFL), and for the feed Tinos, PT Serif, Crimson Text and PT Sans (OFL). See `licenses/`.
+## Licence
+
+Pitch is under the [MIT licence](LICENSE). The fonts keep their own: Metropolis (public domain) and IBM Plex Sans Condensed (OFL), and for the feed Tinos, PT Serif, Crimson Text and PT Sans (OFL). See `licenses/`.

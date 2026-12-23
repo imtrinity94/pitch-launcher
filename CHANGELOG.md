@@ -6,6 +6,7 @@ All notable changes to Pitch. Newest first.
 
 - Pitch is now signed with a new private key, kept outside this repository. Android will not install it over 0.3.1 or older: uninstall the old one first. That clears its tasks, pins and settings, once.
 - Anyone can build Pitch from the source without that key.
+- Pitch is now open source under the MIT licence.
 - The README shows Pitch in pictures and covers wallpapers, icon packs and music controls.
 
 ## 0.3.1 (2026-12-22)
