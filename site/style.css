@@ -6,7 +6,7 @@
 @font-face{font-family:Tinos;font-weight:400;src:url(fonts/tinos_regular.woff2);font-display:swap}
 @font-face{font-family:Tinos;font-weight:700;src:url(fonts/tinos_bold.woff2);font-display:swap}
 :root{color-scheme:dark;--page:#000;--ink:#fff;--sub:#a0a0a0;--dim:#9a9a9a;--soft:#d0d0d0;--line:#2e2e2e;--frame:#4a4a4a;--key:#262626;--caps:#555;--new:#2fe07a;--disc:#ff7a2b;--orange:#ff7a2b;--pad:clamp(20px,5vw,72px)}
-:root.white{color-scheme:light;--page:#fff;--ink:#000;--sub:#565656;--dim:#6a6a6a;--soft:#2e2e2e;--line:#d6d6d6;--frame:#9a9a9a;--key:#e6e6e6;--caps:#b4b4b4;--new:#1b8247;--disc:#0b0b0d}
+:root.white{color-scheme:light;--page:#fff;--ink:#000;--sub:#565656;--dim:#6a6a6a;--soft:#2e2e2e;--line:#d6d6d6;--frame:#9a9a9a;--key:#e6e6e6;--caps:#b4b4b4;--new:#1b8247;--disc:#2450c4}
 *{box-sizing:border-box}
 html{background:var(--page);scroll-behavior:smooth;scroll-padding-top:24px}
 body{margin:0;background:var(--page);color:var(--ink);font:300 18px/1.5 Metropolis,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -22,7 +22,7 @@ nav{display:flex;gap:28px}nav a{text-decoration:none;font-size:16px;font-weight:
 /* Hero. The planet and the headline share one set of numbers, so the ink changes exactly on its edge. */
 .hero{--r:min(31vw,46vh);--x:61vw;--y:39vh;position:relative;min-height:max(100vh,800px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:center;padding:96px var(--pad) 48px;overflow:hidden}
 .planet{position:absolute;left:calc(var(--x) - var(--r));top:calc(var(--y) - var(--r));width:calc(var(--r)*2);height:calc(var(--r)*2)}
-.planet svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}.planet .sun{display:none}.white .planet .sun{display:block}.white .planet .giant{display:none}
+.planet svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}.planet .blue{display:none}.white .planet .blue{display:block}.white .planet .giant{display:none}
 .say{position:relative;z-index:2}
 h1{position:relative;font-weight:800;font-size:clamp(52px,8.4vw,142px);line-height:.94;letter-spacing:-.055em;margin-left:-.05em}
 h1{white-space:nowrap}
