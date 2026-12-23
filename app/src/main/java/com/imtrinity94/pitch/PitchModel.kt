@@ -35,7 +35,6 @@ import com.imtrinity94.pitch.data.Phone
 import com.imtrinity94.pitch.data.Pictures
 import com.imtrinity94.pitch.data.Player
 import com.imtrinity94.pitch.data.Playing
-import com.imtrinity94.pitch.data.Print
 import com.imtrinity94.pitch.data.Store
 import com.imtrinity94.pitch.data.Story
 import com.imtrinity94.pitch.data.Theme
@@ -171,9 +170,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     /** Null until read, or when the installed Hinge Times does not share. */
     var stories by mutableStateOf<List<Story>?>(null); private set
-    var print by mutableStateOf<Print?>(null); private set
-    var feedPrint by mutableStateOf(store.feedPrint); private set
-    fun feedPrint(v: Boolean) { feedPrint = v; store.feedPrint = v }
+    var paperTheme by mutableStateOf(""); private set
     var paperInstalled by mutableStateOf(true); private set
     var paperRead by mutableStateOf(false); private set
 
@@ -378,7 +375,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun openPaper() {
         viewModelScope.launch {
             val (there, edition) = withContext(Dispatchers.IO) { Paper.installed(context) to Paper.read(context) }
-            paperInstalled = there; stories = edition?.stories; print = edition?.print
+            paperInstalled = there; stories = edition?.stories; paperTheme = edition?.theme.orEmpty()
             paperRead = true
         }
     }

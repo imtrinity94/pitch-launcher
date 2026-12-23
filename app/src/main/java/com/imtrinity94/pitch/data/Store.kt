@@ -56,8 +56,6 @@ class Store(context: Context) {
     var recents: Int get() = p.getInt("recents", 6); set(v) = p.edit().putInt("recents", v).apply()
     var showText: Boolean get() = flag("showText", true); set(v) = flag("showText", true, v)
     var pictures: Boolean get() = flag("pictures", true); set(v) = flag("pictures", true, v)
-    /** Whether the feed page is set like The Hinge Times, or like the rest of Pitch. */
-    var feedPrint: Boolean get() = flag("feedPrint", true); set(v) = flag("feedPrint", true, v)
     var skipSetup: Boolean get() = flag("skipSetup", false); set(v) = flag("skipSetup", false, v)
     /** Apps kept off home. They stay in search and the full list. */
     var off: Set<String> get() = p.getStringSet("off", emptySet()).orEmpty().toSet(); set(v) = p.edit().putStringSet("off", v).apply()

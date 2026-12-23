@@ -38,7 +38,7 @@ Unfolded, the clock and tasks move to the left and the apps to the right:
 - **Your own pictures as wallpapers**, placed separately for the cover and the inner screen. Text turns dark where they are bright.
 - **Eighteen wallpapers**, nine drawn for a black page and nine for a white one. Text changes ink right where the picture turns bright or dark. Or keep it plain.
 - **App symbols drawn as one set**, each a single flat shape in the app's own colour or all in one ink. Sorted by colour, a classic A to Z list, or any icon pack made for Android launchers.
-- **Stories from [The Hinge Times](https://github.com/imtrinity94/the-hinge-times)**, one swipe away.
+- **Stories from [The Hinge Times](https://github.com/imtrinity94/the-hinge-times)**, one swipe away, set in Pitch's own type and colours.
 
 ## Works best with Arcticons
 
@@ -96,4 +96,4 @@ To build it yourself, run `./gradlew assembleRelease`. Without the key, the APK 
 
 ## Licence
 
-Pitch is under the [MIT licence](LICENSE). The fonts keep their own: Metropolis (public domain) and IBM Plex Sans Condensed (OFL), for the clock Anton, League Gothic, Sofia Sans Extra Condensed, Unbounded, Fredoka, Fraunces, Bodoni Moda, Instrument Serif, Outfit, Barlow Condensed and Doto (OFL, Doto with its colon redrawn), and for the feed Tinos, PT Serif, Crimson Text and PT Sans (OFL). See `licenses/`.
+Pitch is under the [MIT licence](LICENSE). The fonts keep their own: Metropolis (public domain) and IBM Plex Sans Condensed (OFL), for the clock Anton, League Gothic, Sofia Sans Extra Condensed, Unbounded, Fredoka, Fraunces, Bodoni Moda, Instrument Serif, Outfit, Barlow Condensed and Doto (OFL, Doto with its colon redrawn). See `licenses/`.

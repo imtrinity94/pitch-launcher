@@ -45,10 +45,6 @@ class Look(val black: Boolean, val page: Color, val ink: Color, val sub: Color, 
     )
 }
 
-/** The typeface and text size of a page. Only the feed changes them, to match The Hinge Times. */
-val LocalType = staticCompositionLocalOf<FontFamily> { Metropolis }
-val LocalSize = staticCompositionLocalOf { 1f }
-
 val LocalLook = staticCompositionLocalOf { Look(true) }
 
 @Composable
@@ -57,7 +53,7 @@ fun Say(
     italic: Boolean = false, lines: Int = 1, line: TextUnit = TextUnit.Unspecified, style: TextStyle = TextStyle.Default,
 ) = BasicText(
     text, modifier, maxLines = lines, overflow = TextOverflow.Ellipsis,
-    style = style.merge(TextStyle(color = color, fontSize = size * LocalSize.current, fontWeight = weight, fontFamily = LocalType.current, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, lineHeight = if (line.isSp) line * LocalSize.current else line)),
+    style = style.merge(TextStyle(color = color, fontSize = size, fontWeight = weight, fontFamily = Metropolis, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, lineHeight = line)),
 )
 
 /** A word that does something, with a full-size touch area. */

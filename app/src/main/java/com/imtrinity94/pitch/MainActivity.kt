@@ -114,11 +114,9 @@ class MainActivity : ComponentActivity(), Desk {
                 // Left to right: The Hinge Times, home.
                 val pager = rememberPagerState(1) { 2 }
                 val scope = rememberCoroutineScope()
-                // The status icons follow the page that shows: the feed can be on white paper beside a black home.
-                val feed = m.print.takeIf { m.feedPrint && m.screen == Screen.HOME && pager.currentPage == 0 }?.look(look) ?: look
                 // Over the owner's picture the top bar is black, whatever the colour of the page.
                 val onPicture = m.screen == Screen.ADJUST || (m.screen == Screen.HOME && pager.currentPage == 1 && m.pic != null)
-                SideEffect { darkIcons = !onPicture && !feed.black; icons() }
+                SideEffect { darkIcons = !onPicture && !look.black; icons() }
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen == Screen.ADJUST) m.stopPlacing() else if (m.screen != Screen.HOME) m.screen = Screen.HOME else scope.launch { pager.animateScrollToPage(1) } }

@@ -6,11 +6,8 @@ import android.net.Uri
 /** [tone] is that source's picture setting in The Hinge Times: SOFT, BW, ORIGINAL or HIDDEN. */
 data class Story(val id: String, val title: String, val dek: String, val link: String, val source: String, val at: Long, val picture: String, val tone: String)
 
-/** How the owner's paper is set in The Hinge Times. */
-data class Print(val theme: String, val font: String, val scale: Float)
-
-/** [print] is null when the installed version shares stories but not its settings. */
-class Edition(val stories: List<Story>, val print: Print?)
+/** [theme] is the paper chosen in The Hinge Times, which its picture tones depend on. Older versions don't share it, then it is "". */
+class Edition(val stories: List<Story>, val theme: String)
 
 /** The latest edition of The Hinge Times, read from that app on this phone. */
 object Paper {
@@ -26,9 +23,7 @@ object Paper {
             // Columns: id, title, dek, link, source, date, picture, tone. Older versions stop earlier.
             fun more(i: Int, otherwise: String) = if (r.columnCount > i) r.getString(i) ?: otherwise else otherwise
             while (r.moveToNext()) out += Story(r.getString(0), r.getString(1).orEmpty(), r.getString(2).orEmpty(), r.getString(3).orEmpty(), r.getString(4).orEmpty(), r.getLong(5), more(6, ""), more(7, "ORIGINAL"))
-            val x = r.extras
-            val theme = x?.getString("theme")
-            Edition(out.filter { it.title.isNotBlank() }, theme?.let { Print(it, x.getString("font") ?: "TIMES", x.getFloat("textScale", 1f).coerceIn(0.8f, 1.5f)) })
+            Edition(out.filter { it.title.isNotBlank() }, r.extras?.getString("theme").orEmpty())
         }
     }.getOrNull()
 }

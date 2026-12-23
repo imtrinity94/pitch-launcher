@@ -30,7 +30,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,10 +65,7 @@ import com.imtrinity94.pitch.data.WallName
 @Composable
 fun FeedPage(m: PitchModel, desk: Desk, wide: Boolean, shown: Boolean) {
     LaunchedEffect(shown) { if (shown) m.openPaper() }
-    val print = m.print.takeIf { m.feedPrint }
-    val home = LocalLook.current
-    val look = remember(print, home) { print?.look(home) ?: home }
-    CompositionLocalProvider(LocalLook provides look, LocalType provides (print?.family() ?: Metropolis), LocalSize provides (print?.size() ?: 1f)) { Feed(m, desk, wide) }
+    Feed(m, desk, wide)
 }
 
 @Composable
@@ -100,7 +96,7 @@ private fun Feed(m: PitchModel, desk: Desk, wide: Boolean) {
             out
         }
         LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(if (wide) 2 else 1), Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-            itemsIndexed(list, key = { i, s -> "$i ${s.id}" }) { i, s -> StoryItem(s, i == 0, i in pictured, m.print?.theme.orEmpty()) { desk.story(s.id, s.link) } }
+            itemsIndexed(list, key = { i, s -> "$i ${s.id}" }) { i, s -> StoryItem(s, i == 0, i in pictured, m.paperTheme) { desk.story(s.id, s.link) } }
         }
     }
 }
@@ -175,9 +171,7 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Options("Recent apps on home", (5..10).toList(), m.recents, { "$it" }) { m.recents(it) }
             Say("When space runs short, two rows are kept for your usual apps.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
             Switch("Message text on home", "Off shows only the number", if (m.showText) "On" else "Off") { m.toggleText() }
-            Options("Feed page looks like", listOf(true, false), m.feedPrint, { if (it) "The Hinge Times" else "Pitch" }) { m.feedPrint(it) }
-            Say("Paper, typeface and text size. Picture tones always follow The Hinge Times.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
-            Switch("Pictures in the feed", "Fetched from each story's own site", if (m.pictures) "On" else "Off") { m.togglePictures() }
+            Switch("Pictures in the feed", "Fetched from each story's own site, in the tones set in The Hinge Times", if (m.pictures) "On" else "Off") { m.togglePictures() }
             val kept = m.installed.filter { it.key in m.off }
             if (kept.isNotEmpty()) { Say("Kept off home", 14.sp, Modifier.padding(top = 22.dp), color = look.sub); kept.forEach { a -> Switch(a.label, "", "Show") { m.keepOff(a) } } }
             Say("Pitch ${desk.version()}", 14.sp, Modifier.padding(top = 24.dp), color = look.sub, italic = true)

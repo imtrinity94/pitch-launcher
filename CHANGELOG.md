@@ -2,6 +2,11 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.7.1 (2026-12-23)
+
+- The news page now always follows Pitch: its typeface, its text size and its black or white page. Only the pictures keep the tones you set in The Hinge Times.
+- The setting "Feed page looks like" is gone, as there is nothing left to choose, and so are four typefaces only that page used. The download is smaller.
+
 ## 0.7.0 (2026-12-23)
 
 - Pitch's own symbols now look like one set. Every app becomes one flat shape in a single colour: no gradients, no second colours and no boxes.
