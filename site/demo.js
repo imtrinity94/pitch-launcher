@@ -237,7 +237,7 @@ async function load(n, wide) {
 async function fold(wide, goal) {
   await load(S.wall, wide); if (wide === S.wide) return
   swing(wide, goal, () => {
-    S.wide = wide; S.locked = false; $('#fold').innerHTML = wide ? '<b>Fold</b> the phone' : '<b>Unfold</b> the phone'
+    S.wide = wide; S.locked = false; $$('[data-do=fold]').forEach((b) => { b.innerHTML = wide ? '<b>Fold</b> the phone' : '<b>Unfold</b> the phone' })
     if (S.view !== 'app') S.view = 'home'; fit(); draw(); choices()
   })
 }
@@ -326,9 +326,14 @@ function size(wide) {
 }
 const room = (w, h) => { const d = $('.device').style; d.setProperty('--dw', w + 'px'); d.setProperty('--dh', h + 'px') }
 function fit() { const z = size(S.wide); $('.device').style.setProperty('--s', z.s); room(z.room, z.h * z.s); requestAnimationFrame(ink) }
-/* Hero text gets a black copy, cut to the planet's outline. */
-$$('[data-ink]').forEach((e) => { const d = document.createElement('span'); d.className = 'dark'; d.inert = true; d.setAttribute('aria-hidden', 'true'); d.innerHTML = e.innerHTML; e.append(d) })
+/* Hero text gets a black copy, cut to the outline of the dunes or the planet. */
+$$('[data-ink]').forEach((e) => { const d = document.createElement('span'); d.className = 'dark'; d.inert = true; d.setAttribute('aria-hidden', 'true'); d.innerHTML = e.innerHTML.replace(/ id="[^"]*"/g, ''); e.append(d) })
+const SAND = $('#sand').getAttribute('d')
 function ink() {
+  if (!white()) {
+    const v = $('.dunes').getBoundingClientRect(), k = v.width / 780
+    return $$('.dark').forEach((d) => { const h = d.getBoundingClientRect(); let i = 0; d.style.clipPath = `path('${SAND.replace(/-?[\d.]+/g, (n) => (n * k + (i++ % 2 ? v.top - h.top : v.left - h.left)).toFixed(1))}')` })
+  }
   const p = $('.planet').getBoundingClientRect(), r = p.width / 2
   $$('.dark').forEach((d) => { const h = d.getBoundingClientRect(); d.style.clipPath = `circle(${r}px at ${p.left + r - h.left}px ${p.top + r - h.top}px)` })
 }
@@ -391,7 +396,7 @@ const blocks = $$('article')
 /** The whole website follows the page colour picked under the phone. */
 function site() {
   document.documentElement.classList.toggle('white', white()); $('meta[name=theme-color]').content = white() ? '#ffffff' : '#000000'
-  finds(); faces()
+  finds(); faces(); ink()
 }
 if (!calm && 'IntersectionObserver' in window) {
   const seen = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { e.target.classList.remove('arm'); seen.unobserve(e.target) } }), { threshold: .55 })
@@ -403,7 +408,6 @@ if (!calm && 'IntersectionObserver' in window) {
 /* ---- Start ---- */
 FACES.slice(1).forEach((f) => document.fonts.add(new FontFace(f[1], `url(fonts/${f[1]}.woff2)`)))
 fit(); draw()
-fetch('walls/giant_cover.json').then((r) => r.json()).then((g) => { art.giant_cover = g; $('#giant-art').innerHTML = g.front.replaceAll('ID', 'planet') })
 load(S.wall, false).then(draw)
 Promise.all([document.fonts.load('800 100px Metropolis'), document.fonts.load('300 20px Metropolis')]).then(() => { draw(); ink() })
 function faces() {
