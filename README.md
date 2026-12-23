@@ -26,6 +26,8 @@ Unfolded, the clock and tasks move to the left and the apps to the right:
 
 **[Try it in your browser](https://pitch-launcher.vercel.app)**
 
+**Completely free and safe to use.** No ads, no account, no tracking, and all the code is here to read.
+
 ## What it does
 
 - **Home in words.** A large clock and date, alarm, countdown timer, screen time, tasks, pinned apps, recent apps, and the apps you usually open at this hour.

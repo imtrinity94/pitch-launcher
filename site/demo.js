@@ -22,7 +22,8 @@ const TINTS = [['Plain', ''], ['Sand', '#e9b872'], ['Orange', '#ff7a2b'], ['Red'
 const LIGHTS = [['paper', 'Plain white', '#fff'], ['snow', 'Snow', '#c7d8ea'], ['eclipse', 'Eclipse', '#ff8a1f'], ['ridge', 'Ridge', '#1f466c'], ['terrace', 'Terrace', '#17603a'], ['current', 'Current', '#2b56c8'], ['fern', 'Fern', '#2f7a47'], ['coral', 'Coral', '#e2483b'], ['poppy', 'Poppy', '#b81a14'], ['grain', 'Grain', '#8a4520']]
 const WALLS = [['none', 'Plain black', '#000'], ['dune', 'Dune', '#e9b872'], ['giant', 'Giant', '#ff7a2b'], ['summit', 'Summit', '#cfe8ff'], ['canyon', 'Canyon', '#e0532f'], ['tide', 'Tide', '#25b5cf'], ['leaf', 'Leaf', '#3cd68a'], ['lava', 'Lava', '#ffb21e'], ['bloom', 'Bloom', '#ff6fae'], ['rings', 'Rings', '#f0c98a']]
 
-const S = { view: 'home', wide: false, theme: 'black', walls: { black: 'dune', white: 'snow' }, get wall() { return this.walls[this.theme] }, q: '', face: 0, lay: 'line', fill: 'solid', tint: 0, playing: true, track: 0, timer: 0, tool: '', alarm: 390, on: true, spent: 0, locked: false,
+const S = { view: 'home', wide: false, theme: 'black', walls: { black: 'dune', white: 'snow' }, get wall() { return this.walls[this.theme] }, q: '', face: 0, lay: 'line', fill: 'solid', tint: 0, playing: true, track: 0, timer: 0, tool: '', alarm: 390, on: true, spent: 0, locked: false, app: '', chat: [['Did you get the tickets?', 0], ['Yes, both of them', 1], ['Leaving now', 0], ['Wait for me at the gate', 0], ['On my way', 0]], shots: [], dial: '', film: false,
+  note: 'For the trip\n\nCharger\nWarm socks\nThe good camera\n\nAsk Neha about the keys',
   todo: [['Book the train', 0], ['Call the plumber', 0], ['Water the plants', 1]], news: { Messages: [3, 'Neha: On my way'], Mail: [12, 'Your ticket for Friday'] },
   recent: ['Messages', 'Browser', 'Music', 'Mail', 'Camera'], usual: ['Maps', 'Notes', 'Calendar', 'Weather', 'Books', 'Wallet'], pins: ['Phone', 'Photos'] }
 const art = {} // wallpapers already loaded
@@ -89,11 +90,12 @@ function home() {
 }
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const bar = () => { const d = new Date(); return `<div class="bar"><span>${(d.getHours() + 11) % 12 + 1}:${String(d.getMinutes()).padStart(2, '0')}</span><svg viewBox="0 0 26 14" aria-hidden="true"><rect x=".75" y=".75" width="21.500" height="12.500" rx="3" fill="none" stroke="currentColor" stroke-width="1.500"/><path fill="currentColor" d="M3 3h14v8H3zM23.500 5h2v4h-2z"/></svg></div>` }
+const IN = { Contact: 'Contacts', Message: 'Messages' }
 function found() {
   const q = S.q.trim().toLowerCase(), hit = (n) => n.toLowerCase().split(/[ -]/).some((w) => w.startsWith(q)) || (q.length > 2 && n.toLowerCase().includes(q))
   const a = APPS.filter((x) => !q || hit(x[0]))
   let out = `<div class="gr">${a.map(([n]) => `<button data-a="open" data-v="${n}" aria-label="${n}">${glyph(n)}${q ? `<span>${n}</span>` : ''}</button>`).join('')}</div>`
-  if (q) out += `<div class="rs">${[...REST.filter((r) => hit(r[0])), [esc(S.q.trim()), 'Search the web'], [esc(S.q.trim()), 'Play Store']].map(([n, w]) => `<button data-a="say" data-v="${w === 'Search the web' ? 'Searches the web' : 'Opens ' + w}">${n}<small>${w}</small></button>`).join('')}</div>`
+  if (q) out += `<div class="rs">${[...REST.filter((r) => hit(r[0])), [esc(S.q.trim()), 'Search the web'], [esc(S.q.trim()), 'Play Store']].map(([n, w]) => `<button data-a="${app(IN[w] || w) ? 'open' : 'say'}" data-v="${app(IN[w] || w) ? IN[w] || w : w === 'Search the web' ? 'Searches the web' : 'Opens ' + w}">${n}<small>${w}</small></button>`).join('')}</div>`
   return out
 }
 const views = {
@@ -106,7 +108,34 @@ const views = {
   },
   feed: () => `<div class="top"><b style="font-size:32px">The Hinge Times</b><button class="sub" data-a="home">Home</button></div><div class="scroll">${NEWS.map(([t, d, s]) => `<div class="st"><h4>${t}</h4>${d ? `<p>${d}</p>` : ''}<small>${s}</small></div>`).join('')}</div>`,
 }
-const enter = { apps: 'rise', clock: 'fadein', feed: 'fromleft', todo: 'fadein' }
+/* ---- The made-up apps: tap one and it opens ---- */
+const rows = (l) => `<div class="scroll">${l.map(([t, s, r, a]) => { const x = `<span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>${r ? `<em>${r}</em>` : ''}`; return a ? `<button class="rw" data-a="${a[0]}" data-v="${a[1]}">${x}</button>` : `<div class="rw">${x}</div>` }).join('')}</div>`
+const shot = (n) => `<img src="walls/${n}.svg" alt="" draggable="false">`
+const SCENES = ['summit', 'dune', 'canyon', 'tide', 'fern', 'poppy']
+const INSIDE = {
+  Messages: () => `<div class="sub nm2">Neha</div><div class="scroll chat">${S.chat.map(([t, me]) => `<p class="${me ? 'me' : ''}">${esc(t)}</p>`).join('')}</div><div class="wr"><input id="c" aria-label="Write to Neha" placeholder="Write a message" autocomplete="off"><button data-a="send">Send</button></div>`,
+  Music: () => { const [t, by] = TRACKS[S.track].split(', '), c = ['#5aa9ff', '#3fd0c9', '#ff7a2b'][S.track]; return `<div class="mu"><svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" fill="${c}"/>${[130, 104, 78, 52, 26].map((r, i) => `<circle cx="${[210, 90, 150][S.track]}" cy="${[90, 210, 150][S.track]}" r="${r}" fill="${i % 2 ? c : '#000'}"/>`).join('')}</svg><h4>${t}</h4><div class="sub">${by}</div><div class="pg"><i style="width:${[38, 12, 61][S.track]}%"></i></div><div class="mc"><button class="back" data-a="prev" aria-label="Previous track">${NEXT}</button><button data-a="toggle" aria-label="${S.playing ? 'Pause' : 'Play'}">${S.playing ? PAUSE : PLAY}</button><button data-a="next" aria-label="Next track">${NEXT}</button></div></div>` },
+  Camera: () => `<div class="cam">${shot(SCENES[S.shots.length % SCENES.length])}</div><div class="sh"><span class="sub">${S.shots.length ? S.shots.length + ' taken' : ''}</span><button data-a="snap" aria-label="Take a photo"></button><button data-a="open" data-v="Photos">Photos</button></div>`,
+  Photos: () => `<div class="scroll"><div class="ph">${[...S.shots, 'dune', 'leaf', 'snow', 'coral', 'rings', 'terrace', 'lava', 'ridge', 'bloom'].map(shot).join('')}</div></div>`,
+  Maps: () => `<div class="map"><svg viewBox="0 0 355 600" aria-hidden="true"><g fill="none" stroke="var(--l)" stroke-width="10"><path d="M-390 140L750 -10M-390 310L750 130M-390 490L750 280M-390 600L750 480M54 -110L106 710M186 -110L219 710M295 -110L335 710M-190 -110L-140 710M-60 -110L-20 710M410 -110L450 710M540 -110L570 710"/></g><path d="M-390 520C-250 420 -120 520 -10 480C90 440 150 500 230 460S330 420 370 430S600 480 750 400" fill="none" stroke="var(--c)" stroke-opacity=".3" stroke-width="26"/><path d="M92 505L82 405L204 382L196 217L313 199" fill="none" stroke="var(--c)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="92" cy="505" r="10" fill="var(--p)" stroke="var(--i)" stroke-width="5"/><path d="M313 199c-15-19-23-31-23-44a23 23 0 0 1 46 0c0 13-8 25-23 44z" fill="var(--c)"/><circle cx="313" cy="155" r="8" fill="var(--p)"/></svg></div><div class="rw"><span><b>Home</b><small>By the river road</small></span><em>12 min</em></div>`,
+  Notes: () => `<textarea id="n" aria-label="Note" spellcheck="false">${esc(S.note)}</textarea>`,
+  Calendar: () => { const d = new Date(), y = d.getFullYear(), m = d.getMonth(), off = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(); return `<div class="mo">${d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</div><div class="cg">${[...'MTWTFSS'].map((x) => `<span class="sub">${x}</span>`).join('')}${'<span></span>'.repeat(off)}${Array.from({ length: days }, (_, i) => `<span${i + 1 === d.getDate() ? ' class="now"' : ''}>${i + 1}</span>`).join('')}</div>${rows([['Dentist', 'Today', '4:30 pm'], ['Train to the coast', 'Friday', '7:40 am'], ['Dinner with Rahul', 'Saturday', '8 pm']])}` },
+  Weather: () => `<div class="wx">24°</div><div class="mo">Clear, with a light wind</div>${rows([['Today', 'Clear', '24° 13°'], ['Tomorrow', 'Clear', '25° 13°'], ['Day after', 'Some cloud', '22° 12°'], ['Then', 'Light rain', '19° 11°'], ['Later', 'Clear again', '23° 12°']])}`,
+  Phone: () => `<div class="dl" aria-live="polite">${esc(S.dial) || '<span class="sub">Type a number</span>'}</div><div class="pad">${[...'123456789*0#'].map((k) => `<button data-a="dial" data-v="${k}">${k}</button>`).join('')}</div><div class="cl"><button data-a="dial" data-v="del">Delete</button><button class="ok" data-a="call" data-v="">Call</button></div>`,
+  Contacts: () => rows(['Aarav Mehta', 'Isha Kapoor', 'Neha Rao', 'Rahul Sen', 'Tara Bose', 'Vikram Das'].map((n) => [n, '', 'Call', ['call', n]])),
+  Mail: () => rows([['Your ticket for Friday', 'Coast Rail', '9:12'], ['Your parcel arrives today', 'Parcel Post', '8:40'], ['Notes from Monday', 'Isha Kapoor', 'Mon'], ['The library newsletter', 'Town Library', 'Sun'], ['Your bill is ready', 'City Power', 'Sat']]),
+  Clock: () => `${rows([['Alarm', S.on ? 'On' : 'Off', ampm(S.alarm), ['flip', '']], ['Timer', S.timer ? 'Tap to stop' : 'Tap to start 5 minutes', S.timer ? `<span data-left>${left()}</span>` : '5:00', S.timer ? ['tool', 'stop'] : ['start', 5]]])}`,
+  Settings: () => rows([['Page colour', 'Changes this website too', white() ? 'White' : 'Black', ['page', white() ? 'black' : 'white']], ['Clock', 'Font, layout and colour', FACES[S.face][0], ['clock2', '']], ['Wi-Fi', 'Connected', 'On'], ['Battery', 'About a day left', '70%'], ['Screen time', 'Today', '2 h 48 min']]),
+  Browser: () => rows(NEWS.map(([t, , s]) => [t, s])),
+  Books: () => `<div class="scroll bk"><h4>The Lamp Keeper</h4><p>The lamp at the end of the pier had not been lit in eleven years, and still Mr Anand climbed the stairs to it every evening with a cloth and a tin of polish.</p><p>Nobody had asked him to. The harbour had a new light now, a white one on a steel pole that switched itself on. It never missed a night, and it never waved back.</p><p>On the first of December, a boat came in that was looking for the old one.</p></div>`,
+  Video: () => `<button class="vd" data-a="toggle2" aria-label="${S.film ? 'Pause' : 'Play'}">${shot('tide')}${S.film ? '' : PLAY}</button>${rows([['One hour of waves', 'Playing next: A walk in the hills', '1:00:00'], ['A walk in the hills', 'Slow Films', '24:10'], ['How rope is made', 'The Workshop', '11:52']])}`,
+  Shop: () => rows([['Desk lamp', 'In your basket', '₹1,450'], ['Linen shirt', 'Saved', '₹1,900'], ['Steel kettle', 'Saved', '₹1,250'], ['Notebook, set of three', 'Delivered', '₹360']]),
+  Files: () => rows([['Downloads', '14 files'], ['Documents', '32 files'], ['Ticket.pdf', 'Yesterday', '84 KB'], ['Pitch.apk', 'Today', '7 MB']]),
+  Wallet: () => rows([['Coast Rail', 'Friday, coach 4, seat 22', '7:40 am'], ['Town Library', 'Member card'], ['Cinema', 'Saturday, row F', '6:15 pm']]),
+  Recorder: () => rows([['Idea on the bus', 'Today', '0:42'], ['Rain on the roof', 'Sunday', '3:10'], ['Meeting', 'Friday', '28:05']]),
+}
+views.app = () => `<div class="top"><b>${S.app}</b>${glyph(S.app)}</div><div class="apx" style="--c:${tone(app(S.app)[1])}">${INSIDE[S.app]()}</div><button class="pill" data-a="home" aria-label="Home"><i></i></button>`
+const enter = { app: 'opens', apps: 'rise', clock: 'fadein', feed: 'fromleft', todo: 'fadein' }
 let shown = ''
 function draw() {
   const w = art[S.wall + (S.wide ? '_inner' : '_cover')], isHome = S.view === 'home', box = S.wide ? '0 0 780 866' : '0 0 411 960'
@@ -121,6 +150,7 @@ function draw() {
   screen.innerHTML = html
   if (same && keep) $('.scroll', screen).scrollTop = keep
   if (isHome) $$('.lay', screen).forEach(trim)
+  const chat = $('.chat', screen); if (chat) chat.scrollTop = chat.scrollHeight
   shown = S.view
 }
 /** Leaves out apps there is no whole row for, and a heading left with nothing under it. */
@@ -133,12 +163,28 @@ function trim(lay) {
 function go(v) { S.view = v; S.tool = ''; if (v === 'apps') S.q = ''; draw(); if (v === 'apps' || v === 'todo') $('input', screen)?.focus({ preventScroll: true }) }
 let hush
 function say(t) { $('.toast', screen)?.remove(); live.textContent = t; const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; screen.append(e); clearTimeout(hush); hush = setTimeout(() => e.remove(), 1500) }
-function open(n) { delete S.news[n]; S.recent = [n, ...S.recent.filter((x) => x !== n)]; if (S.pins.includes(n)) S.recent.shift(); go('home'); say('Opens ' + n) }
+function open(n) { delete S.news[n]; S.recent = [n, ...S.recent.filter((x) => x !== n)]; if (S.pins.includes(n)) S.recent.shift(); S.app = n; go('app'); live.textContent = n + ' is open. Swipe up from the bottom, or press Escape, to go home.' }
 function search() { $('#found', screen).innerHTML = found(); $('#found', screen).scrollTop = 0; const i = $('#q', screen); if (i.value !== S.q) i.value = S.q }
 function first() { const a = $('#found .gr button', screen); if (a) open(a.dataset.v) }
 function add() { const i = $('#t', screen), v = i.value.trim(); if (v) { S.todo.unshift([v.slice(0, 60), 0]); draw(); $('#t', screen).focus({ preventScroll: true }) } else go('home') }
 
+let answer = 0
+function send() {
+  const i = $('#c', screen), v = i.value.trim(); if (!v) return
+  S.chat.push([v.slice(0, 140), 1]); draw(); $('#c', screen).focus({ preventScroll: true }); clearTimeout(answer)
+  // Go home before she answers and the answer waits there, in colour.
+  answer = setTimeout(() => {
+    const t = ['See you soon', 'Perfect', 'Ha, all right'][S.chat.length % 3], here = S.view === 'app' && S.app === 'Messages'; S.chat.push([t, 0])
+    if (!here) { S.news.Messages = [1, 'Neha: ' + t]; if (S.view === 'home' && !down) draw(); return }
+    const typed = $('#c', screen).value, on = document.activeElement?.id === 'c'; draw(); $('#c', screen).value = typed; if (on) $('#c', screen).focus({ preventScroll: true })
+  }, 3500)
+}
+
 const acts = {
+  send, prev: () => { S.track = (S.track + TRACKS.length - 1) % TRACKS.length; S.playing = true; draw() },
+  snap: () => { S.shots.unshift(SCENES[S.shots.length % SCENES.length]); draw(); const f = document.createElement('div'); f.className = 'flash'; screen.append(f); setTimeout(() => f.remove(), 260) },
+  dial: (v) => { S.dial = v === 'del' ? S.dial.slice(0, -1) : (S.dial + v).slice(0, 13); draw() }, call: (v) => say(v || S.dial ? 'Calling ' + esc(v || S.dial) : 'Type a number first'),
+  flip: () => { S.on = !S.on; draw() }, page: (v) => change(() => { S.theme = v }), clock2: () => go('clock'), toggle2: () => { S.film = !S.film; draw() },
   home: () => go('home'), apps: () => go('apps'), todo: () => go('todo'), clock: () => go('clock'), add,
   open: (v) => open(v), say: (v) => { go('home'); say(v) }, wake: () => { S.locked = false; draw() },
   tool: (v) => { if (v === 'stop') { S.timer = 0; v = '' } S.tool = v; draw() }, start: (v) => { S.timer = Date.now() + v * 6e4; S.tool = ''; draw() },
@@ -162,7 +208,7 @@ addEventListener('pointerup', (e) => {
   const dx = e.clientX - down.x, dy = e.clientY - down.y, from = down.t; down = null
   if (S.locked) return
   if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) { if (dx > 0 && S.view === 'home') go('feed'); else if (dx < 0 && S.view === 'feed') go('home') }
-  else if (Math.abs(dy) > 45) { if (dy < 0 && S.view === 'home') go('apps'); else if (dy > 0 && S.view === 'apps' && !($('#found', screen)?.scrollTop)) go('home') }
+  else if (Math.abs(dy) > 45) { if (dy < 0 && S.view === 'home') go('apps'); else if (dy < 0 && S.view === 'app' && from.closest?.('.pill')) go('home'); else if (dy > 0 && S.view === 'apps' && !($('#found', screen)?.scrollTop)) go('home') }
   else if (!moved && S.view === 'home' && !from.closest?.('button')) { const n = performance.now(); if (n - tapAt < 350) { tapAt = 0; lock() } else tapAt = n }
 })
 function lock() { S.locked = true; draw(); live.textContent = 'Locked. Tap to wake.' }
@@ -176,9 +222,10 @@ screen.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && S.view !== 'home') return go('home')
   if (e.target.id === 'q' && e.key === 'Enter' && S.q) first()
   if (e.target.id === 't' && e.key === 'Enter') add()
+  if (e.target.id === 'c' && e.key === 'Enter') send()
   if (e.target.matches('.ck') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go('clock') }
 })
-screen.addEventListener('input', (e) => { if (e.target.id === 'q') { S.q = e.target.value; search() } })
+screen.addEventListener('input', (e) => { if (e.target.id === 'q') { S.q = e.target.value; search() } if (e.target.id === 'n') S.note = e.target.value })
 screen.addEventListener('contextmenu', (e) => { if (e.target.closest('.ck')) e.preventDefault() })
 
 /* ---- Beside the phone ---- */
@@ -190,7 +237,7 @@ $$('[data-do]').forEach((b) => b.addEventListener('click', async () => {
   const d = b.dataset.do; S.locked = false
   if (d === 'fold') {
     await load(S.wall, !S.wide); S.wide = !S.wide; b.innerHTML = S.wide ? '<b>Fold</b> the phone' : '<b>Unfold</b> the phone'; S.view = 'home'; fit(); draw()
-  } else if (d === 'lock') { S.view = 'home'; lock() } else go(d)
+  } else if (d === 'lock') { S.view = 'home'; lock() } else if (d === 'open') open('Messages'); else go(d)
   if (innerWidth < 1081) phone.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
 }))
 const walls = $('#walls'), pages = $('#pages')
