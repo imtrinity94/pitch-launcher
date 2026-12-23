@@ -118,7 +118,8 @@ class MainActivity : ComponentActivity(), Desk {
                 val scope = rememberCoroutineScope()
                 // Over the owner's picture the top bar is black, whatever the colour of the page.
                 val onPicture = m.screen == Screen.ADJUST || (m.screen == Screen.HOME && pager.currentPage == 1 && m.pic != null)
-                SideEffect { darkPills = !onPicture && !look.black; darkIcons = darkPills && !m.blackBar; icons() }
+                val blackBar = m.blackBar && !look.black
+                SideEffect { darkPills = !onPicture && !look.black; darkIcons = darkPills && !blackBar; icons() }
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen == Screen.ADJUST) m.stopPlacing() else if (m.screen != Screen.HOME) m.screen = Screen.HOME else scope.launch { pager.animateScrollToPage(1) } }
@@ -135,7 +136,7 @@ class MainActivity : ComponentActivity(), Desk {
                             if (page == 0) FeedPage(m, this@MainActivity, wide, pager.settledPage == 0) else HomeScreen(m, this@MainActivity, wide)
                         }
                     }
-                    if (m.blackBar && !look.black) BlackBar()
+                    if (blackBar) BlackBar()
                     m.held?.let { AppMenu(m, this@MainActivity, it) }
                 }
             }
