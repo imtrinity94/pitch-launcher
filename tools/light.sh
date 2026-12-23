@@ -31,6 +31,9 @@ adb shell input keyevent HOME; sleep 2; adb shell input swipe 900 2150 900 2150 
 adb shell input swipe 900 1900 900 1200 200; sleep 4; shot b7-white-search
 adb shell input keyevent HOME; sleep 2; adb shell input swipe 900 1950 900 1950 900; sleep 1; tap Wallpaper; shot b8-walls
 for w in ECLIPSE RIDGE CURRENT POPPY; do set_to WHITE DUNE $w; shot c-$w; done
+set_to WHITE DUNE CORAL; shot e1-coral
+adb shell input swipe 900 2150 900 2150 900; sleep 1; adb shell input swipe 540 1900 540 1000 400; sleep 2; shot e2-setting; tap "On black"; shot e3-chosen
+adb shell input keyevent HOME; sleep 2; shot e4-black-bar; adb shell input swipe 900 1900 900 1200 200; sleep 3; shot e5-black-bar-apps; adb shell input keyevent HOME; sleep 1
 adb shell wm size 1968x2184; sleep 4; adb shell input keyevent HOME; sleep 2; shot d-unfolded
 adb logcat -d -b crash > shots/crash.txt
 if grep -q $P shots/crash.txt; then cat shots/crash.txt; BAD=1; fi

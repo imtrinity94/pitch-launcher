@@ -2,8 +2,12 @@ package com.imtrinity94.pitch.ui
 
 import android.content.Context
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -162,6 +166,10 @@ fun Modifier.topBar(show: Boolean): Modifier {
         drawRect(Brush.verticalGradient(listOf(page, page.copy(alpha = 0f)), high, high + fade), Offset(0f, high), Size(size.width, fade))
     }
 }
+
+/** Black behind the phone's own time, signal and battery, whatever the page. */
+@Composable
+fun BlackBar() { Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Color.Black)) }
 
 @Composable
 fun WallPicture(name: WallName, modifier: Modifier) {

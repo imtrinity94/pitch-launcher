@@ -1,0 +1,2 @@
+- Fixed: on some phones, Samsung's among them, the phone's own time, signal and battery were white on the white page, so they could not be seen. Pitch now tells the phone in every way it can that the page is white.
+- If they still don't show, Settings has a new choice, Phone's top bar. On black puts them on a black strip.

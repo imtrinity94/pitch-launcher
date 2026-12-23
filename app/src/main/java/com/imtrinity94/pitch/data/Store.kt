@@ -59,6 +59,8 @@ class Store(context: Context) {
     var skipSetup: Boolean get() = flag("skipSetup", false); set(v) = flag("skipSetup", false, v)
     /** Apps kept off home. They stay in search and the full list. */
     var off: Set<String> get() = p.getStringSet("off", emptySet()).orEmpty().toSet(); set(v) = p.edit().putStringSet("off", v).apply()
+    /** White page only: the phone's own top bar stands on black, for phones that keep its icons white. */
+    var blackBar: Boolean get() = flag("blackBar", false); set(v) = flag("blackBar", false, v)
     /** Keep the phone's home wallpaper plain, in the page's colour. */
     var plain: Boolean get() = flag("plain", true); set(v) = flag("plain", true, v)
     /** The colour and screens already done, such as "black cover". A foldable can keep one wallpaper for each screen. */

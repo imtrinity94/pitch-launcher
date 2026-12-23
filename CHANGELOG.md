@@ -2,6 +2,11 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.7.2 (2026-12-23)
+
+- Fixed: on some phones, Samsung's among them, the phone's own time, signal and battery were white on the white page, so they could not be seen. Pitch now tells the phone in every way it can that the page is white.
+- If they still don't show, Settings has a new choice, Phone's top bar. On black puts them on a black strip.
+
 ## 0.7.1 (2026-12-23)
 
 - The news page now always follows Pitch: its typeface, its text size and its black or white page. Only the pictures keep the tones you set in The Hinge Times.

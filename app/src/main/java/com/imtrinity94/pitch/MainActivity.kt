@@ -48,6 +48,7 @@ import com.imtrinity94.pitch.data.Theme
 import com.imtrinity94.pitch.ui.AdjustScreen
 import com.imtrinity94.pitch.ui.AppMenu
 import com.imtrinity94.pitch.ui.AppsScreen
+import com.imtrinity94.pitch.ui.BlackBar
 import com.imtrinity94.pitch.ui.ClockScreen
 import com.imtrinity94.pitch.ui.Desk
 import com.imtrinity94.pitch.ui.FeedPage
@@ -94,6 +95,8 @@ class MainActivity : ComponentActivity(), Desk {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Some phones only believe a white page whose theme said so before the window was made.
+        if (!m.blackPage) setTheme(R.style.Theme_Pitch_White)
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         setContent {
@@ -115,7 +118,7 @@ class MainActivity : ComponentActivity(), Desk {
                 val scope = rememberCoroutineScope()
                 // Over the owner's picture the top bar is black, whatever the colour of the page.
                 val onPicture = m.screen == Screen.ADJUST || (m.screen == Screen.HOME && pager.currentPage == 1 && m.pic != null)
-                SideEffect { darkIcons = !onPicture && !look.black; icons() }
+                SideEffect { darkPills = !onPicture && !look.black; darkIcons = darkPills && !m.blackBar; icons() }
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen == Screen.ADJUST) m.stopPlacing() else if (m.screen != Screen.HOME) m.screen = Screen.HOME else scope.launch { pager.animateScrollToPage(1) } }
@@ -132,6 +135,7 @@ class MainActivity : ComponentActivity(), Desk {
                             if (page == 0) FeedPage(m, this@MainActivity, wide, pager.settledPage == 0) else HomeScreen(m, this@MainActivity, wide)
                         }
                     }
+                    if (m.blackBar && !look.black) BlackBar()
                     m.held?.let { AppMenu(m, this@MainActivity, it) }
                 }
             }
@@ -140,7 +144,13 @@ class MainActivity : ComponentActivity(), Desk {
 
     /** White icons on black, black icons on white. Set again on every return, as some phones forget it behind other apps. */
     private var darkIcons = false
-    private fun icons() { WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkIcons; isAppearanceLightNavigationBars = darkIcons } }
+    private var darkPills = false
+    @Suppress("DEPRECATION")
+    private fun icons() {
+        // Newer Android ignores this colour, but some phones still pick their icons by it.
+        window.statusBarColor = if (darkIcons) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
+        WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkIcons; isAppearanceLightNavigationBars = darkPills }
+    }
     override fun onResume() { super.onResume(); icons() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) icons() }
 

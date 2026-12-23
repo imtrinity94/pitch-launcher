@@ -158,6 +158,8 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Switch("Wallpaper", "Black and white pages each have nine of their own, or use your pictures. Text changes ink to stay readable", if (m.pic != null) "Yours" else m.wall(look.black).label) { m.screen = Screen.WALLS }
             Switch("Clock", "Font, layout, style, size and colour. You can also hold the clock on home", m.clock.face.label) { m.screen = Screen.CLOCK }
             Options("Colour", Theme.entries, m.theme, { it.label }) { m.choose(it) }
+            if (!look.black) Options("Phone's top bar", listOf(false, true), m.blackBar, { if (it) "On black" else "On white" }) { m.blackBar(it) }
+            if (!look.black) Say("If the phone's time, signal and battery don't show on the white page, choose On black.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
             Switch("Plain wallpaper", "Sets the phone's home wallpaper to the colour above, so no picture flashes past when apps open and close. Turning this off does not bring the old picture back.", if (m.plain) "On" else "Off") { m.togglePlain() }
             Options("All apps", AppLook.entries, m.appLook, { it.label }) { m.choose(it) }
             LaunchedEffect(Unit) { m.findPacks() }
