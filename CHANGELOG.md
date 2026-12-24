@@ -2,6 +2,11 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.2 (2026-12-24)
+
+- Back, and Done, on a page of Settings (Wallpaper, Font, Clock, Pinned apps) now go back to Settings, to the row you left, instead of home. If you opened the clock page by holding the clock on home, they still go home.
+- Fixed: what you touch now really fades a little. In 0.8.1 the grey box was gone, but the fade did not show.
+
 ## 0.8.1 (2026-12-24)
 
 - The phone's top bar follows Pitch's colour: dark time, signal and battery on the white page, white on the black page. On some phones they stayed white on white.

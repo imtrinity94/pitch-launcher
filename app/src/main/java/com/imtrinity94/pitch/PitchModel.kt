@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Process
 import android.text.format.DateFormat
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -198,6 +199,23 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     }
     private val watcher = apps.watch { pkg -> pkg?.let(apps::forget); reload() }
     override fun onCleared() { apps.unwatch(watcher) }
+
+    /** Kept while a page of Settings is open, so Back returns to the same row. */
+    var settingsAt = ScrollState(0); private set
+    private var clockFromHome = false
+
+    fun openSettings() { settingsAt = ScrollState(0); screen = Screen.SETTINGS }
+    fun openClock(fromHome: Boolean) { clockFromHome = fromHome; screen = Screen.CLOCK }
+
+    /** One step out: a page of Settings goes back to Settings, everything else to home. */
+    fun back() {
+        when (screen) {
+            Screen.ADJUST -> stopPlacing()
+            Screen.WALLS, Screen.FONTS, Screen.PINS -> screen = Screen.SETTINGS
+            Screen.CLOCK -> screen = if (clockFromHome) Screen.HOME else Screen.SETTINGS
+            else -> screen = Screen.HOME
+        }
+    }
 
     fun homePressed() { if (screen == Screen.ADJUST) stopPlacing(); screen = Screen.HOME; held = null; homePresses++ }
 

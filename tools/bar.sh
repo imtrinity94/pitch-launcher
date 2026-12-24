@@ -23,10 +23,21 @@ bar() { # name, dark or white icons
 adb logcat -c
 # Beside a name is the page: a long press there opens Settings. On the name it opens the app's menu, and a tap opens the app.
 set_to WHITE DUNE SNOW; shot tap-0-home
-XY=$(where Chrome); set -- $XY; [ -n "$2" ] || { echo "No Chrome on home"; BAD=1; set -- 200 1000; }
+XY=$(where Chrome); echo "at $XY"; set -- $XY; [ -n "$2" ] || { echo "No Chrome on home"; BAD=1; set -- 200 1000; }
 adb shell input swipe 850 $2 850 $2 900; sleep 2; shot tap-1-beside; [ -n "$(where "Default launcher")" ] || { echo "Long press beside a name did not open Settings"; BAD=1; }
-# While a finger is down, no box may lie over the name.
-adb shell input keyevent HOME; sleep 2; adb shell "input motionevent DOWN $1 $2; sleep 0.2; screencap -p /sdcard/press.png; input motionevent CANCEL $1 $2"; adb pull /sdcard/press.png shots/tap-3-press.png >/dev/null; sleep 1
+# Back from a page of Settings goes to Settings, and from there home. A clock held on home goes back home.
+seen() { [ -n "$(where "$1")" ] || { echo "$2"; BAD=1; }; }
+adb shell input keyevent HOME; sleep 2; adb shell input swipe 850 $2 850 $2 900; sleep 2
+for page in Wallpaper Font Clock "Pinned apps"; do
+  [ -n "$(where "$page")" ] || { adb shell input swipe 540 1700 540 1100 400; sleep 2; }
+  tap "$page"; sleep 1; seen Done "$page did not open"; adb shell input keyevent BACK; sleep 2; seen Settings "Back from $page left Settings"; seen Done "Back from $page went home"; shot back-"${page%% *}"
+done
+adb shell input keyevent BACK; sleep 2; seen "Set alarm" "Back from Settings did not go home"
+adb shell input swipe 400 300 400 300 900; sleep 2; shot back-held-clock; seen Done "Holding the clock did not open its page"; adb shell input keyevent BACK; sleep 2; seen "Set alarm" "Back from the held clock did not go home"
+# While a finger is down, what it touches is faded, with no box over it.
+adb shell input keyevent HOME; sleep 2; SA=$(where "Set alarm"); echo "alarm at $SA"; [ -n "$SA" ] || BAD=1
+adb shell "input motionevent DOWN $SA; sleep 1; screencap -p /sdcard/press.png; input motionevent UP $SA"; adb pull /sdcard/press.png shots/tap-3-press.png >/dev/null; sleep 1; shot tap-4-up
+adb shell "input swipe $SA $SA 5000 & sleep 1; for k in 1 2 3; do screencap -p /sdcard/h\$k.png; sleep 0.5; done; wait"; for k in 1 2 3; do adb pull /sdcard/h$k.png shots/tap-5-hold$k.png >/dev/null; done
 adb shell input keyevent HOME; sleep 2; adb shell input swipe $1 $2 $1 $2 900; sleep 2; shot tap-2-name; [ -n "$(where "App info")" ] || { echo "Long press on a name did not open its menu"; BAD=1; }
 adb shell input keyevent HOME; sleep 2; adb shell input tap 850 $2; sleep 2; adb shell dumpsys activity activities | grep -m1 topResumed | grep -q $P || { echo "A tap beside a name left home"; BAD=1; }
 adb shell input tap $1 $2; sleep 4; adb shell dumpsys activity activities | grep -m1 topResumed | grep -q chrome || { echo "A tap on a name did not open it"; BAD=1; }
