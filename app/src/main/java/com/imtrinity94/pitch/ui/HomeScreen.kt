@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -30,11 +31,14 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -198,7 +202,7 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
     val look = LocalLook.current
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
     var panel by remember(m.homePresses) { mutableStateOf(Panel.NONE) }
-    var pick by remember { mutableStateOf(390) }
+    var pick by remember { mutableStateOf(0) }
     val touch = LocalHapticFeedback.current
     HomeClock(m, Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.openClock(true) } }) })
     Say(SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(m.now)), date, Modifier.padding(top = 10.dp), FontWeight.Light, head = true)
@@ -208,7 +212,8 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
                 val next = m.alarm
                 val soon = next - m.now < 86_400_000L
                 Tap(if (next == 0L) "Set alarm" else "Alarm " + (if (soon) "" else SimpleDateFormat("EEE ", Locale.getDefault()).format(Date(next))) + clock(next, is24, true)) {
-                    if (next != 0L) Calendar.getInstance().apply { timeInMillis = next }.let { pick = it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+                    // A new alarm starts at the time it is now, also when another one is already set.
+                    Calendar.getInstance().let { pick = it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
                     panel = Panel.ALARM
                 }
                 Tap(if (m.timerEnd > 0) "Timer ${countdown(m)}" else "Start timer", Modifier.padding(start = 20.dp)) { panel = Panel.TIMER }
@@ -220,10 +225,10 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
                 Tap(if (m.timerEnd > 0) "Stop" else "Cancel", color = look.sub) { if (m.timerEnd > 0) m.stopTimer(); panel = Panel.NONE }
             }
             Panel.ALARM -> {
-                Choice("\u2212") { pick = (pick + 1435) % 1440 }
+                Turn("\u2212", "Earlier") { by -> pick = Day.step(pick, -by) }
                 val at = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, pick / 60); set(Calendar.MINUTE, pick % 60) }.timeInMillis
                 Say(clock(at, is24, true), 20.sp, weight = FontWeight.SemiBold)
-                Choice("+") { pick = (pick + 5) % 1440 }
+                Turn("+", "Later") { by -> pick = Day.step(pick, by) }
                 Tap("Set", Modifier.padding(end = 18.dp)) { panel = Panel.NONE; desk.alarm(pick) }
                 Tap("Clock app", Modifier.weight(1f), color = look.sub) { panel = Panel.NONE; desk.clockApp() }
                 Tap("Cancel", color = look.sub) { panel = Panel.NONE }
@@ -235,6 +240,24 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
 
 @Composable
 private fun Choice(text: String, onClick: () -> Unit) = Box(Modifier.size(46.dp).clickable(role = Role.Button, onClick = onClick), Alignment.Center) { Say(text, 18.sp, weight = FontWeight.SemiBold) }
+
+/** A tap moves five minutes. Held down it keeps going, after an hour in half hours, so any time of day is a few seconds away. */
+@Composable
+private fun Turn(text: String, label: String, step: (Int) -> Unit) {
+    val touched = remember { MutableInteractionSource() }
+    val down by touched.collectIsPressedAsState()
+    val go by rememberUpdatedState(step)
+    var ran by remember { mutableStateOf(false) }
+    LaunchedEffect(down) {
+        if (!down) return@LaunchedEffect
+        ran = false
+        delay(450)
+        ran = true
+        repeat(12) { go(5); delay(90) }
+        while (true) { go(30); delay(170) }
+    }
+    Box(Modifier.size(46.dp).clickable(touched, LocalIndication.current, role = Role.Button, onClickLabel = label) { if (!ran) go(5); ran = false }, Alignment.Center) { Say(text, 18.sp, weight = FontWeight.SemiBold) }
+}
 
 /** Counts down by the second, and only while a timer runs. */
 @Composable

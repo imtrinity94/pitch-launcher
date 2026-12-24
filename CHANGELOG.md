@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.3
+
+- Set alarm starts at the time it is now, not at 6:30 or at the alarm you already have. The first tap on + or − goes to the next full five minutes, and holding either one runs through the day.
+
 ## 0.8.2 (2026-12-24)
 
 - Back, and Done, on a page of Settings (Wallpaper, Font, Clock, Pinned apps) now go back to Settings, to the row you left, instead of home. If you opened the clock page by holding the clock on home, they still go home.
