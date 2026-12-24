@@ -177,7 +177,7 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Switch("Pictures in the feed", "Fetched from each story's own site, in the tones set in The Hinge Times", if (m.pictures) "On" else "Off") { m.togglePictures() }
             val kept = m.installed.filter { it.key in m.off }
             if (kept.isNotEmpty()) { Say("Kept off home", 14.sp, Modifier.padding(top = 22.dp), color = look.sub); kept.forEach { a -> Switch(a.label, "", "Show") { m.keepOff(a) } } }
-            Say("Pitch ${desk.version()}", 14.sp, Modifier.padding(top = 24.dp), color = look.sub, italic = true)
+            Say("Pitch ${desk.version()}", 14.sp, Modifier.padding(top = 24.dp), color = look.sub, italic = true, lines = 8, line = 20.sp)
         }
     }
 }
