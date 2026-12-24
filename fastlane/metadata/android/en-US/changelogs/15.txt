@@ -1,1 +1,2 @@
 Set alarm starts at the time it is now, and any minute can be set. Tap the hour or the minutes, then + or −. Hold to move quickly.
+The top bar keeps its dark text on the white page after you come back from other apps.

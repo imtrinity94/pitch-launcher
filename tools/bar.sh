@@ -50,11 +50,10 @@ tap Snow; sleep 5; lock whole-3-snow; grep -c . shots/wallpaper.txt
 for n in no yes; do
   adb shell cmd uimode night $n; sleep 2
   set_to WHITE DUNE SNOW; bar $n-1-white dark; sleep 12; bar $n-2-later dark
-  adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 3; adb shell input keyevent HOME; sleep 1; adb logcat -d -s PitchBar | wc -l; sleep 4; bar $n-3-back dark; adb logcat -d -s PitchBar | wc -l
+  adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 3; adb shell input keyevent HOME; sleep 5; bar $n-3-back dark
   adb shell input swipe 900 2150 900 2150 900; sleep 2; shot $n-4-menu; adb shell input swipe 540 1900 540 900 400; sleep 2
   tap Black; sleep 2; bar $n-5-black white; tap White; sleep 2; bar $n-6-white dark
   for i in 1 2 3 4 5; do adb shell input swipe 540 2000 540 500 150; done; sleep 2; shot $n-7-check; adb shell input keyevent HOME; sleep 2; bar $n-8-home dark
 done
 adb logcat -d -b crash > shots/crash.txt; if grep -q $P shots/crash.txt; then cat shots/crash.txt; BAD=1; fi
-adb logcat -d -s PitchBar | tee shots/sent.txt | tail -40
 exit $BAD

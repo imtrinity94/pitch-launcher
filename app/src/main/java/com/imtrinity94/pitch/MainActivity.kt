@@ -158,7 +158,6 @@ class MainActivity : ComponentActivity(), Desk {
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkIcons; isAppearanceLightNavigationBars = darkIcons }
     }
     private var again: Job? = null
-    private var sent = 0
 
     /**
      * Asking for dark icons when they were already asked for sends nothing, so a phone that lost them behind another app never
@@ -176,7 +175,6 @@ class MainActivity : ComponentActivity(), Desk {
                     WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
                     delay(60)
                 } finally { icons() }
-                sent++; android.util.Log.i("PitchBar", "sent again $sent")
             }
         }
     }
@@ -245,15 +243,6 @@ class MainActivity : ComponentActivity(), Desk {
     }
 
     override fun uninstall(a: AppItem) { if (!start(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", a.pkg, null)).putExtra(Intent.EXTRA_USER, a.user))) say("${a.label} could not be uninstalled") }
-    override fun version(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty() + barCheck()
-
-    /** Test builds only: what Pitch asked for, and what the phone may be choosing by instead. */
-    private fun barCheck(): String = runCatching {
-        val w = android.app.WallpaperManager.getInstance(this)
-        fun wall(which: Int) = runCatching { w.getWallpaperColors(which)?.let { "#%06X".format(it.primaryColor.toArgb() and 0xFFFFFF) + if (Build.VERSION.SDK_INT >= 31) (if (it.colorHints and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0) " light" else " dark") else "" } }.getOrNull() ?: "unknown"
-        val night = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        "\nTop bar check. Asked: ${if (darkIcons) "dark" else "white"}. Set: ${if (WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars) "dark" else "white"}. Sent again: $sent" +
-            "\nHome wallpaper ${wall(android.app.WallpaperManager.FLAG_SYSTEM)}, lock ${wall(android.app.WallpaperManager.FLAG_LOCK)}, plain ${m.plain}, whole ${m.whole}, dark mode $night, Android ${Build.VERSION.SDK_INT}"
-    }.getOrDefault("")
+    override fun version(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
     override fun say(s: String) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show() }
 }
