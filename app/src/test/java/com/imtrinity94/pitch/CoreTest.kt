@@ -139,6 +139,6 @@ class CoreTest {
 
     @Test fun alarmSteps() {
         assertEquals(listOf(465, 460, 465, 480, 450), listOf(Day.step(463, 5), Day.step(463, -5), Day.step(460, 5), Day.step(463, 30), Day.step(463, -30)))
-        assertEquals(455, Day.step(460, -5)); assertEquals(0, Day.step(1438, 5)); assertEquals(1435, Day.step(0, -5)); assertEquals(1410, Day.step(0, -30))
+        assertEquals(464, Day.step(463, 1)); assertEquals(1439, Day.step(0, -1)); assertEquals(455, Day.step(460, -5)); assertEquals(0, Day.step(1438, 5)); assertEquals(1435, Day.step(0, -5)); assertEquals(1410, Day.step(0, -30))
     }
 }

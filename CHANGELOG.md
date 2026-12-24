@@ -4,7 +4,8 @@ All notable changes to Pitch. Newest first.
 
 ## 0.8.3
 
-- Set alarm starts at the time it is now, not at 6:30 or at the alarm you already have. The first tap on + or − goes to the next full five minutes, and holding either one runs through the day.
+- Set alarm starts at the time it is now, not at 6:30 or at the alarm you already have.
+- Any minute can be set: + and − move the minutes one by one, or the hour once you tap it. The part they move is underlined. Hold them to run on, and tap am or pm to switch.
 
 ## 0.8.2 (2026-12-24)
 

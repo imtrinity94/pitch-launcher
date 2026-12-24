@@ -203,6 +203,7 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
     var panel by remember(m.homePresses) { mutableStateOf(Panel.NONE) }
     var pick by remember { mutableStateOf(0) }
+    var hours by remember { mutableStateOf(false) }
     val touch = LocalHapticFeedback.current
     HomeClock(m, Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.openClock(true) } }) })
     Say(SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(m.now)), date, Modifier.padding(top = 10.dp), FontWeight.Light, head = true)
@@ -214,7 +215,7 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
                 Tap(if (next == 0L) "Set alarm" else "Alarm " + (if (soon) "" else SimpleDateFormat("EEE ", Locale.getDefault()).format(Date(next))) + clock(next, is24, true)) {
                     // A new alarm starts at the time it is now, also when another one is already set.
                     Calendar.getInstance().let { pick = it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
-                    panel = Panel.ALARM
+                    hours = false; panel = Panel.ALARM
                 }
                 Tap(if (m.timerEnd > 0) "Timer ${countdown(m)}" else "Start timer", Modifier.padding(start = 20.dp)) { panel = Panel.TIMER }
                 Say(Day.spent(m.screenTime), 15.sp, Modifier.weight(1f).padding(start = 12.dp), color = look.sub, italic = true, style = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.End))
@@ -225,12 +226,18 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
                 Tap(if (m.timerEnd > 0) "Stop" else "Cancel", color = look.sub) { if (m.timerEnd > 0) m.stopTimer(); panel = Panel.NONE }
             }
             Panel.ALARM -> {
-                Turn("\u2212", "Earlier") { by -> pick = Day.step(pick, -by) }
-                val at = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, pick / 60); set(Calendar.MINUTE, pick % 60) }.timeInMillis
-                Say(clock(at, is24, true), 20.sp, weight = FontWeight.SemiBold)
-                Turn("+", "Later") { by -> pick = Day.step(pick, by) }
-                Tap("Set", Modifier.padding(end = 18.dp)) { panel = Panel.NONE; desk.alarm(pick) }
-                Tap("Clock app", Modifier.weight(1f), color = look.sub) { panel = Panel.NONE; desk.clockApp() }
+                // Plus and minus move the underlined part: single minutes, or whole hours.
+                val move = { way: Int, count: Int -> pick = if (hours) Math.floorMod(pick + 60 * way, 1440) else Day.step(pick, if (count < 10) way else 5 * way) }
+                val at = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, pick / 60); set(Calendar.MINUTE, pick % 60) }.time
+                fun part(form: String) = SimpleDateFormat(form, Locale.getDefault()).format(at)
+                Turn("\u2212", if (hours) "One hour earlier" else "One minute earlier") { move(-1, it) }
+                Part(part(if (is24) "HH" else "h"), "Change the hour", hours) { hours = true }
+                Say(":", 20.sp, weight = FontWeight.SemiBold)
+                Part(part("mm"), "Change the minutes", !hours) { hours = false }
+                if (!is24) Part(part("a").lowercase(), "Morning or afternoon", false) { pick = (pick + 720) % 1440 }
+                Turn("+", if (hours) "One hour later" else "One minute later") { move(1, it) }
+                Tap("Set", Modifier.padding(end = 14.dp)) { panel = Panel.NONE; desk.alarm(pick) }
+                Tap("Clock", Modifier.weight(1f), color = look.sub) { panel = Panel.NONE; desk.clockApp() }
                 Tap("Cancel", color = look.sub) { panel = Panel.NONE }
             }
         }
@@ -241,7 +248,14 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
 @Composable
 private fun Choice(text: String, onClick: () -> Unit) = Box(Modifier.size(46.dp).clickable(role = Role.Button, onClick = onClick), Alignment.Center) { Say(text, 18.sp, weight = FontWeight.SemiBold) }
 
-/** A tap moves five minutes. Held down it keeps going, after an hour in half hours, so any time of day is a few seconds away. */
+/** One part of the alarm's time. The line under it says that plus and minus move this part. */
+@Composable
+private fun Part(text: String, label: String, on: Boolean, choose: () -> Unit) =
+    Box(Modifier.fillMaxHeight().widthIn(min = 32.dp).clickable(role = Role.Button, onClickLabel = label, onClick = choose), Alignment.Center) {
+        Say(text, 20.sp, weight = FontWeight.SemiBold, style = androidx.compose.ui.text.TextStyle(textDecoration = if (on) androidx.compose.ui.text.style.TextDecoration.Underline else null))
+    }
+
+/** A tap is one step. Held down it keeps going, and [step] is told how many steps came before. */
 @Composable
 private fun Turn(text: String, label: String, step: (Int) -> Unit) {
     val touched = remember { MutableInteractionSource() }
@@ -253,10 +267,10 @@ private fun Turn(text: String, label: String, step: (Int) -> Unit) {
         ran = false
         delay(450)
         ran = true
-        repeat(12) { go(5); delay(90) }
-        while (true) { go(30); delay(170) }
+        var count = 0
+        while (true) { go(count++); delay(150) }
     }
-    Box(Modifier.size(46.dp).clickable(touched, LocalIndication.current, role = Role.Button, onClickLabel = label) { if (!ran) go(5); ran = false }, Alignment.Center) { Say(text, 18.sp, weight = FontWeight.SemiBold) }
+    Box(Modifier.size(40.dp, 46.dp).clickable(touched, LocalIndication.current, role = Role.Button, onClickLabel = label) { if (!ran) go(0); ran = false }, Alignment.Center) { Say(text, 18.sp, weight = FontWeight.SemiBold) }
 }
 
 /** Counts down by the second, and only while a timer runs. */

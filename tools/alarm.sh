@@ -17,13 +17,18 @@ where() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell ca
 tap() { XY=$(where "$1"); [ -n "$XY" ] && adb shell input tap $XY || { echo "No \"$1\" on screen"; BAD=1; }; sleep 1; }
 adb logcat -c
 set_to WHITE DUNE SNOW
-time_now() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -oiE 'text="[0-9]+:[0-9]+ [ap]m"' | head -1; }
+dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | tr '>' '\n'; }
+time_now() { dump | grep -oE 'text="[^"]+"' | cut -d'"' -f2 | grep -A5 -- "−" | sed -n 2,5p | tr -d '\n'; }
+at() { dump | grep -E "text=\"$1\"" | sed -n "${2:-1}p" | grep -oE 'bounds="[^"]*"' | tr -c '0-9\n' ' ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
 echo "phone says $(adb shell date '+%l:%M %p')"; tap "Set alarm"; echo "starts at $(time_now)"; shot alarm-1-start
-P1=$(where "+"); M1=$(where "−")
-adb shell input tap $P1; sleep 1; echo "one tap on +: $(time_now)"; adb shell input tap $P1; sleep 1; echo "two: $(time_now)"
-adb shell input tap $M1; sleep 1; echo "one tap on -: $(time_now)"
-adb shell input swipe $P1 $P1 1200; sleep 1; echo "+ held 1.2 s: $(time_now)"; adb shell input swipe $P1 $P1 4000; sleep 1; echo "+ held 4 s: $(time_now)"; shot alarm-2-held
-adb shell input swipe $M1 $M1 2500; sleep 1; echo "- held 2.5 s: $(time_now)"
-tap Cancel; tap "Set alarm"; echo "opened again: $(time_now)"; tap Set; sleep 3; shot alarm-3-set; adb shell input keyevent HOME; sleep 3; shot alarm-4-home
+P1=$(at "[+]"); M1=$(at "−"); set -- $M1; Y=$2; AP=$(at "[ap]m"); set -- $M1 $P1; HX=$(( $1 + 105 ))
+echo "minus $M1, plus $P1, am $AP, hour $HX $Y"
+say() { sleep 1; echo "$1: $(time_now)"; }
+adb shell input tap $P1; say "+ once"; adb shell input tap $M1; adb shell input tap $M1; say "- twice"
+adb shell input swipe $P1 $P1 1500; say "+ held 1.5 s"; adb shell input swipe $P1 $P1 3500; say "+ held 3.5 s"
+adb shell input tap $HX $Y; sleep 1; shot alarm-2-hour; adb shell input tap $P1; say "hour, + once"; adb shell input swipe $M1 $M1 2000; say "hour, - held 2 s"
+adb shell input tap $AP; say "am or pm"; T=$(time_now)
+tap Set; sleep 4; shot alarm-3-set; adb shell input keyevent HOME; sleep 3; shot alarm-4-home; echo "set $T, home says $(dump | grep -oE 'text="Alarm[^"]*"')"
+[ -n "$(at 'Alarm.*')" ] && { adb shell input tap $(at 'Alarm.*'); sleep 1; echo "opened again: $(time_now)"; }
 adb logcat -d -b crash > shots/crash.txt; if grep -q $P shots/crash.txt; then cat shots/crash.txt; BAD=1; fi
 exit $BAD
