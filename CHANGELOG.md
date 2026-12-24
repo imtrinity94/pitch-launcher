@@ -5,6 +5,7 @@ All notable changes to Pitch. Newest first.
 ## 0.8.1
 
 - The phone's top bar follows Pitch's colour: dark time, signal and battery on the white page, white on the black page. On some phones they stayed white on white.
+- The first setting is now called Default launcher (it was Home app), so it is easier to find.
 
 ## 0.8.0 (2026-12-23)
 

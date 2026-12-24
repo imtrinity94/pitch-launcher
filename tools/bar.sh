@@ -16,7 +16,7 @@ shot() { adb exec-out screencap -p > shots/$1.png; }
 where() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | tr '>' '\n' | grep "text=\"$1\"" | head -1 | grep -oE 'bounds="[^"]*"' | tr -c '0-9\n' ' ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
 tap() { XY=$(where "$1"); [ -n "$XY" ] && adb shell input tap $XY || { echo "No \"$1\" on screen"; BAD=1; }; sleep 1; }
 bar() { # name, dark or white icons
-  shot $1; A=$(adb shell dumpsys window | grep -A60 "$P/$P.MainActivity" | grep -o "apr=[A-Z_ ]*" | head -1); echo "$1 wants $2: $A" | tee -a shots/bar.txt
+  shot $1; A=$(adb shell dumpsys window windows | grep -A40 "Window #.*$P/$P.MainActivity" | grep -o "apr=[A-Z_ ]*" | head -1); echo "$1 wants $2: $A" | tee -a shots/bar.txt
   if [ $2 = dark ]; then [[ $A == *LIGHT_STATUS_BARS* ]] || BAD=1; else [[ $A != *LIGHT_STATUS_BARS* ]] || BAD=1; fi
 }
 adb logcat -c

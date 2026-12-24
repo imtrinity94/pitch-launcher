@@ -143,7 +143,7 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Settings", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.screen = Screen.HOME } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            Switch("Home app", if (m.isHome) "Pitch opens when you go home" else "Make Pitch the phone's home screen", if (m.isHome) "On" else "Set") { desk.askHome() }
+            Switch("Default launcher", if (m.isHome) "Pitch opens when you go home. Tap to choose another launcher" else "Make Pitch your home screen", if (m.isHome) "On" else "Set") { desk.askHome() }
             Switch("Recent apps and screen time", "Needs usage access. It stays on this phone.", if (m.usageAllowed) "On" else "Allow") { desk.askUsage() }
             Switch("Notifications", "Needs notification access. They are shown, never saved or sent.", if (m.notesAllowed) "On" else "Allow") { desk.askNotes() }
             if (!m.usageAllowed || !m.notesAllowed) {
