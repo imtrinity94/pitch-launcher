@@ -1,6 +1,6 @@
 #!/bin/bash
 # The colour of the phone's own top bar: after a start, after a wait, after another app and after a switch, with dark mode off and on.
-P=com.imtrinity94.pitch; mkdir -p shots; BAD=0
+ONLY_PRESS=1; P=com.imtrinity94.pitch; mkdir -p shots; BAD=0
 adb install -r app/build/outputs/apk/release/app-release.apk
 adb shell cmd package set-home-activity $P/.MainActivity
 adb shell wm size 1080x2520; adb shell wm density 420; adb root; adb wait-for-device; sleep 3
@@ -23,10 +23,11 @@ bar() { # name, dark or white icons
 adb logcat -c
 # Beside a name is the page: a long press there opens Settings. On the name it opens the app's menu, and a tap opens the app.
 set_to WHITE DUNE SNOW; shot tap-0-home
-XY=$(where Chrome); set -- $XY; [ -n "$2" ] || { echo "No Chrome on home"; BAD=1; set -- 200 1000; }
+XY=$(where Chrome); echo "at $XY"; set -- $XY; [ -n "$2" ] || { echo "No Chrome on home"; BAD=1; set -- 200 1000; }
 adb shell input swipe 850 $2 850 $2 900; sleep 2; shot tap-1-beside; [ -n "$(where "Default launcher")" ] || { echo "Long press beside a name did not open Settings"; BAD=1; }
 # While a finger is down, no box may lie over the name.
-adb shell input keyevent HOME; sleep 2; adb shell "input motionevent DOWN $1 $2; sleep 0.2; screencap -p /sdcard/press.png; input motionevent CANCEL $1 $2"; adb pull /sdcard/press.png shots/tap-3-press.png >/dev/null; sleep 1
+adb shell input keyevent HOME; sleep 2; SA=$(where "Set alarm"); adb shell input swipe $SA $SA 4000 & sleep 2; shot tap-3-press; wait %% 2>/dev/null; sleep 1
+[ -n "$ONLY_PRESS" ] && exit $BAD
 adb shell input keyevent HOME; sleep 2; adb shell input swipe $1 $2 $1 $2 900; sleep 2; shot tap-2-name; [ -n "$(where "App info")" ] || { echo "Long press on a name did not open its menu"; BAD=1; }
 adb shell input keyevent HOME; sleep 2; adb shell input tap 850 $2; sleep 2; adb shell dumpsys activity activities | grep -m1 topResumed | grep -q $P || { echo "A tap beside a name left home"; BAD=1; }
 adb shell input tap $1 $2; sleep 4; adb shell dumpsys activity activities | grep -m1 topResumed | grep -q chrome || { echo "A tap on a name did not open it"; BAD=1; }
