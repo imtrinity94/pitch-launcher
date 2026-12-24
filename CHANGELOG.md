@@ -2,7 +2,7 @@
 
 All notable changes to Pitch. Newest first.
 
-## 0.8.4
+## 0.8.4 (2026-12-24)
 
 - Unfolded, the apps you usually open at this hour are on the left, under To do, where "On screen today" was. Recent apps have the right side to themselves. Your total screen time still stands beside the timer.
 - Unfolded, To do shows up to six tasks when there is room, and never pushes the usual apps off the page. The rest are one tap away under "more".
