@@ -237,7 +237,7 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
                 if (!is24) Part(part("a").lowercase(), "Morning or afternoon", false, Alignment.Center) { pick = (pick + 720) % 1440 }
                 Turn("+", if (hours) "One hour later" else "One minute later") { move(1, it) }
                 Tap("Set", Modifier.padding(end = 14.dp)) { panel = Panel.NONE; desk.alarm(pick) }
-                Tap("Clock app", Modifier.weight(1f), color = look.sub) { panel = Panel.NONE; desk.clockApp() }
+                Tap("Clock", Modifier.weight(1f), color = look.sub) { panel = Panel.NONE; desk.clockApp() }
                 Tap("Cancel", color = look.sub) { panel = Panel.NONE }
             }
         }

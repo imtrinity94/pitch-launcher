@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.LockService
@@ -170,7 +171,9 @@ class MainActivity : ComponentActivity(), Desk {
     override fun alarm(minuteOfDay: Int) {
         // The phone's own clock app keeps and rings the alarm.
         val i = Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, minuteOfDay / 60).putExtra(AlarmClock.EXTRA_MINUTES, minuteOfDay % 60).putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-        if (!start(i)) say("No clock app took the alarm")
+        if (!start(i)) { say("No clock app took the alarm"); return }
+        // The clock app needs a moment before the phone knows of the alarm.
+        lifecycleScope.launch { repeat(5) { delay(600); m.tick() } }
     }
     override fun clockApp() { if (!start(Intent(AlarmClock.ACTION_SHOW_ALARMS))) say("No clock app found") }
 
