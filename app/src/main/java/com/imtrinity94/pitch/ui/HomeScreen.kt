@@ -394,6 +394,6 @@ private fun Line(m: PitchModel, desk: Desk, a: AppItem, info: String, height: an
         if (playing != null) {
             Control(if (playing.on) PAUSE else PLAY, if (playing.on) "Pause" else "Play", height) { if (!m.swiping) Player.toggle() }
             Control(NEXT, "Next", height) { if (!m.swiping) Player.next() }
-        } else if (news != null) Box(press.widthIn(min = 40.dp), Alignment.CenterEnd) { Say("${news.count}", 18.sp, weight = FontWeight.Medium, color = c, italic = true) }
+        } else if (news != null) Box(press.widthIn(min = 40.dp), Alignment.CenterEnd) { Say("${news.count}\u202F", 18.sp, weight = FontWeight.Medium, color = c, italic = true) }
     }
 }
