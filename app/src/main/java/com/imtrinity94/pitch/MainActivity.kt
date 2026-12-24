@@ -22,6 +22,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -57,6 +58,7 @@ import com.imtrinity94.pitch.ui.LocalLook
 import com.imtrinity94.pitch.ui.LocalType
 import com.imtrinity94.pitch.ui.Look
 import com.imtrinity94.pitch.ui.PinsScreen
+import com.imtrinity94.pitch.ui.Press
 import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
 import com.imtrinity94.pitch.ui.WallsScreen
@@ -125,7 +127,7 @@ class MainActivity : ComponentActivity(), Desk {
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen == Screen.ADJUST) m.stopPlacing() else if (m.screen != Screen.HOME) m.screen = Screen.HOME else scope.launch { pager.animateScrollToPage(1) } }
-                CompositionLocalProvider(LocalLook provides look, LocalType provides m.letters.type) {
+                CompositionLocalProvider(LocalLook provides look, LocalType provides m.letters.type, LocalIndication provides Press) {
                     when (m.screen) {
                         Screen.APPS -> AppsScreen(m, this@MainActivity, wide)
                         Screen.WALLS -> WallsScreen(m, this@MainActivity, wide)
