@@ -216,14 +216,6 @@ class MainActivity : ComponentActivity(), Desk {
     }
 
     override fun uninstall(a: AppItem) { if (!start(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", a.pkg, null)).putExtra(Intent.EXTRA_USER, a.user))) say("${a.label} could not be uninstalled") }
-    override fun version(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty() + barCheck()
-
-    /** Test builds only: what Pitch asked for, and what the phone may be choosing by instead. */
-    private fun barCheck(): String = runCatching {
-        val night = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val c = if (Build.VERSION.SDK_INT >= 31) android.app.WallpaperManager.getInstance(this).getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM) else null
-        val wall = c?.let { "#%06X".format(it.primaryColor.toArgb() and 0xFFFFFF) + if (Build.VERSION.SDK_INT >= 31 && it.colorHints and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0) " light" else " dark" } ?: "unknown"
-        "\nTop bar: asked for ${if (darkIcons) "dark" else "white"}, set ${if (WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars) "dark" else "white"}"+"\nPhone wallpaper: $wall, dark mode ${if (night) "on" else "off"}, Android ${Build.VERSION.SDK_INT}"
-    }.getOrDefault("")
+    override fun version(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
     override fun say(s: String) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show() }
 }
