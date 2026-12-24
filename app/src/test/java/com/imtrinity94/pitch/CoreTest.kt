@@ -136,4 +136,9 @@ class CoreTest {
     @Test fun iconColoursAreEven() {
         for (c in listOf(0x36314F, 0xFAB530, 0x157537, 0x0AAAF3)) { val x = 1.05 / (Tone.light(Tone.even(c, false)) + 0.05); assertTrue("$x", x in 3.6..6.8) }
     }
+
+    @Test fun alarmSteps() {
+        assertEquals(listOf(465, 460, 465, 480, 450), listOf(Day.step(463, 5), Day.step(463, -5), Day.step(460, 5), Day.step(463, 30), Day.step(463, -30)))
+        assertEquals(464, Day.step(463, 1)); assertEquals(1439, Day.step(0, -1)); assertEquals(455, Day.step(460, -5)); assertEquals(0, Day.step(1438, 5)); assertEquals(1435, Day.step(0, -5)); assertEquals(1410, Day.step(0, -30))
+    }
 }

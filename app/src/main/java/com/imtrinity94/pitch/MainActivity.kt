@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.LockService
@@ -63,6 +64,7 @@ import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
 import com.imtrinity94.pitch.ui.WallsScreen
 import com.imtrinity94.pitch.ui.type
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -123,7 +125,7 @@ class MainActivity : ComponentActivity(), Desk {
                 val scope = rememberCoroutineScope()
                 // Over the owner's picture the top bar is black, whatever the colour of the page.
                 val onPicture = m.screen == Screen.ADJUST || (m.screen == Screen.HOME && pager.currentPage == 1 && m.pic != null)
-                SideEffect { darkIcons = !onPicture && !look.black; icons() }
+                SideEffect { val was = darkIcons; darkIcons = !onPicture && !look.black; if (darkIcons != was) askAgain() else if (again?.isActive != true) icons() }
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen != Screen.HOME) m.back() else scope.launch { pager.animateScrollToPage(1) } }
@@ -155,8 +157,29 @@ class MainActivity : ComponentActivity(), Desk {
         window.statusBarColor = if (darkIcons) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkIcons; isAppearanceLightNavigationBars = darkIcons }
     }
-    override fun onResume() { super.onResume(); icons() }
-    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) icons() }
+    private var again: Job? = null
+
+    /**
+     * Asking for dark icons when they were already asked for sends nothing, so a phone that lost them behind another app never
+     * hears of it. Asking for white ones for a moment first makes the second ask count. White on white, that moment is not seen.
+     */
+    private fun askAgain() {
+        icons()
+        again?.cancel()
+        if (!darkIcons) return
+        again = lifecycleScope.launch {
+            for (wait in longArrayOf(250, 2500)) {
+                delay(wait)
+                if (!darkIcons) return@launch
+                try {
+                    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+                    delay(60)
+                } finally { icons() }
+            }
+        }
+    }
+    override fun onResume() { super.onResume(); askAgain() }
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) askAgain() }
 
     private fun appear() { m.isHome = isDefaultHome(); m.appear() }
 
@@ -170,7 +193,9 @@ class MainActivity : ComponentActivity(), Desk {
     override fun alarm(minuteOfDay: Int) {
         // The phone's own clock app keeps and rings the alarm.
         val i = Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, minuteOfDay / 60).putExtra(AlarmClock.EXTRA_MINUTES, minuteOfDay % 60).putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-        if (!start(i)) say("No clock app took the alarm")
+        if (!start(i)) { say("No clock app took the alarm"); return }
+        // The clock app needs a moment before the phone knows of the alarm.
+        lifecycleScope.launch { repeat(5) { delay(600); m.tick() } }
     }
     override fun clockApp() { if (!start(Intent(AlarmClock.ACTION_SHOW_ALARMS))) say("No clock app found") }
 

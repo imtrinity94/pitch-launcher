@@ -9,6 +9,9 @@ enum class Move { SHOW, HIDE, OFF }
 data class Step(val pkg: String, val cls: String, val move: Move, val at: Long)
 
 object Day {
+    /** The next full [by] minutes after [at], or before it when [by] is negative, round the clock. */
+    fun step(at: Int, by: Int): Int = Math.floorMod(if (by > 0) (at / by + 1) * by else ((at - by - 1) / -by - 1) * -by, 1440)
+
     /** Time each app was in front between [from] and [now]. [steps] may start earlier, so an app already open at [from] counts. */
     fun screenTime(steps: List<Step>, from: Long, now: Long): Map<String, Long> {
         val out = HashMap<String, Long>()
