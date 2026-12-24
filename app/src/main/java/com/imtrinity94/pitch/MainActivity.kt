@@ -6,6 +6,7 @@ import android.app.SearchManager
 import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
@@ -104,6 +105,7 @@ class MainActivity : ComponentActivity(), Desk {
         val black = m.blackPage
         setTheme(if (black) R.style.Theme_Pitch else R.style.Theme_Pitch_White)
         super.onCreate(savedInstanceState)
+        runCatching { contentResolver.registerContentObserver(android.provider.Settings.System.getUriFor("need_dark_statusbar"), false, watch) }
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         setContent {
@@ -167,16 +169,6 @@ class MainActivity : ComponentActivity(), Desk {
         icons()
         again?.cancel()
         if (!darkIcons) return
-        again = lifecycleScope.launch {
-            for (wait in longArrayOf(250, 2500)) {
-                delay(wait)
-                if (!darkIcons) return@launch
-                try {
-                    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
-                    delay(60)
-                } finally { icons() }
-            }
-        }
     }
     override fun onResume() { super.onResume(); askAgain() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) askAgain() }
@@ -243,6 +235,21 @@ class MainActivity : ComponentActivity(), Desk {
     }
 
     override fun uninstall(a: AppItem) { if (!start(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", a.pkg, null)).putExtra(Intent.EXTRA_USER, a.user))) say("${a.label} could not be uninstalled") }
-    override fun version(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+    override fun version(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty() + barCheck()
+
+    /** Test build only. Samsung keeps its own choice for the home screen's top bar in the system settings, judged by the phone's wallpaper. */
+    private val changes = ArrayDeque<String>()
+    private fun samsung(name: String) = runCatching { android.provider.Settings.System.getString(contentResolver, name) ?: "none" }.getOrElse { "not readable" }
+    private val watch = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        override fun onChange(self: Boolean) { changes.addLast(java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date()) + "=" + samsung("need_dark_statusbar")); while (changes.size > 4) changes.removeFirst() }
+    }
+    private fun barCheck(): String = runCatching {
+        val w = android.app.WallpaperManager.getInstance(this)
+        fun wall(which: Int) = runCatching { w.getWallpaperColors(which)?.let { "#%06X".format(it.primaryColor.toArgb() and 0xFFFFFF) + if (Build.VERSION.SDK_INT >= 31) (if (it.colorHints and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0) " light" else " dark") else "" } }.getOrNull() ?: "unknown"
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        "\nTop bar check, no refresh. Pitch asks: ${if (darkIcons) "dark" else "white"}. Phone's choice: bar ${samsung("need_dark_statusbar")}, text ${samsung("need_dark_font")}, bottom ${samsung("need_dark_navigationbar")} (1 is dark). Changed: ${changes.joinToString(" ").ifEmpty { "no" }}" +
+            "\nHome wallpaper ${wall(android.app.WallpaperManager.FLAG_SYSTEM)}, lock ${wall(android.app.WallpaperManager.FLAG_LOCK)}, plain ${m.plain}, whole ${m.whole}, dark mode $night, Android ${Build.VERSION.SDK_INT}"
+    }.getOrDefault("")
+    override fun onDestroy() { runCatching { contentResolver.unregisterContentObserver(watch) }; super.onDestroy() }
     override fun say(s: String) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show() }
 }
