@@ -27,6 +27,12 @@ adb shell input swipe 850 $2 850 $2 900; sleep 2; shot tap-1-beside; [ -n "$(whe
 adb shell input keyevent HOME; sleep 2; adb shell input swipe $1 $2 $1 $2 900; sleep 2; shot tap-2-name; [ -n "$(where "App info")" ] || { echo "Long press on a name did not open its menu"; BAD=1; }
 adb shell input keyevent HOME; sleep 2; adb shell input tap 850 $2; sleep 2; adb shell dumpsys activity activities | grep -m1 topResumed | grep -q $P || { echo "A tap beside a name left home"; BAD=1; }
 adb shell input tap $1 $2; sleep 4; adb shell dumpsys activity activities | grep -m1 topResumed | grep -q chrome || { echo "A tap on a name did not open it"; BAD=1; }
+# The chosen wallpaper on the whole phone.
+lock() { adb shell input keyevent SLEEP; sleep 2; adb shell input keyevent WAKEUP; sleep 3; shot $1; adb shell wm dismiss-keyguard; sleep 2; }
+set_to WHITE DUNE POPPY; lock whole-0-before
+adb shell input swipe 850 2150 850 2150 900; sleep 2; adb shell input swipe 540 1900 540 1000 400; sleep 2; tap Wallpaper; tap "Whole phone"; sleep 5; shot whole-1-walls
+adb shell dumpsys wallpaper | head -60 > shots/wallpaper.txt; lock whole-2-lock
+tap Snow; sleep 5; lock whole-3-snow; grep -c . shots/wallpaper.txt
 for n in no yes; do
   adb shell cmd uimode night $n; sleep 2
   set_to WHITE DUNE SNOW; bar $n-1-white dark; sleep 12; bar $n-2-later dark

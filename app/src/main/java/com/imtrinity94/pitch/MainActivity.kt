@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity(), Desk {
             }
             BoxWithConstraints(Modifier.fillMaxSize().background(look.page)) {
                 val wide = maxWidth >= 600.dp
-                LaunchedEffect(look.black, wide, m.isHome, m.plain) { m.backdrop(look.black, wide) }
+                LaunchedEffect(look.black, wide, m.isHome, m.plain, m.whole, m.pic, m.wall(look.black)) { m.backdrop(look.black, wide) }
                 // Left to right: The Hinge Times, home.
                 val pager = rememberPagerState(1) { 2 }
                 val scope = rememberCoroutineScope()

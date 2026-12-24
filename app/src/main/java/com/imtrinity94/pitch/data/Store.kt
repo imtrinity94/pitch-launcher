@@ -68,6 +68,8 @@ class Store(context: Context) {
     var off: Set<String> get() = p.getStringSet("off", emptySet()).orEmpty().toSet(); set(v) = p.edit().putStringSet("off", v).apply()
     /** Keep the phone's home wallpaper plain, in the page's colour. */
     var plain: Boolean get() = flag("plain", true); set(v) = flag("plain", true, v)
+    /** Pitch's wallpaper on the phone's home and lock screens too. */
+    var whole: Boolean get() = flag("whole", false); set(v) = flag("whole", false, v)
     /** The colour and screens already done, such as "black cover". A foldable can keep one wallpaper for each screen. */
     var painted: Set<String> get() = p.getStringSet("painted", emptySet()).orEmpty().toSet(); set(v) = p.edit().putStringSet("painted", v).apply()
     /** Pinned apps, in the owner's order. */
