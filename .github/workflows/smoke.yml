@@ -4,7 +4,7 @@ name: Smoke test
 on:
   workflow_dispatch:
     inputs:
-      script: { description: "What to run", default: "tools/smoke.sh", type: choice, options: [ tools/smoke.sh, tools/arcticons.sh, tools/light.sh, tools/symbols.sh, tools/photo.sh, tools/fonts.sh, tools/bar.sh, tools/alarm.sh ] }
+      script: { description: "What to run", default: "tools/smoke.sh", type: choice, options: [ tools/smoke.sh, tools/arcticons.sh, tools/light.sh, tools/symbols.sh, tools/photo.sh, tools/fonts.sh, tools/bar.sh, tools/alarm.sh, tools/wide.sh ] }
 
 permissions:
   contents: write

@@ -311,10 +311,6 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     val screenTime: Long get() = spent.values.sum()
     fun spentOn(a: AppItem): String = if (a.user == Process.myUserHandle()) Day.spent(spent[a.pkg] ?: 0) else ""
-    fun topApps(): List<Pair<String, String>> = spent.entries.sortedByDescending { it.value }.take(5).mapNotNull { (p, ms) ->
-        val name = installed.firstOrNull { it.pkg == p }?.label; val t = Day.spent(ms)
-        if (name == null || t.isEmpty()) null else name to t
-    }
 
     fun open(a: AppItem): Boolean {
         val ok = apps.open(a)

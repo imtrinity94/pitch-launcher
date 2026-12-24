@@ -6,6 +6,7 @@ import android.app.SearchManager
 import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
@@ -64,7 +65,6 @@ import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
 import com.imtrinity94.pitch.ui.WallsScreen
 import com.imtrinity94.pitch.ui.type
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -125,7 +125,7 @@ class MainActivity : ComponentActivity(), Desk {
                 val scope = rememberCoroutineScope()
                 // Over the owner's picture the top bar is black, whatever the colour of the page.
                 val onPicture = m.screen == Screen.ADJUST || (m.screen == Screen.HOME && pager.currentPage == 1 && m.pic != null)
-                SideEffect { val was = darkIcons; darkIcons = !onPicture && !look.black; if (darkIcons != was) askAgain() else if (again?.isActive != true) icons() }
+                SideEffect { darkIcons = !onPicture && !look.black; if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) icons() }
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen != Screen.HOME) m.back() else scope.launch { pager.animateScrollToPage(1) } }
@@ -157,29 +157,23 @@ class MainActivity : ComponentActivity(), Desk {
         window.statusBarColor = if (darkIcons) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkIcons; isAppearanceLightNavigationBars = darkIcons }
     }
-    private var again: Job? = null
-
     /**
      * Asking for dark icons when they were already asked for sends nothing, so a phone that lost them behind another app never
-     * hears of it. Asking for white ones for a moment first makes the second ask count. White on white, that moment is not seen.
+     * hears of it. So the ask is dropped while Pitch is out of sight and made anew on every return, which always counts and is never seen.
      */
-    private fun askAgain() {
-        icons()
-        again?.cancel()
-        if (!darkIcons) return
-        again = lifecycleScope.launch {
-            for (wait in longArrayOf(250, 2500)) {
-                delay(wait)
-                if (!darkIcons) return@launch
-                try {
-                    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
-                    delay(60)
-                } finally { icons() }
-            }
-        }
+    private fun forget() { if (darkIcons) WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false }
+    override fun onStart() { super.onStart(); icons() }
+    override fun onStop() { super.onStop(); forget() }
+    override fun onResume() { super.onResume(); icons() }
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) icons() }
+
+    /** Folding or unfolding does not stop Pitch, so here the ask is dropped for one frame, while the screens change over. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val view = window.decorView
+        forget()
+        view.postOnAnimation { view.postOnAnimation { if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) icons() } }
     }
-    override fun onResume() { super.onResume(); askAgain() }
-    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) askAgain() }
 
     private fun appear() { m.isHome = isDefaultHome(); m.appear() }
 
