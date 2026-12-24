@@ -7,10 +7,11 @@ adb shell wm size 1080x2520; adb shell wm density 420; adb root; adb wait-for-de
 F=/data/data/$P/shared_prefs/pitch.xml
 adb shell appops set $P GET_USAGE_STATS allow
 set_to() { # todo count, clock layout
-  adb shell am force-stop $P; T=""; for i in $(seq 1 $1); do T="${T}0Task number $i&#10;"; done
-  printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="theme">WHITE</string><string name="wallLight">SNOW</string><string name="todo">%s</string><boolean name="skipSetup" value="true" /></map>\n' "$T" > /tmp/p.xml
+  T=""; for i in $(seq 1 $1); do T="${T}0Task number $i&#10;"; done
+  printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="theme">WHITE</string><string name="wallLight">SNOW</string><string name="todo">%s</string><boolean name="skipSetup" value="true" /><int name="blink" value="%s" /></map>\n' "$T" "${2:-1}" > /tmp/p.xml
   adb push /tmp/p.xml /data/local/tmp/p.xml >/dev/null
-  adb shell "mkdir -p /data/data/$P/shared_prefs; cp /data/local/tmp/p.xml $F; chown -R \$(stat -c %U:%G /data/data/$P) /data/data/$P/shared_prefs; restorecon -R /data/data/$P/shared_prefs"
+  # Android starts a home app again at once, and it would write over the new file. So stop, copy and stop in one go.
+  adb shell "am force-stop $P; mkdir -p /data/data/$P/shared_prefs; cp /data/local/tmp/p.xml $F; chown -R \$(stat -c %U:%G /data/data/$P) /data/data/$P/shared_prefs; restorecon -R /data/data/$P/shared_prefs; am force-stop $P"
   adb shell input keyevent HOME; sleep 5; adb shell input keyevent HOME; sleep 2
 }
 shot() { adb exec-out screencap -p > shots/$1.png; }
@@ -26,7 +27,6 @@ film() {
   adb shell input keyevent HOME; sleep 5; adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 3
   adb shell screenrecord --time-limit 8 --bit-rate 12000000 /sdcard/$1.mp4 & sleep 1.5; adb shell input keyevent HOME; wait $!; sleep 1; adb pull /sdcard/$1.mp4 shots/$1.mp4 >/dev/null
 }
-film bar-new
-curl -sSL -o /tmp/old.apk https://github.com/imtrinity94/pitch-launcher/releases/download/v0.8.3/Pitch-0.8.3.apk && adb install -r -d /tmp/old.apk && adb shell cmd package set-home-activity $P/.MainActivity && set_to 2 && film bar-old
+for b in 0 1 60; do set_to 2 $b; film bar-$b; done
 adb logcat -d -b crash > shots/crash.txt; if grep -q $P shots/crash.txt; then cat shots/crash.txt; BAD=1; fi
 exit $BAD
