@@ -96,13 +96,16 @@ class MainActivity : ComponentActivity(), Desk {
     override fun askPicture() { if (runCatching { picture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.isFailure) say("No picture chooser found") }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Some phones choose the top bar's colour by the theme the window was made with, so a white page needs a light one.
+        val black = m.blackPage
+        setTheme(if (black) R.style.Theme_Pitch else R.style.Theme_Pitch_White)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         setContent {
             val dark = isSystemInDarkTheme()
             val look = remember(m.theme, dark) { Look(m.theme == Theme.BLACK || (m.theme == Theme.PHONE && dark)) }
-            LaunchedEffect(look.black) { m.page(look.black) }
+            LaunchedEffect(look.black) { m.page(look.black); if (look.black != black) recreate() }
             LaunchedEffect(look) { window.setBackgroundDrawable(ColorDrawable(if (look.black) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())) }
             LaunchedEffect(Unit) {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -144,7 +147,12 @@ class MainActivity : ComponentActivity(), Desk {
 
     /** White icons on black, black icons on white. Set again on every return, as some phones forget it behind other apps. */
     private var darkIcons = false
-    private fun icons() { WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkIcons; isAppearanceLightNavigationBars = darkIcons } }
+    @Suppress("DEPRECATION")
+    private fun icons() {
+        // Android 15 and newer ignore this colour, but some phones still pick their icons by it.
+        window.statusBarColor = if (darkIcons) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
+        WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkIcons; isAppearanceLightNavigationBars = darkIcons }
+    }
     override fun onResume() { super.onResume(); icons() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) icons() }
 
@@ -208,6 +216,14 @@ class MainActivity : ComponentActivity(), Desk {
     }
 
     override fun uninstall(a: AppItem) { if (!start(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", a.pkg, null)).putExtra(Intent.EXTRA_USER, a.user))) say("${a.label} could not be uninstalled") }
-    override fun version(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+    override fun version(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty() + barCheck()
+
+    /** Test builds only: what Pitch asked for, and what the phone may be choosing by instead. */
+    private fun barCheck(): String = runCatching {
+        val night = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val c = if (Build.VERSION.SDK_INT >= 31) android.app.WallpaperManager.getInstance(this).getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM) else null
+        val wall = c?.let { "#%06X".format(it.primaryColor.toArgb() and 0xFFFFFF) + if (Build.VERSION.SDK_INT >= 31 && it.colorHints and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0) " light" else " dark" } ?: "unknown"
+        "\nTop bar: asked for ${if (darkIcons) "dark" else "white"}, set ${if (WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars) "dark" else "white"}"+"\nPhone wallpaper: $wall, dark mode ${if (night) "on" else "off"}, Android ${Build.VERSION.SDK_INT}"
+    }.getOrDefault("")
     override fun say(s: String) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show() }
 }

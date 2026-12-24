@@ -146,7 +146,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun inkSymbols(v: Boolean) { symbolInk = v; store.symbolInk = v; dress(true) }
     /** The icon pack in use is drawn in lines of one colour. */
     var linePack by mutableStateOf(false); private set
-    private var blackPage = store.theme == Theme.BLACK || (store.theme == Theme.PHONE && app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+    var blackPage = store.theme == Theme.BLACK || (store.theme == Theme.PHONE && app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES); private set
     /** The page changed colour, so the icons are drawn again for it. */
     fun page(black: Boolean) { if (black != blackPage) { blackPage = black; dress(true) } }
     fun findPacks() { viewModelScope.launch { packs = withContext(Dispatchers.IO) { IconPack.installed(context) } } }

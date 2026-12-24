@@ -1,0 +1,32 @@
+#!/bin/bash
+# The colour of the phone's own top bar: after a start, after a wait, after another app and after a switch, with dark mode off and on.
+P=com.imtrinity94.pitch; mkdir -p shots; BAD=0
+adb install -r app/build/outputs/apk/release/app-release.apk
+adb shell cmd package set-home-activity $P/.MainActivity
+adb shell wm size 1080x2520; adb shell wm density 420; adb root; adb wait-for-device; sleep 3
+F=/data/data/$P/shared_prefs/pitch.xml
+set_to() { # theme black-wall white-wall
+  adb shell am force-stop $P
+  printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="theme">%s</string><string name="wall">%s</string><string name="wallLight">%s</string><boolean name="skipSetup" value="true" /></map>\n' "$1" "$2" "$3" > /tmp/p.xml
+  adb push /tmp/p.xml /data/local/tmp/p.xml >/dev/null
+  adb shell "mkdir -p /data/data/$P/shared_prefs; cp /data/local/tmp/p.xml $F; chown -R \$(stat -c %U:%G /data/data/$P) /data/data/$P/shared_prefs; restorecon -R /data/data/$P/shared_prefs"
+  adb shell input keyevent HOME; sleep 6; adb shell input keyevent HOME; sleep 2
+}
+shot() { adb exec-out screencap -p > shots/$1.png; }
+where() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | tr '>' '\n' | grep "text=\"$1\"" | head -1 | grep -oE 'bounds="[^"]*"' | tr -c '0-9\n' ' ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
+tap() { XY=$(where "$1"); [ -n "$XY" ] && adb shell input tap $XY || { echo "No \"$1\" on screen"; BAD=1; }; sleep 1; }
+bar() { # name, dark or white icons
+  shot $1; A=$(adb shell dumpsys window | grep -A60 "$P/$P.MainActivity" | grep -o "apr=[A-Z_ ]*" | head -1); echo "$1 wants $2: $A" | tee -a shots/bar.txt
+  if [ $2 = dark ]; then [[ $A == *LIGHT_STATUS_BARS* ]] || BAD=1; else [[ $A != *LIGHT_STATUS_BARS* ]] || BAD=1; fi
+}
+adb logcat -c
+for n in no yes; do
+  adb shell cmd uimode night $n; sleep 2
+  set_to WHITE DUNE SNOW; bar $n-1-white dark; sleep 12; bar $n-2-later dark
+  adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 3; adb shell input keyevent HOME; sleep 5; bar $n-3-back dark
+  adb shell input swipe 900 2150 900 2150 900; sleep 2; shot $n-4-menu; adb shell input swipe 540 1900 540 900 400; sleep 2
+  tap Black; sleep 2; bar $n-5-black white; tap White; sleep 2; bar $n-6-white dark
+  for i in 1 2 3 4 5; do adb shell input swipe 540 2000 540 500 150; done; sleep 2; shot $n-7-check; adb shell input keyevent HOME; sleep 2; bar $n-8-home dark
+done
+adb logcat -d -b crash > shots/crash.txt; if grep -q $P shots/crash.txt; then cat shots/crash.txt; BAD=1; fi
+exit $BAD

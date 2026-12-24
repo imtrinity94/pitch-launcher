@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.1
+
+- The phone's top bar follows Pitch's colour: dark time, signal and battery on the white page, white on the black page. On some phones they stayed white on white.
+
 ## 0.8.0 (2026-12-23)
 
 - Ten font styles for the whole of Pitch: home, search, settings and the news page. Three use one font (Pitch, Clean, Terminal) and seven pair two (Engineer, Editorial, Novel, Fashion, Round, Poster, Wide). Choose one under Settings, Font.
