@@ -20,6 +20,13 @@ bar() { # name, dark or white icons
   if [ $2 = dark ]; then [[ $A == *LIGHT_STATUS_BARS* ]] || BAD=1; else [[ $A != *LIGHT_STATUS_BARS* ]] || BAD=1; fi
 }
 adb logcat -c
+# Beside a name is the page: a long press there opens Settings. On the name it opens the app's menu, and a tap opens the app.
+set_to WHITE DUNE SNOW; shot tap-0-home
+XY=$(where Chrome); set -- $XY; [ -n "$2" ] || { echo "No Chrome on home"; BAD=1; set -- 200 1000; }
+adb shell input swipe 850 $2 850 $2 900; sleep 2; shot tap-1-beside; [ -n "$(where "Default launcher")" ] || { echo "Long press beside a name did not open Settings"; BAD=1; }
+adb shell input keyevent HOME; sleep 2; adb shell input swipe $1 $2 $1 $2 900; sleep 2; shot tap-2-name; [ -n "$(where "App info")" ] || { echo "Long press on a name did not open its menu"; BAD=1; }
+adb shell input keyevent HOME; sleep 2; adb shell input tap 850 $2; sleep 2; adb shell dumpsys activity activities | grep -m1 topResumed | grep -q $P || { echo "A tap beside a name left home"; BAD=1; }
+adb shell input tap $1 $2; sleep 4; adb shell dumpsys activity activities | grep -m1 topResumed | grep -q chrome || { echo "A tap on a name did not open it"; BAD=1; }
 for n in no yes; do
   adb shell cmd uimode night $n; sleep 2
   set_to WHITE DUNE SNOW; bar $n-1-white dark; sleep 12; bar $n-2-later dark
