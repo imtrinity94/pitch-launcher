@@ -5,6 +5,7 @@ All notable changes to Pitch. Newest first.
 ## 0.8.5 (2026-12-24)
 
 - The phone's top bar can be read on the white page again. 0.8.4 lost its dark text on some phones, so this goes back to the way 0.8.3 did it. It may blink for a moment when you come back to Pitch.
+- No more black or white band behind the top bar. A wallpaper or photo now reaches the top of the screen, with only a soft haze behind the time and battery.
 
 ## 0.8.4 (2026-12-24)
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -190,17 +191,20 @@ fun Modifier.over(wall: Ground?): Modifier {
     }
 }
 
-/** Keeps the phone's own time, signal and battery readable: they always stand on the page's plain colour, never on a picture. */
+/** Keeps the phone's own time, signal and battery readable over a picture: the page's colour lies over its top like a haze, thinning out with no edge. */
 @Composable
 fun Modifier.topBar(show: Boolean): Modifier {
     if (!show) return this
-    val page = LocalLook.current.page
-    val high = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
-    val fade = with(LocalDensity.current) { 12.dp.toPx() }
+    val look = LocalLook.current
+    val most = if (look.black) 0.6f else 0.75f
+    val high = WindowInsets.statusBars.getTop(LocalDensity.current) * 1.8f
+    val haze = remember(look, high) {
+        // Eased at both ends, as a straight fade shows where it starts and stops.
+        Brush.verticalGradient(*Array(13) { val t = it / 12f; t to look.page.copy(alpha = most * (1 - t * t * (3 - 2 * t))) }, startY = 0f, endY = high.coerceAtLeast(1f))
+    }
     return drawWithContent {
         drawContent()
-        drawRect(page, size = Size(size.width, high))
-        drawRect(Brush.verticalGradient(listOf(page, page.copy(alpha = 0f)), high, high + fade), Offset(0f, high), Size(size.width, fade))
+        drawRect(haze, size = Size(size.width, high))
     }
 }
 

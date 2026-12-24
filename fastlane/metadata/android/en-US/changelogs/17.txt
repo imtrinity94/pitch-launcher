@@ -1,1 +1,2 @@
 The phone's top bar can be read on the white page again, as in 0.8.3. It may blink for a moment when you come back to Pitch.
+Wallpapers now reach the top of the screen, with no band behind the top bar.
