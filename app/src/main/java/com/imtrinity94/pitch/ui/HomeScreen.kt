@@ -231,13 +231,13 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
                 val at = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, pick / 60); set(Calendar.MINUTE, pick % 60) }.time
                 fun part(form: String) = SimpleDateFormat(form, Locale.getDefault()).format(at)
                 Turn("\u2212", if (hours) "One hour earlier" else "One minute earlier") { move(-1, it) }
-                Part(part(if (is24) "HH" else "h"), "Change the hour", hours) { hours = true }
-                Say(":", 20.sp, weight = FontWeight.SemiBold)
-                Part(part("mm"), "Change the minutes", !hours) { hours = false }
-                if (!is24) Part(part("a").lowercase(), "Morning or afternoon", false) { pick = (pick + 720) % 1440 }
+                Part(part(if (is24) "HH" else "h"), "Change the hour", hours, Alignment.CenterEnd) { hours = true }
+                Say(":", 20.sp, Modifier.padding(horizontal = 1.dp), weight = FontWeight.SemiBold)
+                Part(part("mm"), "Change the minutes", !hours, Alignment.CenterStart) { hours = false }
+                if (!is24) Part(part("a").lowercase(), "Morning or afternoon", false, Alignment.Center) { pick = (pick + 720) % 1440 }
                 Turn("+", if (hours) "One hour later" else "One minute later") { move(1, it) }
                 Tap("Set", Modifier.padding(end = 14.dp)) { panel = Panel.NONE; desk.alarm(pick) }
-                Tap("Clock", Modifier.weight(1f), color = look.sub) { panel = Panel.NONE; desk.clockApp() }
+                Tap("Clock app", Modifier.weight(1f), color = look.sub) { panel = Panel.NONE; desk.clockApp() }
                 Tap("Cancel", color = look.sub) { panel = Panel.NONE }
             }
         }
@@ -250,8 +250,8 @@ private fun Choice(text: String, onClick: () -> Unit) = Box(Modifier.size(46.dp)
 
 /** One part of the alarm's time. The line under it says that plus and minus move this part. */
 @Composable
-private fun Part(text: String, label: String, on: Boolean, choose: () -> Unit) =
-    Box(Modifier.fillMaxHeight().widthIn(min = 32.dp).clickable(role = Role.Button, onClickLabel = label, onClick = choose), Alignment.Center) {
+private fun Part(text: String, label: String, on: Boolean, side: Alignment, choose: () -> Unit) =
+    Box(Modifier.fillMaxHeight().widthIn(min = 32.dp).clickable(role = Role.Button, onClickLabel = label, onClick = choose), side) {
         Say(text, 20.sp, weight = FontWeight.SemiBold, style = androidx.compose.ui.text.TextStyle(textDecoration = if (on) androidx.compose.ui.text.style.TextDecoration.Underline else null))
     }
 
