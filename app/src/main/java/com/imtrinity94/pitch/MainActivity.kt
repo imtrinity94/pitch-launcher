@@ -125,7 +125,7 @@ class MainActivity : ComponentActivity(), Desk {
                 val scope = rememberCoroutineScope()
                 // Over the owner's picture the top bar is black, whatever the colour of the page.
                 val onPicture = m.screen == Screen.ADJUST || (m.screen == Screen.HOME && pager.currentPage == 1 && m.pic != null)
-                SideEffect { darkIcons = !onPicture && !look.black; icons() }
+                SideEffect { val was = darkIcons; darkIcons = !onPicture && !look.black; if (darkIcons != was) askAgain() else if (again?.isActive != true) icons() }
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen != Screen.HOME) m.back() else scope.launch { pager.animateScrollToPage(1) } }
@@ -176,7 +176,7 @@ class MainActivity : ComponentActivity(), Desk {
                     WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
                     delay(60)
                 } finally { icons() }
-                sent++
+                sent++; android.util.Log.i("PitchBar", "sent again $sent")
             }
         }
     }
