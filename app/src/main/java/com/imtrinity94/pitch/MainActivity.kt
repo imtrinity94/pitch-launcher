@@ -171,10 +171,10 @@ class MainActivity : ComponentActivity(), Desk {
             for (wait in longArrayOf(250, 2500)) {
                 delay(wait)
                 if (!darkIcons) return@launch
-                try {
-                    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
-                    delay(60)
-                } finally { icons() }
+                val view = window.decorView
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+                // White for a single frame: long enough to be sent, too short for the phone's own fade to show it.
+                view.postOnAnimation { view.postOnAnimation { icons() } }
             }
         }
     }

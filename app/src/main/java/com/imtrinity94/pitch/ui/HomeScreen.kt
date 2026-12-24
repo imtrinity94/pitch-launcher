@@ -151,13 +151,15 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
             },
     ) {
         Column(Modifier.fillMaxSize().topBar(wall != null).over(wall).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 14.dp)) {
-            if (wide) Row(Modifier.weight(1f), Arrangement.spacedBy(48.dp)) {
-                BoxWithConstraints(Modifier.weight(1f).clipToBounds()) {
-                    val tall = maxHeight > 620.dp
-                    Column { Top(m, desk, 26.sp); Todo(m, if (tall) 4 else 2); if (tall) Spent(m) }
+            if (wide) BoxWithConstraints(Modifier.weight(1f)) { Row(Modifier.fillMaxSize(), Arrangement.spacedBy(48.dp)) {
+                // Recent apps on the right and the usual ones on the left, once there is something recent and the height for it.
+                val tall = this@BoxWithConstraints.maxHeight > 560.dp
+                val split = tall && m.recent.isNotEmpty()
+                Box(Modifier.weight(1f).clipToBounds()) {
+                    Column { Top(m, desk, 26.sp); if (split) TodoAndUsual(m, desk, Modifier.weight(1f)) else Todo(m, if (tall) 4 else 2) }
                 }
-                Lists(m, desk, Modifier.weight(1f))
-            } else {
+                Lists(m, desk, Modifier.weight(1f), split)
+            } } else {
                 Top(m, desk); Todo(m, if (m.named.size > 2) 2 else 3); Lists(m, desk, Modifier.weight(1f))
             }
             if (m.docked.isNotEmpty()) { if (flat) Dock(m, desk) else Box(Modifier.height(DOCK_HIGH)) }
@@ -310,25 +312,42 @@ fun Task(text: String, done: Boolean, size: androidx.compose.ui.unit.TextUnit, h
     }
 }
 
+/** The left half of an unfolded page, below the clock: tasks, then the apps usually opened at this hour. Many tasks never push the apps out. */
 @Composable
-private fun Spent(m: PitchModel) {
-    val look = LocalLook.current
-    val top = remember(m.spent, m.installed) { m.topApps() }
-    if (top.isEmpty()) return
-    Say("On screen today", 14.sp, Modifier.padding(top = 24.dp, bottom = 6.dp), color = look.sub)
-    top.forEach { (name, t) -> Row(Modifier.fillMaxWidth().height(36.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say(name, 17.sp, Modifier.weight(1f)); Say(t, 17.sp, color = look.sub) } }
+private fun TodoAndUsual(m: PitchModel, desk: Desk, modifier: Modifier) {
+    val row = rowHeight()
+    BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
+        val usual = m.usual.filter { it.first !in m.recent.take(m.recents) }
+        val least = if (usual.isEmpty()) 0.dp else 36.dp + row * minOf(3, usual.size)
+        val most = ((maxHeight - 40.dp - least) / 40.dp).toInt().coerceIn(2, 6)
+        val tasks = minOf(most, m.todo.count { !it.second })
+        val apps = ((maxHeight - 40.dp - 40.dp * tasks - 36.dp) / row).toInt().coerceIn(0, 6)
+        Column { Todo(m, most); Usual(m, desk, usual.take(apps), row) }
+    }
 }
 
 @Composable
-private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier) {
-    val look = LocalLook.current
-    val row = 44.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
+private fun rowHeight() = 44.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
+
+@Composable
+private fun Usual(m: PitchModel, desk: Desk, apps: List<Pair<AppItem, String>>, row: androidx.compose.ui.unit.Dp) {
+    if (apps.isEmpty()) return
+    val is24 = DateFormat.is24HourFormat(LocalContext.current)
+    val hour = Calendar.getInstance().apply { timeInMillis = m.now }.get(Calendar.HOUR_OF_DAY)
+    Heading("Usually around " + if (is24) "$hour:00" else "${(hour + 11) % 12 + 1} ${if (hour < 12) "am" else "pm"}")
+    apps.forEach { (a, why) -> Line(m, desk, a, why, row) }
+}
+
+@Composable
+private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier, split: Boolean = false) {
+    val row = rowHeight()
     BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
         val pinned = m.named
         // Two to a row, so they leave space for the lists below.
         val pinRows = (pinned.size + 1) / 2
         val taken = if (pinRows == 0) 0.dp else 36.dp + row * pinRows
-        val (r, u) = Day.share(((maxHeight - 72.dp - taken) / row).toInt(), m.recents)
+        val space = ((maxHeight - 72.dp - taken) / row).toInt()
+        val (r, u) = if (split) space.coerceIn(0, m.recents) to 0 else Day.share(space, m.recents)
         // Whatever plays is always on home, so it can be paused. If it is there already, nothing moves.
         val player = m.playing?.let { p -> m.installed.firstOrNull { it.owner == p.owner } }?.takeIf { p ->
             p !in pinned && p !in m.recent.take(r) && m.usual.filter { x -> x.first !in m.recent.take(r) }.take(u).none { it.first == p }
@@ -348,12 +367,7 @@ private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier) {
                 }
             }
             if (recent.isNotEmpty()) { Heading("Recent"); recent.forEach { a -> Line(m, desk, a, m.spentOn(a).let { if (it.isEmpty()) "" else "$it today" }, row) } }
-            if (usual.isNotEmpty()) {
-                val is24 = DateFormat.is24HourFormat(LocalContext.current)
-                val hour = Calendar.getInstance().apply { timeInMillis = m.now }.get(Calendar.HOUR_OF_DAY)
-                Heading("Usually around " + if (is24) "$hour:00" else "${(hour + 11) % 12 + 1} ${if (hour < 12) "am" else "pm"}")
-                usual.forEach { (a, why) -> Line(m, desk, a, why, row) }
-            }
+            Usual(m, desk, usual, row)
         }
     }
 }

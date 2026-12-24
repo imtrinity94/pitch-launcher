@@ -2,6 +2,12 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.4
+
+- Unfolded, the apps you usually open at this hour are on the left, under To do, where "On screen today" was. Recent apps have the right side to themselves. Your total screen time still stands beside the timer.
+- Unfolded, To do shows up to six tasks when there is room, and never pushes the usual apps off the page. The rest are one tap away under "more".
+- The phone's top bar no longer blinks when you come back to Pitch on the white page.
+
 ## 0.8.3 (2026-12-24)
 
 - Set alarm starts at the time it is now, not at 6:30 or at the alarm you already have.
