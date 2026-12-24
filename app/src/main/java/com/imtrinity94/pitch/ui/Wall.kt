@@ -172,10 +172,19 @@ fun Modifier.over(wall: Ground?): Modifier {
     val under = rememberGraphicsLayer()
     val halo = rememberGraphicsLayer()
     val soft = wall.photo && Build.VERSION.SDK_INT >= 31
+    // The page's colour lies over the top of the picture like a haze, so the phone's own time, signal and battery can be read.
+    val page = LocalLook.current.page
+    val high = WindowInsets.statusBars.getTop(LocalDensity.current) * 1.8f
+    val haze = remember(black, page, high) {
+        val most = if (black) 0.6f else 0.75f
+        // Eased at both ends, as a straight fade shows where it starts and stops. It runs a little past what is drawn, so no last line shows.
+        Brush.verticalGradient(*Array(13) { val t = it / 12f; t to page.copy(alpha = most * (1 - t * t * (3 - 2 * t))) }, startY = 0f, endY = high + 8f)
+    }
     return clipToBounds().drawWithContent {
         val all = this
         text.record { all.drawContent() }
         with(wall) { back() }
+        drawRect(haze, size = Size(size.width, high))
         if (soft) {
             val blur = BlurEffect(5.dp.toPx(), 5.dp.toPx(), TileMode.Decal)
             under.renderEffect = blur; under.colorFilter = DarkGlow; under.alpha = 0.8f
@@ -188,23 +197,6 @@ fun Modifier.over(wall: Ground?): Modifier {
         dark.colorFilter = if (wall.photo) PhotoInk else if (black) DarkInk else LightInk
         dark.record { drawLayer(text) }
         with(wall) { where { if (soft) drawLayer(halo); drawLayer(dark) } }
-    }
-}
-
-/** Keeps the phone's own time, signal and battery readable over a picture: the page's colour lies over its top like a haze, thinning out with no edge. */
-@Composable
-fun Modifier.topBar(show: Boolean): Modifier {
-    if (!show) return this
-    val look = LocalLook.current
-    val most = if (look.black) 0.6f else 0.75f
-    val high = WindowInsets.statusBars.getTop(LocalDensity.current) * 1.8f
-    val haze = remember(look, high) {
-        // Eased at both ends, as a straight fade shows where it starts and stops.
-        Brush.verticalGradient(*Array(13) { val t = it / 12f; t to look.page.copy(alpha = most * (1 - t * t * (3 - 2 * t))) }, startY = 0f, endY = high.coerceAtLeast(1f))
-    }
-    return drawWithContent {
-        drawContent()
-        drawRect(haze, size = Size(size.width, high))
     }
 }
 

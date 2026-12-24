@@ -150,7 +150,7 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
                 }
             },
     ) {
-        Column(Modifier.fillMaxSize().topBar(wall != null).over(wall).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 14.dp)) {
+        Column(Modifier.fillMaxSize().over(wall).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 14.dp)) {
             if (wide) BoxWithConstraints(Modifier.weight(1f)) { Row(Modifier.fillMaxSize(), Arrangement.spacedBy(48.dp)) {
                 // Recent apps on the right and the usual ones on the left, once there is something recent and the height for it.
                 val tall = this@BoxWithConstraints.maxHeight > 560.dp
