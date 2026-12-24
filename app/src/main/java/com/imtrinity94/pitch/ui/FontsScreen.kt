@@ -47,7 +47,7 @@ fun FontsScreen(m: PitchModel, wide: Boolean) {
     val now = Calendar.getInstance().apply { timeInMillis = m.now }
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Font", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.screen = Screen.HOME } }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Font", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.back() } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         Say(if (own) "Your clock keeps the font you gave it." else "The clock changes too. Hold it on home to give it a font of its own.", 14.sp, Modifier.padding(top = 14.dp), color = look.sub, lines = 2, line = 20.sp)
         LazyVerticalGrid(GridCells.Fixed(if (wide) 2 else 1), Modifier.weight(1f), contentPadding = PaddingValues(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

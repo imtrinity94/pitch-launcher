@@ -140,9 +140,9 @@ fun TodoScreen(m: PitchModel) {
 fun SettingsScreen(m: PitchModel, desk: Desk) {
     val look = LocalLook.current
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Settings", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.screen = Screen.HOME } }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Settings", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.back() } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(m.settingsAt).padding(bottom = 24.dp)) {
             Switch("Default launcher", if (m.isHome) "Pitch opens when you go home. Tap to choose another launcher" else "Make Pitch your home screen", if (m.isHome) "On" else "Set") { desk.askHome() }
             Switch("Recent apps and screen time", "Needs usage access. It stays on this phone.", if (m.usageAllowed) "On" else "Allow") { desk.askUsage() }
             Switch("Notifications", "Needs notification access. They are shown, never saved or sent.", if (m.notesAllowed) "On" else "Allow") { desk.askNotes() }
@@ -158,7 +158,7 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Options("Pinned apps as", listOf(true, false), m.pinIcons, { if (it) "Icons" else "Names" }) { m.iconPins(it) }
             Switch("Wallpaper", "Black and white pages each have nine of their own, or use your pictures. Text changes ink to stay readable", if (m.pic != null) "Yours" else m.wall(look.black).label) { m.screen = Screen.WALLS }
             Switch("Font", "The letters on every page, the news too", m.letters.label) { m.screen = Screen.FONTS }
-            Switch("Clock", "Font, layout, style, size and colour. You can also hold the clock on home", m.clock.face.label) { m.screen = Screen.CLOCK }
+            Switch("Clock", "Font, layout, style, size and colour. You can also hold the clock on home", m.clock.face.label) { m.openClock(false) }
             Options("Colour", Theme.entries, m.theme, { it.label }) { m.choose(it) }
             WholePhone(m)
             if (!m.whole) Switch("Plain wallpaper", "Sets the phone's home wallpaper to the colour above, so no picture flashes past when apps open and close. Turning this off does not bring the old picture back.", if (m.plain) "On" else "Off") { m.togglePlain() }
@@ -212,7 +212,7 @@ fun WallsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     val look = LocalLook.current
     val c = LocalContext.current
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Wallpaper", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.screen = Screen.HOME } }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Wallpaper", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.back() } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         WholePhone(m)
         LazyVerticalGrid(GridCells.Fixed(if (wide) 5 else 3), Modifier.weight(1f), contentPadding = PaddingValues(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -251,7 +251,7 @@ fun PinsScreen(m: PitchModel) {
     // The order is fixed while the page is open, so a name never moves under the finger that tapped it.
     val list = remember(m.installed) { m.pinned + m.installed.filter { it.key !in m.pins } }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Pinned apps", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.screen = Screen.HOME } }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Pinned apps", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.back() } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(list, key = { it.key }) { a ->

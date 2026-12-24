@@ -120,7 +120,7 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
     val flat = m.icons == "" || m.linePack
     Box(
         Modifier.fillMaxSize().then(if (pic != null) Modifier.background(Color.Black) else Modifier).onSizeChanged { room = it }
-            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.screen = Screen.SETTINGS }) }
+            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.openSettings() }) }
             .pointerInput(Unit) {
                 // Seen before the app names see it, and acted on when the finger lifts, so a swipe that starts on an app never opens it.
                 awaitEachGesture {
@@ -200,7 +200,7 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
     var panel by remember(m.homePresses) { mutableStateOf(Panel.NONE) }
     var pick by remember { mutableStateOf(390) }
     val touch = LocalHapticFeedback.current
-    HomeClock(m, Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.screen = Screen.CLOCK } }) })
+    HomeClock(m, Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.openClock(true) } }) })
     Say(SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(m.now)), date, Modifier.padding(top = 10.dp), FontWeight.Light, head = true)
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
         when (panel) {
@@ -230,7 +230,7 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
             }
         }
     }
-    if (!m.skipSetup && (!m.usageAllowed || !m.notesAllowed || !m.isHome)) Tap("Finish setting up Pitch", color = look.ink) { m.screen = Screen.SETTINGS }
+    if (!m.skipSetup && (!m.usageAllowed || !m.notesAllowed || !m.isHome)) Tap("Finish setting up Pitch", color = look.ink) { m.openSettings() }
 }
 
 @Composable

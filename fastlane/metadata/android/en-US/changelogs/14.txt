@@ -1,0 +1,2 @@
+Back from a page of Settings now goes to Settings, to the row you left, instead of home.
+What you touch now fades a little, as it was meant to in 0.8.1.

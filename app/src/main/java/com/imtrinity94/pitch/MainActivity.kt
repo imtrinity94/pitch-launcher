@@ -126,7 +126,7 @@ class MainActivity : ComponentActivity(), Desk {
                 SideEffect { darkIcons = !onPicture && !look.black; icons() }
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
-                BackHandler { if (m.screen == Screen.ADJUST) m.stopPlacing() else if (m.screen != Screen.HOME) m.screen = Screen.HOME else scope.launch { pager.animateScrollToPage(1) } }
+                BackHandler { if (m.screen != Screen.HOME) m.back() else scope.launch { pager.animateScrollToPage(1) } }
                 CompositionLocalProvider(LocalLook provides look, LocalType provides m.letters.type, LocalIndication provides Press) {
                     when (m.screen) {
                         Screen.APPS -> AppsScreen(m, this@MainActivity, wide)
