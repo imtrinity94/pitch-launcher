@@ -1,0 +1,12 @@
+no-1-white wants dark: apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
+no-2-later wants dark: apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
+no-3-back wants dark: apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
+no-5-black wants white: apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
+no-6-white wants dark: apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
+no-8-home wants dark: apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
+yes-1-white wants dark: apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
+yes-2-later wants dark: apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
+yes-3-back wants dark: apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
+yes-5-black wants white: 
+yes-6-white wants dark: apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
+yes-8-home wants dark: apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
