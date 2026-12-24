@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.5 (2026-12-24)
+
+- The phone's top bar can be read on the white page again. 0.8.4 lost its dark text on some phones, so this goes back to the way 0.8.3 did it. It may blink for a moment when you come back to Pitch.
+
 ## 0.8.4 (2026-12-24)
 
 - Unfolded, the apps you usually open at this hour are on the left, under To do, where "On screen today" was. Recent apps have the right side to themselves. Your total screen time still stands beside the timer.
