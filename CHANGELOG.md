@@ -2,6 +2,14 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.1 (2026-12-24)
+
+- The phone's top bar follows Pitch's colour: dark time, signal and battery on the white page, white on the black page. On some phones they stayed white on white.
+- The first setting is now called Default launcher (it was Home app), so it is easier to find.
+- On a full home screen there is room again for a double tap or a long press: only an app's name opens it, and the space beside the name belongs to the page. The same goes for To do.
+- Fixed: a grey box flashed over anything you touched on the white page. What you touch now fades a little instead.
+- New: Whole phone, on the Wallpaper page and in Settings, puts the wallpaper you chose in Pitch on the phone's home and lock screens too, your own pictures included. It is off until you turn it on.
+
 ## 0.8.0 (2026-12-23)
 
 - Ten font styles for the whole of Pitch: home, search, settings and the news page. Three use one font (Pitch, Clean, Terminal) and seven pair two (Engineer, Editorial, Novel, Fashion, Round, Poster, Wide). Choose one under Settings, Font.

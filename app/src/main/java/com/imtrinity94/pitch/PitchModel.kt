@@ -146,7 +146,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun inkSymbols(v: Boolean) { symbolInk = v; store.symbolInk = v; dress(true) }
     /** The icon pack in use is drawn in lines of one colour. */
     var linePack by mutableStateOf(false); private set
-    private var blackPage = store.theme == Theme.BLACK || (store.theme == Theme.PHONE && app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+    var blackPage = store.theme == Theme.BLACK || (store.theme == Theme.PHONE && app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES); private set
     /** The page changed colour, so the icons are drawn again for it. */
     fun page(black: Boolean) { if (black != blackPage) { blackPage = black; dress(true) } }
     fun findPacks() { viewModelScope.launch { packs = withContext(Dispatchers.IO) { IconPack.installed(context) } } }
@@ -365,14 +365,22 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     var plain by mutableStateOf(store.plain); private set
     fun togglePlain() { plain = !plain; store.plain = plain; store.painted = emptySet() }
 
-    /** Runs once for each colour and screen, so a wallpaper the owner picks later is left alone. */
+    var whole by mutableStateOf(store.whole); private set
+    fun toggleWhole() { whole = !whole; store.whole = whole; store.painted = emptySet() }
+
+    /** One at a time and in order, so the last choice is the one that stays. */
+    private val painter = Dispatchers.IO.limitedParallelism(1)
+    /** Runs once for each look and screen, so a wallpaper the owner picks later is left alone. */
     fun backdrop(black: Boolean, wide: Boolean) {
-        if (!plain || !isHome) return
+        if (!whole && (!plain || !isHome)) return
         val colour = if (black) "black" else "white"
-        val key = "$colour ${if (wide) "inner" else "cover"}"
-        val done = store.painted.filter { it.startsWith(colour) }.toSet()
-        if (key in done) return
-        viewModelScope.launch(Dispatchers.IO) { if (Backdrop.paint(context, black)) store.painted = done + key }
+        val shown = pic; val drawn = wall(black)
+        val look = if (whole) "whole " + (shown?.line() ?: "$drawn $colour") else colour
+        val key = "$look ${if (wide) "inner" else "cover"}"
+        viewModelScope.launch(painter) {
+            val done = store.painted.filter { it.startsWith("$look ") }.toSet()
+            if (key !in done && (if (whole) Backdrop.whole(context, shown, drawn, black, wide) else Backdrop.plain(context, black))) store.painted = done + key
+        }
     }
 
     fun startTimer(minutes: Int) { timerEnd = System.currentTimeMillis() + minutes * 60_000L; store.timerEnd = timerEnd; Phone.startTimer(context, timerEnd) }

@@ -1,6 +1,7 @@
 package com.imtrinity94.pitch.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,9 +19,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -30,6 +34,8 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.imtrinity94.pitch.data.WallName
 import kotlinx.coroutines.Dispatchers
@@ -114,6 +120,17 @@ class Wall private constructor(private val w: Float, private val h: Float, priva
             }.getOrNull()?.also { synchronized(ready) { ready[file] = it } }
         }
     }
+}
+
+/** The same drawing as a picture, for the phone's own wallpaper. */
+fun wallBitmap(c: Context, name: WallName, black: Boolean, wide: Boolean, w: Int, h: Int): Bitmap {
+    val image = ImageBitmap(w, h)
+    val wall = Wall.load(c, name, wide)
+    CanvasDrawScope().draw(Density(c), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(image), Size(w.toFloat(), h.toFloat())) {
+        drawRect(if (black) Color.Black else Color.White)
+        wall?.apply { back(); front() }
+    }
+    return image.asAndroidBitmap()
 }
 
 @Composable

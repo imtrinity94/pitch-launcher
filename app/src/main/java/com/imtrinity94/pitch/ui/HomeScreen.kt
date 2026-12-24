@@ -18,14 +18,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -254,9 +255,10 @@ private fun countdown(m: PitchModel): String {
 private fun Todo(m: PitchModel, most: Int) {
     val look = LocalLook.current
     val open = m.todo.withIndex().filter { !it.value.second }
-    Row(Modifier.fillMaxWidth().height(40.dp).clickable(role = Role.Button) { m.screen = Screen.TODO }, Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Say("To do", 14.sp, color = look.sub)
-        Say(if (open.size > most) "${open.size - most} more" else "Add", 14.sp, color = look.sub)
+    val go = Modifier.fillMaxHeight().widthIn(min = 72.dp).clickable(role = Role.Button) { m.screen = Screen.TODO }
+    Row(Modifier.fillMaxWidth().height(40.dp), Arrangement.SpaceBetween) {
+        Box(go, Alignment.CenterStart) { Say("To do", 14.sp, color = look.sub) }
+        Box(go, Alignment.CenterEnd) { Say(if (open.size > most) "${open.size - most} more" else "Add", 14.sp, color = look.sub) }
     }
     open.take(most).forEach { (i, t) -> Task(t.first, false, 18.sp, 40.dp) { if (!m.swiping) m.tickTodo(i) } }
 }
@@ -343,11 +345,10 @@ private fun Line(m: PitchModel, desk: Desk, a: AppItem, info: String, height: an
     val news = m.waiting[a.owner]
     val tint = m.tints[a.owner]
     val c = if (news != null && tint != null) Color(0xFF000000.toInt() or Tone.readable(tint, look.black)) else look.ink
-    Row(
-        modifier.height(height).combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a } }, onClick = { if (!m.swiping) desk.open(a) }),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(Modifier.weight(1f)) {
+    // Only the words belong to the app. The space beside them is the page's own, for a double tap or a long press.
+    val press = Modifier.fillMaxHeight().combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a } }, onClick = { if (!m.swiping) desk.open(a) })
+    Row(modifier.height(height), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Row(Modifier.weight(1f, fill = false).then(press).widthIn(min = 88.dp).padding(end = 16.dp).wrapContentHeight()) {
             Say(a.label, if (brief) 21.sp else 24.sp, Modifier.alignByBaseline().weight(1f, fill = false), if (news != null) FontWeight.Bold else FontWeight.Light, c)
             val text = if (brief) "" else if (m.playing?.owner == a.owner && m.playing?.title?.isNotEmpty() == true) m.playing?.title.orEmpty() else if (news != null) (if (m.showText) news.text else "") else info
             if (text.isNotEmpty()) Say(text, 15.sp, Modifier.alignByBaseline().padding(start = 12.dp).weight(1f, fill = false), color = if (news != null) look.ink else look.sub, italic = true)
@@ -356,6 +357,6 @@ private fun Line(m: PitchModel, desk: Desk, a: AppItem, info: String, height: an
         if (playing != null) {
             Control(if (playing.on) PAUSE else PLAY, if (playing.on) "Pause" else "Play", height) { if (!m.swiping) Player.toggle() }
             Control(NEXT, "Next", height) { if (!m.swiping) Player.next() }
-        } else if (news != null) Say("${news.count}", 18.sp, Modifier.padding(start = 12.dp), FontWeight.Medium, c, italic = true) else Box(Modifier.width(0.dp))
+        } else if (news != null) Box(press.widthIn(min = 40.dp), Alignment.CenterEnd) { Say("${news.count}", 18.sp, weight = FontWeight.Medium, color = c, italic = true) }
     }
 }

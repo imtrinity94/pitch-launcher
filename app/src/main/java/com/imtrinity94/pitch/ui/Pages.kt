@@ -143,7 +143,7 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Settings", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.screen = Screen.HOME } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            Switch("Home app", if (m.isHome) "Pitch opens when you go home" else "Make Pitch the phone's home screen", if (m.isHome) "On" else "Set") { desk.askHome() }
+            Switch("Default launcher", if (m.isHome) "Pitch opens when you go home. Tap to choose another launcher" else "Make Pitch your home screen", if (m.isHome) "On" else "Set") { desk.askHome() }
             Switch("Recent apps and screen time", "Needs usage access. It stays on this phone.", if (m.usageAllowed) "On" else "Allow") { desk.askUsage() }
             Switch("Notifications", "Needs notification access. They are shown, never saved or sent.", if (m.notesAllowed) "On" else "Allow") { desk.askNotes() }
             if (!m.usageAllowed || !m.notesAllowed) {
@@ -160,7 +160,8 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Switch("Font", "The letters on every page, the news too", m.letters.label) { m.screen = Screen.FONTS }
             Switch("Clock", "Font, layout, style, size and colour. You can also hold the clock on home", m.clock.face.label) { m.screen = Screen.CLOCK }
             Options("Colour", Theme.entries, m.theme, { it.label }) { m.choose(it) }
-            Switch("Plain wallpaper", "Sets the phone's home wallpaper to the colour above, so no picture flashes past when apps open and close. Turning this off does not bring the old picture back.", if (m.plain) "On" else "Off") { m.togglePlain() }
+            WholePhone(m)
+            if (!m.whole) Switch("Plain wallpaper", "Sets the phone's home wallpaper to the colour above, so no picture flashes past when apps open and close. Turning this off does not bring the old picture back.", if (m.plain) "On" else "Off") { m.togglePlain() }
             Options("All apps", AppLook.entries, m.appLook, { it.label }) { m.choose(it) }
             LaunchedEffect(Unit) { m.findPacks() }
             Say("Icons", 14.sp, Modifier.padding(top = 22.dp), color = look.sub)
@@ -204,12 +205,16 @@ private fun <T> Options(name: String, all: List<T>, now: T, label: (T) -> String
 }
 
 @Composable
+private fun WholePhone(m: PitchModel) = Switch("Whole phone", if (m.whole) "Your home and lock screens follow Pitch's wallpaper" else "Puts Pitch's wallpaper on your home and lock screens too, in place of the ones there now", if (m.whole) "On" else "Off") { m.toggleWhole() }
+
+@Composable
 fun WallsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     val look = LocalLook.current
     val c = LocalContext.current
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Wallpaper", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.screen = Screen.HOME } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
+        WholePhone(m)
         LazyVerticalGrid(GridCells.Fixed(if (wide) 5 else 3), Modifier.weight(1f), contentPadding = PaddingValues(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item("add") {
                 Column(Modifier.clickable(role = Role.Button) { if (!m.adding) desk.askPicture() }) {

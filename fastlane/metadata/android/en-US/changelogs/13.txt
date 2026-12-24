@@ -1,0 +1,5 @@
+- The phone's top bar now follows Pitch's colour, so it is readable on the white page
+- Whole phone: use Pitch's wallpaper on your home and lock screens too
+- Double tap and long press work beside app names, even on a full home screen
+- No more grey box over what you touch
+- The Home app setting is now called Default launcher

@@ -22,6 +22,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -57,6 +58,7 @@ import com.imtrinity94.pitch.ui.LocalLook
 import com.imtrinity94.pitch.ui.LocalType
 import com.imtrinity94.pitch.ui.Look
 import com.imtrinity94.pitch.ui.PinsScreen
+import com.imtrinity94.pitch.ui.Press
 import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
 import com.imtrinity94.pitch.ui.WallsScreen
@@ -96,13 +98,16 @@ class MainActivity : ComponentActivity(), Desk {
     override fun askPicture() { if (runCatching { picture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.isFailure) say("No picture chooser found") }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Some phones choose the top bar's colour by the theme the window was made with, so a white page needs a light one.
+        val black = m.blackPage
+        setTheme(if (black) R.style.Theme_Pitch else R.style.Theme_Pitch_White)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         setContent {
             val dark = isSystemInDarkTheme()
             val look = remember(m.theme, dark) { Look(m.theme == Theme.BLACK || (m.theme == Theme.PHONE && dark)) }
-            LaunchedEffect(look.black) { m.page(look.black) }
+            LaunchedEffect(look.black) { m.page(look.black); if (look.black != black) recreate() }
             LaunchedEffect(look) { window.setBackgroundDrawable(ColorDrawable(if (look.black) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())) }
             LaunchedEffect(Unit) {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -112,7 +117,7 @@ class MainActivity : ComponentActivity(), Desk {
             }
             BoxWithConstraints(Modifier.fillMaxSize().background(look.page)) {
                 val wide = maxWidth >= 600.dp
-                LaunchedEffect(look.black, wide, m.isHome, m.plain) { m.backdrop(look.black, wide) }
+                LaunchedEffect(look.black, wide, m.isHome, m.plain, m.whole, m.pic, m.wall(look.black)) { m.backdrop(look.black, wide) }
                 // Left to right: The Hinge Times, home.
                 val pager = rememberPagerState(1) { 2 }
                 val scope = rememberCoroutineScope()
@@ -122,7 +127,7 @@ class MainActivity : ComponentActivity(), Desk {
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen == Screen.ADJUST) m.stopPlacing() else if (m.screen != Screen.HOME) m.screen = Screen.HOME else scope.launch { pager.animateScrollToPage(1) } }
-                CompositionLocalProvider(LocalLook provides look, LocalType provides m.letters.type) {
+                CompositionLocalProvider(LocalLook provides look, LocalType provides m.letters.type, LocalIndication provides Press) {
                     when (m.screen) {
                         Screen.APPS -> AppsScreen(m, this@MainActivity, wide)
                         Screen.WALLS -> WallsScreen(m, this@MainActivity, wide)
@@ -144,7 +149,12 @@ class MainActivity : ComponentActivity(), Desk {
 
     /** White icons on black, black icons on white. Set again on every return, as some phones forget it behind other apps. */
     private var darkIcons = false
-    private fun icons() { WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkIcons; isAppearanceLightNavigationBars = darkIcons } }
+    @Suppress("DEPRECATION")
+    private fun icons() {
+        // Android 15 and newer ignore this colour, but some phones still pick their icons by it.
+        window.statusBarColor = if (darkIcons) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
+        WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkIcons; isAppearanceLightNavigationBars = darkIcons }
+    }
     override fun onResume() { super.onResume(); icons() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) icons() }
 
