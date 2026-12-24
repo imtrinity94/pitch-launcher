@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -171,10 +172,19 @@ fun Modifier.over(wall: Ground?): Modifier {
     val under = rememberGraphicsLayer()
     val halo = rememberGraphicsLayer()
     val soft = wall.photo && Build.VERSION.SDK_INT >= 31
+    // The page's colour lies over the top of the picture like a haze, so the phone's own time, signal and battery can be read.
+    val page = LocalLook.current.page
+    val high = WindowInsets.statusBars.getTop(LocalDensity.current) * 1.8f
+    val haze = remember(black, page, high) {
+        val most = if (black) 0.6f else 0.75f
+        // Eased at both ends, as a straight fade shows where it starts and stops. It runs a little past what is drawn, so no last line shows.
+        Brush.verticalGradient(*Array(13) { val t = it / 12f; t to page.copy(alpha = most * (1 - t * t * (3 - 2 * t))) }, startY = 0f, endY = high + 8f)
+    }
     return clipToBounds().drawWithContent {
         val all = this
         text.record { all.drawContent() }
         with(wall) { back() }
+        drawRect(haze, size = Size(size.width, high))
         if (soft) {
             val blur = BlurEffect(5.dp.toPx(), 5.dp.toPx(), TileMode.Decal)
             under.renderEffect = blur; under.colorFilter = DarkGlow; under.alpha = 0.8f
@@ -187,20 +197,6 @@ fun Modifier.over(wall: Ground?): Modifier {
         dark.colorFilter = if (wall.photo) PhotoInk else if (black) DarkInk else LightInk
         dark.record { drawLayer(text) }
         with(wall) { where { if (soft) drawLayer(halo); drawLayer(dark) } }
-    }
-}
-
-/** Keeps the phone's own time, signal and battery readable: they always stand on the page's plain colour, never on a picture. */
-@Composable
-fun Modifier.topBar(show: Boolean): Modifier {
-    if (!show) return this
-    val page = LocalLook.current.page
-    val high = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
-    val fade = with(LocalDensity.current) { 12.dp.toPx() }
-    return drawWithContent {
-        drawContent()
-        drawRect(page, size = Size(size.width, high))
-        drawRect(Brush.verticalGradient(listOf(page, page.copy(alpha = 0f)), high, high + fade), Offset(0f, high), Size(size.width, fade))
     }
 }
 

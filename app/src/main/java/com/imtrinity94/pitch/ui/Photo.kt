@@ -126,7 +126,7 @@ fun AdjustScreen(m: PitchModel, wide: Boolean) {
                 }
             },
         ) {
-            Column(Modifier.fillMaxSize().topBar(true).over(ground).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 14.dp)) {
+            Column(Modifier.fillMaxSize().over(ground).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 14.dp)) {
                 Column(Modifier.fillMaxWidth(if (wide) 0.5f else 1f)) {
                     HomeClock(m)
                     Say(if (whole == false) "This picture can't be opened. Remove it and add it again." else "Drag to move, pinch to zoom", 17.sp, Modifier.padding(top = 18.dp), color = OverPhoto.sub, lines = 3)
