@@ -104,6 +104,7 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     var text by remember { mutableStateOf("") }
     val q = text.trim()
     var dragging by remember { mutableStateOf(false) }
+    var cleared by remember { mutableStateOf(false) }
     val columns = if (wide) 8 else 4
     val all = remember(m.installed) { Search.byLetter(m.installed) { it.label } }
     // Names come back while typing, when they help.
@@ -118,6 +119,10 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
             PLACES.filter { Search.text(it.first, q) != null }.take(3).map { (n, action) -> Found(n, "Settings") { desk.go(action) } } +
             Found(q, "Search the web") { desk.web(q) } + Found(q, "Play Store") { desk.store(q) }
     }
+
+    // An app opened by typing is offered first the next time. The row stays as it was while the page closes.
+    val last = remember(m.installed, m.screen, cleared) { m.searched }
+    val open = { a: AppItem -> if (q.isNotEmpty()) m.openFound(a); desk.open(a) }
 
     val view = LocalView.current
     LaunchedEffect(Unit) {
@@ -151,18 +156,32 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Field(text, { text = it; dragging = false }, "Search", Modifier.weight(1f).focusRequester(focus), ImeAction.Go) {
-                if (q.isNotEmpty()) apps.firstOrNull()?.let { desk.open(it) } ?: rest.firstOrNull()?.open?.invoke()
+                if (q.isNotEmpty()) apps.firstOrNull()?.let { open(it) } ?: rest.firstOrNull()?.open?.invoke()
             }
             Tap(if (text.isEmpty()) "Close" else "Clear", Modifier.padding(start = 16.dp), look.sub, 15.sp) { if (text.isEmpty()) { keyboard?.hide(); m.screen = Screen.HOME } else text = "" }
         }
         Box(Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(2.dp).background(look.ink))
         Box(Modifier.weight(1f)) {
+            val lead = if (q.isEmpty() && last.isNotEmpty()) 1 else 0
             val first = if (q.isEmpty()) apps else apps.take(columns * 3)
             LazyVerticalGrid(
                 GridCells.Fixed(columns), Modifier.fillMaxSize().nestedScroll(pull), grid,
                 contentPadding = PaddingValues(start = 16.dp, end = if (q.isEmpty() && !bare) 44.dp else 16.dp, top = 14.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(first, key = { it.key }) { a -> Cell(m, a, bare, { desk.open(a) }) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a } }
+                if (lead == 1) item("last", span = { GridItemSpan(maxLineSpan) }) {
+                    Column {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Say("Last searched", 14.sp, Modifier.weight(1f), color = look.sub)
+                            Tap("Clear", color = look.sub, size = 14.sp) { m.clearSearched(); cleared = !cleared }
+                        }
+                        Row(Modifier.fillMaxWidth()) {
+                            last.forEach { a -> Box(Modifier.weight(1f)) { Cell(m, a, bare, { open(a) }) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a } } }
+                            if (last.size < columns) Box(Modifier.weight((columns - last.size).toFloat()))
+                        }
+                        Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 12.dp).fillMaxWidth().height(1.dp).background(look.line))
+                    }
+                }
+                items(first, key = { it.key }) { a -> Cell(m, a, bare, { open(a) }) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a } }
                 if (rest.isNotEmpty()) item("rest", span = { GridItemSpan(maxLineSpan) }) {
                     Column(Modifier.padding(horizontal = 8.dp)) {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(look.line))
@@ -179,16 +198,16 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
                     }
                 }
                 // Nothing is lost when more apps match than three rows hold.
-                if (first.size < apps.size) items(apps.drop(first.size), key = { it.key }) { a -> Cell(m, a, false, { desk.open(a) }) { m.held = a } }
+                if (first.size < apps.size) items(apps.drop(first.size), key = { it.key }) { a -> Cell(m, a, false, { open(a) }) { m.held = a } }
             }
             if (q.isEmpty() && !bare && all.isNotEmpty()) {
-                val starts = remember(all) { var i = 0; all.map { g -> i.also { i += g.second.size } } }
+                val starts = remember(all, lead) { var i = lead; all.map { g -> i.also { i += g.second.size } } }
                 // Where the finger is, counted in letters: 3.5 is the middle of the fourth. Null when it is not on the rail.
                 var finger by remember(all) { mutableStateOf<Float?>(null) }
                 var held by remember(all) { mutableStateOf(-1) }
                 val showing by remember(starts) { derivedStateOf { starts.indexOfLast { it <= grid.firstVisibleItemIndex }.coerceAtLeast(0) } }
                 val on = if (finger != null) held else showing
-                val go = { i: Int -> if (i != held) { held = i; dragging = true; touch.performHapticFeedback(HapticFeedbackType.TextHandleMove); scope.launch { grid.scrollToItem(starts[i]) } } }
+                val go = { i: Int -> if (i != held) { held = i; dragging = true; touch.performHapticFeedback(HapticFeedbackType.TextHandleMove); scope.launch { grid.scrollToItem(if (i == 0) 0 else starts[i]) } } }
                 BoxWithConstraints(Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 8.dp)) {
                     val tall = maxHeight
                     Column(

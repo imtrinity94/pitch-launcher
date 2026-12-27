@@ -76,6 +76,8 @@ class Store(context: Context) {
     /** The first five pinned apps are one row of icons at the bottom of home, instead of names. */
     var pinIcons: Boolean get() = flag("pinIcons", true); set(v) = flag("pinIcons", true, v)
     var pins: List<String> get() = p.getString("pins", "").orEmpty().split('\n').filter { it.isNotEmpty() }; set(v) = p.edit().putString("pins", v.joinToString("\n")).apply()
+    /** Apps last opened by typing in search, newest first. */
+    var searched: List<String> get() = p.getString("searched", "").orEmpty().split('\n').filter { it.isNotEmpty() }; set(v) = p.edit().putString("searched", v.joinToString("\n")).apply()
     var timerEnd: Long get() = p.getLong("timerEnd", 0); set(v) = p.edit().putLong("timerEnd", v).apply()
     /** Phone usage has been copied into the launch log up to this moment. */
     var usageAt: Long get() = p.getLong("usageAt", 0); set(v) = p.edit().putLong("usageAt", v).apply()
