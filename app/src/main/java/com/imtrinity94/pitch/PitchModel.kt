@@ -317,6 +317,12 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
         if (ok) learn(a) else reload()
         return ok
     }
+    /** The last four apps found by typing. An app that is gone gives up its place. */
+    private var searchedKeys by mutableStateOf(store.searched)
+    val searched: List<AppItem> get() = searchedKeys.mapNotNull { k -> installed.firstOrNull { it.key == k } }.take(4)
+    fun openFound(a: AppItem) { searchedKeys = (listOf(a.key) + (searchedKeys - a.key)).take(8); store.searched = searchedKeys }
+    fun clearSearched() { searchedKeys = emptyList(); store.searched = searchedKeys }
+
     fun open(p: Place): Boolean = apps.open(p.shortcut).also { if (it) learn(p.app) }
 
     /** The phone's own record covers this already when Pitch may read it, except for other profiles. */

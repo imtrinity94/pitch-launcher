@@ -31,7 +31,7 @@ Unfolded, the clock and tasks move to the left and the apps to the right:
 ## What it does
 
 - **Home in words.** A large clock and date, alarm, countdown timer, screen time, tasks, pinned apps, recent apps, and the apps you usually open at this hour.
-- **One swipe to search.** Swipe up for all apps with the keyboard already open. Typing finds apps first, then contacts, text messages, shortcuts inside apps, the Play Store and the web.
+- **One swipe to search.** Swipe up for all apps with the keyboard already open. The last four apps you searched for are waiting at the top. Typing finds apps first, then contacts, text messages, shortcuts inside apps, the Play Store and the web.
 - **Notifications in the app's own colour**, beside its name.
 - **Music controls** beside whichever app is playing.
 - **Ten font styles.** One font or a pair for every page, the news too, from plain Metropolis to serif, rounded, poster and monospaced letters. The clock follows.

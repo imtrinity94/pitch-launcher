@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.6 (2026-12-27)
+
+- The last four apps you opened by typing in search stand above all apps when you swipe up. Clear removes them. They are kept only on the phone.
+
 ## 0.8.5 (2026-12-24)
 
 - The phone's top bar can be read on the white page again. 0.8.4 lost its dark text on some phones, so this goes back to the way 0.8.3 did it. It may blink for a moment when you come back to Pitch.
