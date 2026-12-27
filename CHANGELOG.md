@@ -2,6 +2,11 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.7
+
+- The temperature stands beside the date. Choose your town in Settings, Temperature on home. It comes from Open-Meteo.com, which is sent only the town, and Pitch does not ask where your phone is. Celsius or Fahrenheit.
+- Folded, apps on home can stand two to a row. All ten recent apps fit, and an empty space stays below them for a double tap or a long press. It is on from the start with eight or more recent apps, and you can change it in Settings, Apps on home. A new message then shows only its number.
+
 ## 0.8.6 (2026-12-27)
 
 - The last four apps you opened by typing in search stand above all apps when you swipe up. Clear removes them. They are kept only on the phone.

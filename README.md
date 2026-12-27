@@ -91,7 +91,7 @@ To check a download, its signing certificate should have this SHA-256 fingerprin
 
 ## Privacy
 
-App use, notifications and tasks stay on the phone. Contacts and text messages are searched only if you allow it in Settings, only while you type, and are never copied or sent. The internet is used only for the pictures beside stories, which can be turned off.
+App use, notifications and tasks stay on the phone. Contacts and text messages are searched only if you allow it in Settings, only while you type, and are never copied or sent. The internet is used only for the pictures beside stories, which can be turned off, and for the temperature, if you choose a town for it. [Open-Meteo.com](https://open-meteo.com/) is then sent the town's position, never your phone's. Its weather data is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Build
 

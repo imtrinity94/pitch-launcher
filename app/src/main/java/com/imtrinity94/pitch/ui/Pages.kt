@@ -171,8 +171,10 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             if (m.icons == "") Options("Symbols in", listOf(false, true), m.symbolInk, { if (it) "One ink" else "Each app's colour" }) { m.inkSymbols(it) }
             if (m.linePack) Options("Line icons in", listOf(false, true), m.iconTint, { if (it) "Each app's colour" else "One ink" }) { m.tintIcons(it) }
             Say(if (m.packs.isEmpty()) "Install any Android icon pack and it appears here. Pitch works best with Arcticons, free on the Play Store." else "Apps that a pack doesn't cover keep their Pitch symbol.", 14.sp, Modifier.padding(top = 10.dp), color = look.sub, lines = 3, line = 20.sp)
+            Switch("Temperature on home", "Beside the date, for a town you choose", m.town?.name ?: "Set") { m.screen = Screen.TOWN }
             Options("Recent apps on home", (5..10).toList(), m.recents, { "$it" }) { m.recents(it) }
-            Say("When space runs short, two rows are kept for your usual apps.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
+            Options("Apps on home, folded", listOf(false, true), m.pairs, { if (it) "Two to a row" else "One list" }) { m.inPairs(it) }
+            Say(if (m.pairs) "Leaves an empty space for a double tap or a long press. A new message shows only its number." else "When space runs short, two rows are kept for your usual apps.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
             Switch("Message text on home", "Off shows only the number", if (m.showText) "On" else "Off") { m.toggleText() }
             Switch("Pictures in the feed", "Fetched from each story's own site, in the tones set in The Hinge Times", if (m.pictures) "On" else "Off") { m.togglePictures() }
             val kept = m.installed.filter { it.key in m.off }
@@ -196,7 +198,7 @@ private fun Switch(name: String, note: String, state: String, onClick: () -> Uni
 }
 
 @Composable
-private fun <T> Options(name: String, all: List<T>, now: T, label: (T) -> String, pick: (T) -> Unit) {
+fun <T> Options(name: String, all: List<T>, now: T, label: (T) -> String, pick: (T) -> Unit) {
     val look = LocalLook.current
     Say(name, 14.sp, Modifier.padding(top = 22.dp), color = look.sub)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(22.dp)) {

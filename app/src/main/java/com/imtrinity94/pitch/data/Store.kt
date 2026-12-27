@@ -61,6 +61,12 @@ class Store(context: Context) {
     /** Pitch's symbols all in the page's ink, instead of each app's colour. */
     var symbolInk: Boolean get() = flag("symbolInk", false); set(v) = flag("symbolInk", false, v)
     var recents: Int get() = p.getInt("recents", 6); set(v) = p.edit().putInt("recents", v).apply()
+    /** Recent and usual apps two to a row. With many recent apps that is the start, as one list would fill the page. */
+    var pairs: Boolean get() = flag("pairs", recents >= 8); set(v) = flag("pairs", true, v)
+    /** Where the temperature is from, or null for none. The last one is kept with its time, in Celsius. */
+    var town: Town? get() = Town.of(p.getString("town", "").orEmpty()); set(v) = p.edit().putString("town", v?.line().orEmpty()).apply()
+    var warmth: Pair<Float, Long>? get() = p.getLong("warmthAt", 0).let { if (it == 0L) null else p.getFloat("warmth", 0f) to it }; set(v) = p.edit().putFloat("warmth", v?.first ?: 0f).putLong("warmthAt", v?.second ?: 0L).apply()
+    var fahrenheit: Boolean get() = flag("fahrenheit", java.util.Locale.getDefault().country in setOf("US", "LR", "BS", "BZ", "KY", "PW")); set(v) = flag("fahrenheit", true, v)
     var showText: Boolean get() = flag("showText", true); set(v) = flag("showText", true, v)
     var pictures: Boolean get() = flag("pictures", true); set(v) = flag("pictures", true, v)
     var skipSetup: Boolean get() = flag("skipSetup", false); set(v) = flag("skipSetup", false, v)

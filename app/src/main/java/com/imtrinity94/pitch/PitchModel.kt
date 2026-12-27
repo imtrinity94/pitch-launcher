@@ -41,7 +41,9 @@ import com.imtrinity94.pitch.data.Store
 import com.imtrinity94.pitch.data.Story
 import com.imtrinity94.pitch.data.Theme
 import com.imtrinity94.pitch.data.Waiting
+import com.imtrinity94.pitch.data.Town
 import com.imtrinity94.pitch.data.WallName
+import com.imtrinity94.pitch.data.Weather
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -57,7 +59,7 @@ import java.time.ZoneId
 /** As many icons as fit in the row without crowding. */
 private const val DOCK = 5
 
-enum class Screen { HOME, APPS, TODO, SETTINGS, PINS, WALLS, CLOCK, FONTS, ADJUST }
+enum class Screen { HOME, APPS, TODO, SETTINGS, PINS, WALLS, CLOCK, FONTS, ADJUST, TOWN }
 
 /** A place inside an app, such as one WhatsApp chat. */
 data class Place(val name: String, val app: AppItem, val shortcut: ShortcutInfo)
@@ -98,6 +100,12 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     /** The clock follows, unless the owner gave it a font of its own. */
     fun choose(v: Letters) { if (clock.face == letters.face) choose(clock.copy(face = v.face)); letters = v; store.letters = v }
     var recents by mutableStateOf(store.recents); private set
+    var pairs by mutableStateOf(store.pairs); private set
+    var town by mutableStateOf(store.town); private set
+    var fahrenheit by mutableStateOf(store.fahrenheit); private set
+    private var warmth by mutableStateOf(store.warmth)
+    private var askedAt = 0L
+    private var asking: Job? = null
     var showText by mutableStateOf(store.showText); private set
     var pictures by mutableStateOf(store.pictures); private set
     var skipSetup by mutableStateOf(store.skipSetup); private set
@@ -211,7 +219,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun back() {
         when (screen) {
             Screen.ADJUST -> stopPlacing()
-            Screen.WALLS, Screen.FONTS, Screen.PINS -> screen = Screen.SETTINGS
+            Screen.WALLS, Screen.FONTS, Screen.PINS, Screen.TOWN -> screen = Screen.SETTINGS
             Screen.CLOCK -> screen = if (clockFromHome) Screen.HOME else Screen.SETTINGS
             else -> screen = Screen.HOME
         }
@@ -238,6 +246,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
         now = System.currentTimeMillis()
         alarm = Phone.nextAlarm(context)
         Player.refresh()
+        weather()
         if (timerEnd in 1..now) { timerEnd = 0 }
         LocalDate.now().let { if (it != day) { day = it; if (apps.newDay(installed)) iconsAt++ } }
     }
@@ -365,7 +374,21 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun findPlaces(q: String): List<Place> = Search.find(places, { it.name }, { likely[it.app.key] ?: 0.0 }) { Search.text(it, q) }.take(4)
 
     fun choose(v: Theme) { theme = v; store.theme = v }
-    fun recents(n: Int) { recents = n; store.recents = n }
+    fun recents(n: Int) { recents = n; store.recents = n; pairs = store.pairs }
+    fun inPairs(on: Boolean) { pairs = on; store.pairs = on }
+    fun inFahrenheit(on: Boolean) { fahrenheit = on; store.fahrenheit = on }
+    fun choose(t: Town?) { town = t; store.town = t; warmth = null; store.warmth = null; askedAt = 0; asking?.cancel(); weather() }
+
+    /** The temperature in the owner's degrees, or null when there is none newer than three hours. */
+    val degrees: String? get() = warmth?.takeIf { town != null && now - it.second in -60_000L..3 * 3_600_000L }?.let { "${Math.round(if (fahrenheit) it.first * 1.8f + 32 else it.first)}\u00B0" }
+    /** Asks again half an hour after the last answer, or five minutes after a failure. Only while Pitch is on screen. */
+    private fun weather() {
+        val t = town ?: return
+        val time = System.currentTimeMillis()
+        if (asking?.isActive == true || time - askedAt < 300_000 || time - (warmth?.second ?: 0L) < 1_800_000) return
+        askedAt = time
+        asking = viewModelScope.launch { withContext(Dispatchers.IO) { Weather.now(t) }?.let { c -> if (town == t) { now = System.currentTimeMillis(); warmth = c.toFloat() to now; store.warmth = warmth } } }
+    }
     fun toggleText() { showText = !showText; store.showText = showText }
     fun togglePictures() { pictures = !pictures; store.pictures = pictures }
     fun toggleSetup() { skipSetup = !skipSetup; store.skipSetup = skipSetup }

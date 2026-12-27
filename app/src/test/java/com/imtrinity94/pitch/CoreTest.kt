@@ -31,6 +31,10 @@ class CoreTest {
         assertEquals(6 to 4, Day.share(10, 6)); assertEquals(8 to 2, Day.share(10, 10)); assertEquals(5 to 0, Day.share(5, 6)); assertEquals(0 to 0, Day.share(-1, 6)); assertEquals(6 to 5, Day.share(20, 6))
     }
 
+    @Test fun pairsAreShared() {
+        assertEquals(10 to 2, Day.pairs(8, 10)); assertEquals(10 to 2, Day.pairs(6, 10)); assertEquals(8 to 2, Day.pairs(5, 10)); assertEquals(5 to 2, Day.pairs(9, 5)); assertEquals(4 to 0, Day.pairs(2, 10)); assertEquals(0 to 0, Day.pairs(-1, 6))
+    }
+
     @Test fun times() {
         assertEquals("", Day.spent(59_000)); assertEquals("52 min", Day.spent(52 * min)); assertEquals("2 h 48 min", Day.spent(168 * min)); assertEquals("1 h", Day.spent(60 * min))
         assertEquals("10:00", Day.left(10 * min)); assertEquals("0:01", Day.left(1)); assertEquals("1:05:00", Day.left(65 * min))
