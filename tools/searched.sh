@@ -10,7 +10,7 @@ up() { adb shell input keyevent HOME; sleep 2; adb shell input swipe 900 2000 90
 tap() { XY=$(dump | grep "text=\"$1\"" | head -1 | grep -oE 'bounds="[^"]*"' | tr -c '0-9\n' ' ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); [ -n "$XY" ] && adb shell input tap $XY || { echo "No \"$1\" on screen"; BAD=1; }; sleep 2; }
 has() { dump | grep -q "text=\"Last searched\"" && R=yes || R=no; [ $R = $2 ] || { echo "$1: row there is $R, not $2"; BAD=1; }; }
 # The app names in the order they stand on the page.
-names() { dump | grep -oE 'content-desc="[^"]+"' | head -${1:-4} | cut -d'"' -f2 | paste -sd, ; }
+names() { dump | grep -oE 'content-desc="[^"]+"' | grep -v '"Search"' | head -${1:-4} | cut -d'"' -f2 | paste -sd, ; }
 adb shell input keyevent HOME; sleep 6
 up; has "Before any search" no; shot 0-none
 for w in clock chrome settings phone gmail; do up; adb shell input text $w; sleep 2; adb shell input keyevent ENTER; sleep 4; adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -q $P && { echo "$w did not open"; BAD=1; }; done
