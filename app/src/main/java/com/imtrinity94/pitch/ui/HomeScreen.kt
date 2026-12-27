@@ -160,7 +160,7 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
                 }
                 Lists(m, desk, Modifier.weight(1f), split)
             } } else {
-                Top(m, desk); Todo(m, if (m.named.size > 2) 2 else 3); Lists(m, desk, Modifier.weight(1f))
+                Top(m, desk); Todo(m, if (m.named.size > 2) 2 else 3); Lists(m, desk, Modifier.weight(1f), pairs = m.pairs)
             }
             if (m.docked.isNotEmpty()) { if (flat) Dock(m, desk) else Box(Modifier.height(DOCK_HIGH)) }
             Box(Modifier.fillMaxWidth().height(44.dp).clickable(role = Role.Button) { m.startSearch() }, Alignment.Center) { Say("Swipe up to search", 14.sp, weight = FontWeight.Medium, color = look.sub) }
@@ -208,7 +208,7 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
     var hours by remember { mutableStateOf(false) }
     val touch = LocalHapticFeedback.current
     HomeClock(m, Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.openClock(true) } }) })
-    Say(SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(m.now)), date, Modifier.padding(top = 10.dp), FontWeight.Light, head = true)
+    DateLine(m, date)
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
         when (panel) {
             Panel.NONE -> {
@@ -245,6 +245,27 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
         }
     }
     if (!m.skipSetup && (!m.usageAllowed || !m.notesAllowed || !m.isHome)) Tap("Finish setting up Pitch", color = look.ink) { m.openSettings() }
+}
+
+/** The date, with the temperature beside it. The month is cut short when both would not fit. */
+@Composable
+private fun DateLine(m: PitchModel, size: androidx.compose.ui.unit.TextUnit) {
+    val warm = m.degrees
+    val at = Date(m.now)
+    fun date(form: String) = SimpleDateFormat(form, Locale.getDefault()).format(at)
+    if (warm == null) { Say(date("EEEE d MMMM"), size, Modifier.padding(top = 10.dp), FontWeight.Light, head = true); return }
+    androidx.compose.ui.layout.Layout({
+        listOf("EEEE d MMMM", "EEEE d MMM", "EEE d MMM").forEach { Say(date(it), size, weight = FontWeight.Light, head = true) }
+        Say(warm, size, weight = FontWeight.Medium, head = true)
+    }, Modifier.fillMaxWidth().padding(top = 10.dp)) { parts, room ->
+        val loose = room.copy(minWidth = 0)
+        val gap = 14.dp.roundToPx()
+        val w = parts[3].measure(loose)
+        val left = (room.maxWidth - gap - w.width).coerceAtLeast(0)
+        val pick = parts.take(3).firstOrNull { it.maxIntrinsicWidth(room.maxHeight) <= left } ?: parts[2]
+        val d = pick.measure(loose.copy(maxWidth = left))
+        layout(room.maxWidth, maxOf(d.height, w.height)) { d.placeRelative(0, 0); w.placeRelative(d.width + gap, 0) }
+    }
 }
 
 @Composable
@@ -332,17 +353,50 @@ private fun rowHeight() = 44.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.
 @Composable
 private fun Usual(m: PitchModel, desk: Desk, apps: List<Pair<AppItem, String>>, row: androidx.compose.ui.unit.Dp) {
     if (apps.isEmpty()) return
-    val is24 = DateFormat.is24HourFormat(LocalContext.current)
-    val hour = Calendar.getInstance().apply { timeInMillis = m.now }.get(Calendar.HOUR_OF_DAY)
-    Heading("Usually around " + if (is24) "$hour:00" else "${(hour + 11) % 12 + 1} ${if (hour < 12) "am" else "pm"}")
+    UsualHeading(m)
     apps.forEach { (a, why) -> Line(m, desk, a, why, row) }
 }
 
 @Composable
-private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier, split: Boolean = false) {
+private fun UsualHeading(m: PitchModel) {
+    val is24 = DateFormat.is24HourFormat(LocalContext.current)
+    val hour = Calendar.getInstance().apply { timeInMillis = m.now }.get(Calendar.HOUR_OF_DAY)
+    Heading("Usually around " + if (is24) "$hour:00" else "${(hour + 11) % 12 + 1} ${if (hour < 12) "am" else "pm"}")
+}
+
+/** The least that stays empty under the apps when they stand two to a row, for a double tap or a long press. */
+private val FREE = 132.dp
+
+@Composable
+private fun TwoByTwo(m: PitchModel, desk: Desk, apps: List<AppItem>, row: androidx.compose.ui.unit.Dp) = apps.chunked(2).forEach { pair ->
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
+        pair.forEach { a -> Line(m, desk, a, "", row, Modifier.weight(1f), brief = true) }
+        if (pair.size == 1) Box(Modifier.weight(1f))
+    }
+}
+
+/** Pinned, recent and usual apps, two to a row, in [room] rows. What plays has a row of its own, as its buttons need the width. */
+@Composable
+private fun Pairs(m: PitchModel, desk: Desk, pinned: List<AppItem>, room: Int, row: androidx.compose.ui.unit.Dp) {
+    val player = m.playing?.let { p -> m.installed.firstOrNull { it.owner == p.owner } }?.takeIf { it !in pinned }
+    val (r, u) = Day.pairs(if (player == null) room else room - 1, m.recents)
+    val recent = m.recent.filter { it != player }.take(r)
+    val usual = m.usual.filter { it.first != player && it.first !in recent }.take(if (recent.isEmpty()) r + u else u)
+    Column {
+        if (pinned.isNotEmpty()) { Heading("Pinned"); TwoByTwo(m, desk, pinned, row) }
+        if (player != null || recent.isNotEmpty()) Heading("Recent")
+        if (player != null) Line(m, desk, player, "", row)
+        TwoByTwo(m, desk, recent, row)
+        if (usual.isNotEmpty()) { UsualHeading(m); TwoByTwo(m, desk, usual.map { it.first }, row) }
+    }
+}
+
+@Composable
+private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier, split: Boolean = false, pairs: Boolean = false) {
     val row = rowHeight()
     BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
         val pinned = m.named
+        if (pairs) { Pairs(m, desk, pinned, ((maxHeight - 72.dp - FREE - (if (pinned.isEmpty()) 0.dp else 36.dp + row * ((pinned.size + 1) / 2))) / row).toInt(), row); return@BoxWithConstraints }
         // Two to a row, so they leave space for the lists below.
         val pinRows = (pinned.size + 1) / 2
         val taken = if (pinRows == 0) 0.dp else 36.dp + row * pinRows
@@ -359,12 +413,7 @@ private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier, split: Boolean 
         Column {
             if (pinned.isNotEmpty()) {
                 Heading("Pinned")
-                pinned.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
-                        pair.forEach { a -> Line(m, desk, a, "", row, Modifier.weight(1f), brief = true) }
-                        if (pair.size == 1) Box(Modifier.weight(1f))
-                    }
-                }
+                TwoByTwo(m, desk, pinned, row)
             }
             if (recent.isNotEmpty()) { Heading("Recent"); recent.forEach { a -> Line(m, desk, a, m.spentOn(a).let { if (it.isEmpty()) "" else "$it today" }, row) } }
             Usual(m, desk, usual, row)
@@ -398,8 +447,8 @@ private fun Line(m: PitchModel, desk: Desk, a: AppItem, info: String, height: an
     val c = if (news != null && tint != null) Color(0xFF000000.toInt() or Tone.readable(tint, look.black)) else look.ink
     // Only the words belong to the app. The space beside them is the page's own, for a double tap or a long press.
     val press = Modifier.fillMaxHeight().combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a } }, onClick = { if (!m.swiping) desk.open(a) })
-    Row(modifier.height(height), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Row(Modifier.weight(1f, fill = false).then(press).widthIn(min = 88.dp).padding(end = 16.dp).wrapContentHeight()) {
+    Row(modifier.height(height), if (brief) Arrangement.Start else Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Row(Modifier.weight(1f, fill = false).then(press).widthIn(min = if (brief && news != null) 0.dp else 88.dp).padding(end = if (brief) 8.dp else 16.dp).wrapContentHeight()) {
             Say(a.label, if (brief) 21.sp else 24.sp, Modifier.alignByBaseline().weight(1f, fill = false), if (news != null) FontWeight.Bold else FontWeight.Light, c)
             val text = if (brief) "" else if (m.playing?.owner == a.owner && m.playing?.title?.isNotEmpty() == true) m.playing?.title.orEmpty() else if (news != null) (if (m.showText) news.text else "") else info
             if (text.isNotEmpty()) Say(text, 15.sp, Modifier.alignByBaseline().padding(start = 12.dp).weight(1f, fill = false), color = if (news != null) look.ink else look.sub, italic = true)
@@ -408,6 +457,6 @@ private fun Line(m: PitchModel, desk: Desk, a: AppItem, info: String, height: an
         if (playing != null) {
             Control(if (playing.on) PAUSE else PLAY, if (playing.on) "Pause" else "Play", height) { if (!m.swiping) Player.toggle() }
             Control(NEXT, "Next", height) { if (!m.swiping) Player.next() }
-        } else if (news != null) Box(press.widthIn(min = 40.dp), Alignment.CenterEnd) { Say("${news.count}\u202F", 18.sp, weight = FontWeight.Medium, color = c, italic = true) }
+        } else if (news != null) Box(press.widthIn(min = if (brief) 28.dp else 40.dp), if (brief) Alignment.CenterStart else Alignment.CenterEnd) { Say("${news.count}\u202F", 18.sp, weight = FontWeight.Medium, color = c, italic = true) }
     }
 }

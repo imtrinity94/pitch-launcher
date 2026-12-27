@@ -62,6 +62,7 @@ import com.imtrinity94.pitch.ui.PinsScreen
 import com.imtrinity94.pitch.ui.Press
 import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
+import com.imtrinity94.pitch.ui.TownScreen
 import com.imtrinity94.pitch.ui.WallsScreen
 import com.imtrinity94.pitch.ui.type
 import kotlinx.coroutines.Job
@@ -137,6 +138,7 @@ class MainActivity : ComponentActivity(), Desk {
                         Screen.FONTS -> FontsScreen(m, wide)
                         Screen.ADJUST -> AdjustScreen(m, wide)
                         Screen.PINS -> PinsScreen(m)
+                        Screen.TOWN -> TownScreen(m, this@MainActivity)
                         Screen.TODO -> TodoScreen(m)
                         Screen.SETTINGS -> SettingsScreen(m, this@MainActivity)
                         Screen.HOME -> HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
