@@ -13,15 +13,18 @@ set_to() { # how many recent apps, more settings
   printf '%s\n' "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><int name=\"recents\" value=\"$1\" /><boolean name=\"skipSetup\" value=\"true\" />$2</map>" > /tmp/p.xml; adb push /tmp/p.xml /data/local/tmp/p.xml >/dev/null
   adb shell "am force-stop $P; mkdir -p $D/shared_prefs; cp /data/local/tmp/p.xml $D/shared_prefs/pitch.xml; chown -R \$(stat -c %U:%G $D) $D/shared_prefs; restorecon -R $D/shared_prefs; am force-stop $P"; adb shell input keyevent HOME; sleep 4; adb shell input keyevent HOME; sleep 1
 }
-set_to 10; shot 1-ten
+set_to 10; sleep 8; shot 1-ten
 # Five pinned apps by hand, so their keys are Pitch's own.
-adb shell input swipe 900 1900 900 1900 900; sleep 2; dump | grep -q 'text="Default launcher"' || { echo "Long press on the empty space did not open Settings"; BAD=1; }
-tap "Pinned apps"; for y in 420 560 700 840 980; do adb shell input tap 400 $y; sleep 0.4; done; adb shell input keyevent HOME; sleep 2; shot 2-ten-pinned
+adb shell input swipe 900 1900 900 1900 900; sleep 3; shot 1-held; dump > shots/held.txt; dump | grep -q 'text="Default launcher"' || { echo "Long press on the empty space did not open Settings"; BAD=1; }
+grep -q 'text="Pinned apps"' <(dump) || { adb shell input swipe 540 1900 540 1300 600; sleep 2; }; tap "Pinned apps"; for y in 420 560 700 840 980; do adb shell input tap 400 $y; sleep 0.4; done; shot 1-pins; adb shell input keyevent HOME; sleep 2; shot 2-ten-pinned
 adb shell input swipe 900 1900 900 1900 900; sleep 2; for i in 1 2 3; do adb shell input swipe 540 1900 540 700 250; sleep 0.6; done; sleep 1; shot 3-settings
-tap "Temperature on home"; shot 4-town; tap "Your town"; adb shell input text Delhi; sleep 5; shot 5-found; tap Delhi; sleep 5; shot 6-chosen
+tap "Temperature on home"; shot 4-town; tap "Your town"; adb shell input text Delhi; sleep 5; shot 5-found; tap "National Capital Territory of Delhi, India"; sleep 5; shot 6-chosen
 dump | grep -q 'text="Turn off"' || { echo "No town was chosen"; BAD=1; }
 adb shell input keyevent HOME; sleep 2; shot 7-home; dump | grep -oE 'text="-?[0-9]+°"' | head -1 | tee shots/warm.txt; [ -s shots/warm.txt ] || { echo "No temperature on home"; BAD=1; }
+adb shell settings put secure enabled_accessibility_services $P/$P.data.LockService; adb shell settings put secure accessibility_enabled 1; sleep 3; adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 3; adb shell input keyevent HOME; sleep 3 # Pitch sees what is allowed when it comes back.
+for gap in 0.12 0.2 0.08; do adb shell "input tap 900 1900 & sleep $gap; input tap 900 1900"; sleep 3; adb shell dumpsys power | grep -m1 mWakefulness= | tee shots/twice.txt; grep -q Awake shots/twice.txt || break; done; grep -q Awake shots/twice.txt && { echo "A double tap on the empty space did not lock"; BAD=1; }
+adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 1; adb shell input keyevent HOME; sleep 1
 adb shell wm size 1968x2184; sleep 4; shot 8-wide; adb shell wm size 1080x2520; sleep 3
-W="<string name=\"town\">Delhi|India|28.65|77.23</string>"; set_to 6 "$W"; sleep 3; shot 9-list
+W="<string name=\"town\">Delhi|India|28.65|77.23</string>"; PINS=$(adb shell cat $D/shared_prefs/pitch.xml | tr -d "\r" | tr "\n" "~" | grep -oE '<string name="pins">[^<]*</string>' | tr "~" "\n"); set_to 10 "$W$PINS<string name=\"theme\">WHITE</string><boolean name=\"pinIcons\" value=\"false\" />"; sleep 3; shot 8-light; set_to 6 "$W"; sleep 3; shot 9-list
 adb logcat -d -b crash > shots/crash.txt; if grep -q $P shots/crash.txt; then cat shots/crash.txt; BAD=1; fi
 exit $BAD
