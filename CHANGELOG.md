@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.8 (2026-12-28)
+
+- A small symbol beside the temperature shows the weather: sun, moon, partly cloudy, cloud, fog, rain, snow, hail or storm.
+
 ## 0.8.7 (2026-12-27)
 
 - The temperature stands beside the date. Choose your town in Settings, Temperature on home. It comes from Open-Meteo.com, which is sent only the town, and Pitch does not ask where your phone is. Celsius or Fahrenheit.
