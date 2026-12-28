@@ -1,5 +1,10 @@
 package com.imtrinity94.pitch
 
+import android.os.SystemClock
+import android.os.Looper
+import android.os.Handler
+import android.database.ContentObserver
+import android.app.WallpaperManager
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.SearchManager
@@ -127,6 +132,7 @@ class MainActivity : ComponentActivity(), Desk {
                 // Over the owner's picture the top bar is black, whatever the colour of the page.
                 val onPicture = m.screen == Screen.ADJUST || (m.screen == Screen.HOME && pager.currentPage == 1 && m.pic != null)
                 SideEffect { val was = darkIcons; darkIcons = !onPicture && !look.black; if (darkIcons != was) askAgain() else if (again?.isActive != true) icons() }
+                LaunchedEffect(m.papered) { if (m.papered > 0) askAgain() }
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen != Screen.HOME) m.back() else scope.launch { pager.animateScrollToPage(1) } }
@@ -179,6 +185,30 @@ class MainActivity : ComponentActivity(), Desk {
                 } finally { icons() }
             }
         }
+    }
+    /**
+     * Some phones judge the top bar's colour by the phone's wallpaper as well, and do so some seconds after it changed. A switch
+     * between black and white changes that wallpaper, so the page's colour is asked for again whenever they have judged.
+     */
+    private fun judged() {
+        val now = SystemClock.elapsedRealtime()
+        judgements.removeAll { now - it > 60_000 }
+        // Should a phone judge again because it was asked, this ends it.
+        if (judgements.size >= 6) return
+        judgements.add(now); askAgain()
+    }
+    private val judgements = mutableListOf<Long>()
+    private val colours by lazy { WallpaperManager.OnColorsChangedListener { _, _ -> judged() } }
+    private val samsung = object : ContentObserver(Handler(Looper.getMainLooper())) { override fun onChange(selfChange: Boolean) = judged() }
+    override fun onStart() {
+        super.onStart()
+        if (Build.VERSION.SDK_INT >= 27) runCatching { WallpaperManager.getInstance(this).addOnColorsChangedListener(colours, Handler(Looper.getMainLooper())) }
+        for (name in listOf("need_dark_statusbar", "need_dark_font")) runCatching { contentResolver.registerContentObserver(Settings.System.getUriFor(name), false, samsung) }
+    }
+    override fun onStop() {
+        if (Build.VERSION.SDK_INT >= 27) runCatching { WallpaperManager.getInstance(this).removeOnColorsChangedListener(colours) }
+        runCatching { contentResolver.unregisterContentObserver(samsung) }
+        super.onStop()
     }
     override fun onResume() { super.onResume(); askAgain() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) askAgain() }

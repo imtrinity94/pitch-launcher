@@ -1,0 +1,1 @@
+After a switch to the white page, the phone's own time and icons should turn dark and stay dark.

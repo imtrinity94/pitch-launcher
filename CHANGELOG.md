@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.9 (2026-12-28)
+
+- After a switch to the white page, the phone's time and icons are asked to be dark again once the phone has taken in the new wallpaper. On some Samsung phones they could stay white on white.
+
 ## 0.8.8 (2026-12-28)
 
 - A small symbol beside the temperature shows the weather: sun, moon, partly cloudy, cloud, fog, rain, snow, hail or storm.
