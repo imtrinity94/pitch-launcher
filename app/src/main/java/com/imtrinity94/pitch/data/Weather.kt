@@ -1,5 +1,6 @@
 package com.imtrinity94.pitch.data
 
+import com.imtrinity94.pitch.core.Sky
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -19,7 +20,10 @@ data class Town(val name: String, val region: String, val lat: Double, val lon: 
     }
 }
 
-/** The temperature outside, from Open-Meteo. It needs no account, and is sent only the town's position. */
+/** What it is like outside, in Celsius, and when that was learned. */
+data class Air(val celsius: Float, val sky: Sky?, val at: Long)
+
+/** The weather outside, from Open-Meteo. It needs no account, and is sent only the town's position. */
 object Weather {
     /** Towns called [name], or null when there is no connection. */
     fun towns(name: String, language: String): List<Town>? = read("https://geocoding-api.open-meteo.com/v1/search?count=8&name=${URLEncoder.encode(name, "UTF-8")}&language=${URLEncoder.encode(language, "UTF-8")}")?.let(::towns)
@@ -33,10 +37,12 @@ object Weather {
         }
     }.getOrNull()
 
-    /** In Celsius. */
-    fun now(t: Town): Double? = read(String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f&current=temperature_2m", t.lat, t.lon))?.let(::now)
+    fun now(t: Town): Air? = read(String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f&current=temperature_2m,weather_code,is_day", t.lat, t.lon))?.let(::now)
 
-    fun now(json: String): Double? = runCatching { JSONObject(json).getJSONObject("current").getDouble("temperature_2m") }.getOrNull()
+    fun now(json: String): Air? = runCatching {
+        val o = JSONObject(json).getJSONObject("current")
+        Air(o.getDouble("temperature_2m").toFloat(), Sky.of(o.optInt("weather_code", -1), o.optInt("is_day", 1) == 1), System.currentTimeMillis())
+    }.getOrNull()
 
     private fun read(address: String): String? = runCatching {
         val c = URL(address).openConnection() as HttpURLConnection

@@ -1,0 +1,1 @@
+A small symbol beside the temperature shows the weather: sun, moon, cloud, fog, rain, snow, hail or storm.

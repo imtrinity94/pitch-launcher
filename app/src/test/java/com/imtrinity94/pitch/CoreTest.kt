@@ -35,6 +35,11 @@ class CoreTest {
         assertEquals(10 to 2, Day.pairs(8, 10)); assertEquals(10 to 2, Day.pairs(6, 10)); assertEquals(8 to 2, Day.pairs(5, 10)); assertEquals(5 to 2, Day.pairs(9, 5)); assertEquals(4 to 0, Day.pairs(2, 10)); assertEquals(0 to 0, Day.pairs(-1, 6))
     }
 
+    @Test fun skies() {
+        assertEquals(Sky.SUN, Sky.of(0, true)); assertEquals(Sky.MOON, Sky.of(0, false)); assertEquals(Sky.SOME_MOON, Sky.of(2, false)); assertEquals(Sky.CLOUD, Sky.of(3, true)); assertEquals(Sky.FOG, Sky.of(45, true))
+        assertEquals(Sky.RAIN, Sky.of(61, true)); assertEquals(Sky.RAIN, Sky.of(82, false)); assertEquals(Sky.SNOW, Sky.of(86, true)); assertEquals(Sky.STORM, Sky.of(95, true)); assertEquals(Sky.HAIL, Sky.of(99, true)); assertEquals(null, Sky.of(-1, true))
+    }
+
     @Test fun times() {
         assertEquals("", Day.spent(59_000)); assertEquals("52 min", Day.spent(52 * min)); assertEquals("2 h 48 min", Day.spent(168 * min)); assertEquals("1 h", Day.spent(60 * min))
         assertEquals("10:00", Day.left(10 * min)); assertEquals("0:01", Day.left(1)); assertEquals("1:05:00", Day.left(65 * min))

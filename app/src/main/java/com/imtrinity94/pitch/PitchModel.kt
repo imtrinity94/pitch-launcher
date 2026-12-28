@@ -41,6 +41,8 @@ import com.imtrinity94.pitch.data.Store
 import com.imtrinity94.pitch.data.Story
 import com.imtrinity94.pitch.data.Theme
 import com.imtrinity94.pitch.data.Waiting
+import com.imtrinity94.pitch.core.Sky
+import com.imtrinity94.pitch.data.Air
 import com.imtrinity94.pitch.data.Town
 import com.imtrinity94.pitch.data.WallName
 import com.imtrinity94.pitch.data.Weather
@@ -103,7 +105,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     var pairs by mutableStateOf(store.pairs); private set
     var town by mutableStateOf(store.town); private set
     var fahrenheit by mutableStateOf(store.fahrenheit); private set
-    private var warmth by mutableStateOf(store.warmth)
+    private var air by mutableStateOf(store.air)
     private var askedAt = 0L
     private var asking: Job? = null
     var showText by mutableStateOf(store.showText); private set
@@ -377,17 +379,20 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun recents(n: Int) { recents = n; store.recents = n; pairs = store.pairs }
     fun inPairs(on: Boolean) { pairs = on; store.pairs = on }
     fun inFahrenheit(on: Boolean) { fahrenheit = on; store.fahrenheit = on }
-    fun choose(t: Town?) { town = t; store.town = t; warmth = null; store.warmth = null; askedAt = 0; asking?.cancel(); weather() }
+    fun choose(t: Town?) { town = t; store.town = t; air = null; store.air = null; askedAt = 0; asking?.cancel(); weather() }
 
-    /** The temperature in the owner's degrees, or null when there is none newer than three hours. */
-    val degrees: String? get() = warmth?.takeIf { town != null && now - it.second in -60_000L..3 * 3_600_000L }?.let { "${Math.round(if (fahrenheit) it.first * 1.8f + 32 else it.first)}\u00B0" }
+    /** What it is like outside, or null when that is not known or older than three hours. */
+    private val fresh: Air? get() = air?.takeIf { town != null && now - it.at in -60_000L..3 * 3_600_000L }
+    val sky: Sky? get() = fresh?.sky
+    /** The temperature in the owner's degrees. */
+    val degrees: String? get() = fresh?.let { "${Math.round(if (fahrenheit) it.celsius * 1.8f + 32 else it.celsius)}\u00B0" }
     /** Asks again half an hour after the last answer, or five minutes after a failure. Only while Pitch is on screen. */
     private fun weather() {
         val t = town ?: return
         val time = System.currentTimeMillis()
-        if (asking?.isActive == true || time - askedAt < 300_000 || time - (warmth?.second ?: 0L) < 1_800_000) return
+        if (asking?.isActive == true || time - askedAt < 300_000 || time - (air?.at ?: 0L) < 1_800_000) return
         askedAt = time
-        asking = viewModelScope.launch { withContext(Dispatchers.IO) { Weather.now(t) }?.let { c -> if (town == t) { now = System.currentTimeMillis(); warmth = c.toFloat() to now; store.warmth = warmth } } }
+        asking = viewModelScope.launch { withContext(Dispatchers.IO) { Weather.now(t) }?.let { a -> if (town == t) { now = a.at; air = a; store.air = a } } }
     }
     fun toggleText() { showText = !showText; store.showText = showText }
     fun togglePictures() { pictures = !pictures; store.pictures = pictures }
