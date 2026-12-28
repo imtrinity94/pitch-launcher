@@ -4,7 +4,8 @@
     <string name="lock_name">Pitch: double tap to lock</string>
     <string name="lock_description">Turns the screen off when you double tap an empty part of the Pitch home screen. It does nothing else and cannot read your screen.</string>
     <color name="ic_launcher_background">#000000</color>
-    <style name="Theme.Pitch" parent="android:Theme.Material.NoActionBar">
+    <!-- Light for the black page too: One UI has judged the top bar by it. Only the ground is black. -->
+    <style name="Theme.Pitch" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:windowShowWallpaper">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
