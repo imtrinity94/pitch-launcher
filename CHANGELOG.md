@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.10 (2026-12-28)
+
+- The phone's top bar is set up the way The Hinge Times does it: the right colour from the first moment, and a switch between black and white no longer makes a new window. Meant for Samsung phones where the time and icons stayed white on the white page.
+
 ## 0.8.9 (2026-12-28)
 
 - After a switch to the white page, the phone's time and icons are asked to be dark again once the phone has taken in the new wallpaper. On some Samsung phones they could stay white on white.

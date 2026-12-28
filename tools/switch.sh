@@ -28,5 +28,9 @@ for n in 1 2 3; do
 done
 tap White; adb shell input keyevent HOME; sleep 1; bar 4-home dark; sleep 8; bar 4-home-later dark
 adb shell wm size 1968x2184; sleep 6; bar 5-wide dark
+adb shell wm size 1080x2520; sleep 3
+# A cold start in the phone's dark mode, photographed at once, then a return from another app.
+adb shell cmd uimode night yes; adb shell am force-stop $P; adb shell input keyevent HOME; for k in 1 2 3 4 5 6; do shot 6-start-$k; done; sleep 3; bar 6-start-later dark
+adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 3; adb shell input keyevent HOME; sleep 5; bar 7-back dark
 adb logcat -d -b crash > shots/crash.txt; if grep -q $P shots/crash.txt; then cat shots/crash.txt; BAD=1; fi
 exit $BAD

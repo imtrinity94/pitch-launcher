@@ -23,6 +23,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -106,16 +107,17 @@ class MainActivity : ComponentActivity(), Desk {
     override fun askPicture() { if (runCatching { picture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.isFailure) say("No picture chooser found") }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Some phones choose the top bar's colour by the theme the window was made with, so a white page needs a light one.
-        val black = m.blackPage
-        setTheme(if (black) R.style.Theme_Pitch else R.style.Theme_Pitch_White)
+        // As in The Hinge Times: a light theme for both pages, and the right colour asked for before the window exists. Pitch used
+        // to begin with white icons and make its window anew on a switch, and some Samsung phones then stayed white on white.
+        setTheme(if (m.blackPage) R.style.Theme_Pitch else R.style.Theme_Pitch_White)
+        darkIcons = !m.blackPage && !(m.pic != null && m.screen == Screen.HOME)
+        icons()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         setContent {
             val dark = isSystemInDarkTheme()
             val look = remember(m.theme, dark) { Look(m.theme == Theme.BLACK || (m.theme == Theme.PHONE && dark)) }
-            LaunchedEffect(look.black) { m.page(look.black); if (look.black != black) recreate() }
+            LaunchedEffect(look.black) { m.page(look.black) }
             LaunchedEffect(look) { window.setBackgroundDrawable(ColorDrawable(if (look.black) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())) }
             LaunchedEffect(Unit) {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -162,8 +164,9 @@ class MainActivity : ComponentActivity(), Desk {
     @Suppress("DEPRECATION")
     private fun icons() {
         // Android 15 and newer ignore this colour, but some phones still pick their icons by it.
-        window.statusBarColor = if (darkIcons) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
-        WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = darkIcons; isAppearanceLightNavigationBars = darkIcons }
+        val top = if (darkIcons) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+        val none = android.graphics.Color.TRANSPARENT
+        if (darkIcons) enableEdgeToEdge(SystemBarStyle.light(top, top), SystemBarStyle.light(none, none)) else enableEdgeToEdge(SystemBarStyle.dark(top), SystemBarStyle.dark(none))
     }
     private var again: Job? = null
 
