@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import com.imtrinity94.pitch.PitchModel
 import com.imtrinity94.pitch.Screen
 import com.imtrinity94.pitch.core.Day
+import com.imtrinity94.pitch.core.Sky
 import com.imtrinity94.pitch.core.Tone
 import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.Person
@@ -247,7 +248,18 @@ private fun Top(m: PitchModel, desk: Desk, date: androidx.compose.ui.unit.TextUn
     if (!m.skipSetup && (!m.usageAllowed || !m.notesAllowed || !m.isHome)) Tap("Finish setting up Pitch", color = look.ink) { m.openSettings() }
 }
 
-/** The date, with the temperature beside it. The month is cut short when both would not fit. */
+/** The weather as one small drawing, as tall as the capitals beside it and a little more. */
+@Composable
+private fun SkySign(sky: Sky, beside: androidx.compose.ui.unit.TextUnit) {
+    val ink = LocalLook.current.ink
+    val path = remember(sky) { PathParser().parsePathString(sky.drawing).toPath() }
+    val side = with(androidx.compose.ui.platform.LocalDensity.current) { (beside * LocalType.current.headSize).toDp() } * 0.92f
+    Canvas(Modifier.padding(end = 7.dp).size(side).semantics { contentDescription = sky.label }) {
+        scale(size.width / 24f, Offset.Zero) { drawPath(path, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(1.9f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
+    }
+}
+
+/** The date, with the weather beside it. The month is cut short when both would not fit. */
 @Composable
 private fun DateLine(m: PitchModel, size: androidx.compose.ui.unit.TextUnit) {
     val warm = m.degrees
@@ -256,7 +268,10 @@ private fun DateLine(m: PitchModel, size: androidx.compose.ui.unit.TextUnit) {
     if (warm == null) { Say(date("EEEE d MMMM"), size, Modifier.padding(top = 10.dp), FontWeight.Light, head = true); return }
     androidx.compose.ui.layout.Layout({
         listOf("EEEE d MMMM", "EEEE d MMM", "EEE d MMM").forEach { Say(date(it), size, weight = FontWeight.Light, head = true) }
-        Say(warm, size, weight = FontWeight.Medium, head = true)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            m.sky?.let { SkySign(it, size) }
+            Say(warm, size, weight = FontWeight.Medium, head = true)
+        }
     }, Modifier.fillMaxWidth().padding(top = 10.dp)) { parts, room ->
         val loose = room.copy(minWidth = 0)
         val gap = 14.dp.roundToPx()

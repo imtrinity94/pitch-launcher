@@ -57,7 +57,7 @@ fun TownScreen(m: PitchModel, desk: Desk) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Say(t.name, 21.sp, weight = FontWeight.Bold)
-                        Say(m.degrees ?: "Not known yet", 15.sp, Modifier.padding(top = 3.dp), color = look.sub)
+                        Say(listOfNotNull(m.degrees, m.sky?.label).joinToString(", ").ifEmpty { "Not known yet" }, 15.sp, Modifier.padding(top = 3.dp), color = look.sub)
                     }
                     Tap("Turn off", Modifier.padding(start = 16.dp), look.sub) { m.choose(null as Town?) }
                 }

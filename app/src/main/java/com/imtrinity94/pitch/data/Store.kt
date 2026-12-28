@@ -1,5 +1,6 @@
 package com.imtrinity94.pitch.data
 
+import com.imtrinity94.pitch.core.Sky
 import android.content.Context
 import com.imtrinity94.pitch.core.Pic
 
@@ -65,7 +66,8 @@ class Store(context: Context) {
     var pairs: Boolean get() = flag("pairs", recents >= 8); set(v) = flag("pairs", true, v)
     /** Where the temperature is from, or null for none. The last one is kept with its time, in Celsius. */
     var town: Town? get() = Town.of(p.getString("town", "").orEmpty()); set(v) = p.edit().putString("town", v?.line().orEmpty()).apply()
-    var warmth: Pair<Float, Long>? get() = p.getLong("warmthAt", 0).let { if (it == 0L) null else p.getFloat("warmth", 0f) to it }; set(v) = p.edit().putFloat("warmth", v?.first ?: 0f).putLong("warmthAt", v?.second ?: 0L).apply()
+    var air: Air? get() = p.getLong("warmthAt", 0).let { t -> if (t == 0L) null else Air(p.getFloat("warmth", 0f), Sky.entries.firstOrNull { it.name == p.getString("sky", null) }, t) }
+        set(v) = p.edit().putFloat("warmth", v?.celsius ?: 0f).putString("sky", v?.sky?.name).putLong("warmthAt", v?.at ?: 0L).apply()
     var fahrenheit: Boolean get() = flag("fahrenheit", java.util.Locale.getDefault().country in setOf("US", "LR", "BS", "BZ", "KY", "PW")); set(v) = flag("fahrenheit", true, v)
     var showText: Boolean get() = flag("showText", true); set(v) = flag("showText", true, v)
     var pictures: Boolean get() = flag("pictures", true); set(v) = flag("pictures", true, v)
