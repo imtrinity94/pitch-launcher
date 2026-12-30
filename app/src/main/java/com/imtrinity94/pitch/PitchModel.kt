@@ -419,8 +419,6 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     var whole by mutableStateOf(store.whole); private set
     fun toggleWhole() { whole = !whole; store.whole = whole; store.painted = emptySet() }
 
-    /** Counts the wallpapers Pitch has given the phone. */
-    var papered by mutableStateOf(0); private set
     /** One at a time and in order, so the last choice is the one that stays. */
     private val painter = Dispatchers.IO.limitedParallelism(1)
     /** Runs once for each look and screen, so a wallpaper the owner picks later is left alone. */
@@ -432,7 +430,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
         val key = "$look ${if (wide) "inner" else "cover"}"
         viewModelScope.launch(painter) {
             val done = store.painted.filter { it.startsWith("$look ") }.toSet()
-            if (key !in done && (if (whole) Backdrop.whole(context, shown, drawn, black, wide) else Backdrop.plain(context, black))) { store.painted = done + key; withContext(Dispatchers.Main) { papered++ } }
+            if (key !in done && (if (whole) Backdrop.whole(context, shown, drawn, black, wide) else Backdrop.plain(context, black))) store.painted = done + key
         }
     }
 

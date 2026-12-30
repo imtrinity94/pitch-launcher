@@ -33,8 +33,11 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -149,7 +152,7 @@ class MainActivity : ComponentActivity(), Desk {
                             if (page == 0) FeedPage(m, this@MainActivity, wide, pager.settledPage == 0) else HomeScreen(m, this@MainActivity, wide)
                         }
                     }
-                    if (!onPicture && !look.black) TopBar(m.now)
+                    if (!onPicture && !look.black) TopBar(m.now, returns)
                     m.held?.let { AppMenu(m, this@MainActivity, it) }
                 }
             }
@@ -161,6 +164,7 @@ class MainActivity : ComponentActivity(), Desk {
      * paint that bar white on white now and then, and no app can stop them. A swipe from the top still brings it back.
      */
     private var darkIcons = false
+    private var returns by mutableIntStateOf(0)
     @Suppress("DEPRECATION")
     private fun icons() {
         // Android 15 and newer ignore this colour, but some phones still pick their icons by it.
@@ -172,6 +176,7 @@ class MainActivity : ComponentActivity(), Desk {
             if (darkIcons) hide(WindowInsetsCompat.Type.statusBars()) else show(WindowInsetsCompat.Type.statusBars())
         }
     }
+    override fun onStart() { super.onStart(); returns++ }
     override fun onResume() { super.onResume(); icons() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) icons() }
 

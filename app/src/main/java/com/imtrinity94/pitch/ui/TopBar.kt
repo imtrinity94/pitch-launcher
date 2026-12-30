@@ -14,6 +14,8 @@ import android.os.Handler
 import android.os.Looper
 import android.telephony.TelephonyManager
 import android.text.format.DateFormat
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -32,6 +34,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -88,11 +93,12 @@ private class Signs(context: Context) {
 
 /**
  * Pitch's own time, signal and battery for the white page, where the phone's top bar is hidden. One UI sometimes paints that
- * bar white on white whatever an app asks for. The phone's bar, with its notifications, comes back with a swipe from the top.
+ * bar white on white whatever an app asks for. The phone's bar, with its notifications, comes back with a swipe from the top. After each of the [returns] from another app the phone's
+ * own bar takes a moment to fade, so this one waits for it.
  */
 @SuppressLint("MissingPermission")
 @Composable
-fun TopBar(now: Long) {
+fun TopBar(now: Long, returns: Int) {
     val context = LocalContext.current
     val look = LocalLook.current
     val signs = remember { Signs(context) }
@@ -108,10 +114,12 @@ fun TopBar(now: Long) {
         onDispose { context.unregisterReceiver(power); if (heard) runCatching { nets!!.unregisterNetworkCallback(seen) } }
     }
     DisposableEffect(now) { signs.cell(); onDispose {} }
+    val seen = remember { Animatable(0f) }
+    LaunchedEffect(returns) { seen.snapTo(0f); delay(300); seen.animateTo(1f, tween(150)) }
     val high = with(LocalDensity.current) { WindowInsets.room.getTop(this).toDp() }
     val time = SimpleDateFormat(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", Locale.getDefault()).format(now)
     Row(
-        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).height(high).padding(horizontal = 28.dp),
+        Modifier.fillMaxWidth().graphicsLayer { alpha = seen.value }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).height(high).padding(horizontal = 28.dp),
         Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
     ) {
         Say(time, 14.sp, weight = FontWeight.Medium)
@@ -127,6 +135,10 @@ fun TopBar(now: Long) {
             fan(size.height, 0.25f)
             fan(size.height * signs.wifi / 4, 1f)
         }
-        if (signs.battery >= 0) Say("${signs.battery}%" + if (signs.charging) " +" else "", 14.sp, Modifier.semantics { contentDescription = "Battery ${signs.battery} percent" + if (signs.charging) ", charging" else "" }, FontWeight.Medium)
+        if (signs.charging) Canvas(Modifier.size(8.dp, 13.dp)) {
+            val w = size.width; val h = size.height
+            drawPath(Path().apply { moveTo(w * 0.62f, 0f); lineTo(0f, h * 0.58f); lineTo(w * 0.44f, h * 0.58f); lineTo(w * 0.34f, h); lineTo(w, h * 0.4f); lineTo(w * 0.54f, h * 0.4f); close() }, look.ink)
+        }
+        if (signs.battery >= 0) Say("${signs.battery}%", 14.sp, Modifier.semantics { contentDescription = "Battery ${signs.battery} percent" + if (signs.charging) ", charging" else "" }, FontWeight.Medium)
     }
 }
