@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -75,7 +74,7 @@ fun FeedPage(m: PitchModel, desk: Desk, wide: Boolean, shown: Boolean) {
 @Composable
 private fun Feed(m: PitchModel, desk: Desk, wide: Boolean) {
     val look = LocalLook.current
-    Column(Modifier.fillMaxSize().background(look.page).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 10.dp)) {
+    Column(Modifier.fillMaxSize().background(look.page).windowInsetsPadding(WindowInsets.room).padding(start = 28.dp, end = 28.dp, top = 10.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Say("The Hinge Times", 30.sp, Modifier.weight(1f), FontWeight.ExtraBold)
             if (m.paperInstalled) Tap("Open", Modifier.padding(start = 16.dp), look.sub) { m.installed.firstOrNull { it.pkg == Paper.APP }?.let { desk.open(it) } }
@@ -111,7 +110,8 @@ private fun StoryItem(s: Story, lead: Boolean, picture: Boolean, theme: String, 
     var broken by remember(s.picture) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).padding(top = 22.dp)) {
         if (picture && !broken) AsyncImage(s.picture, null, Modifier.fillMaxWidth().padding(bottom = 14.dp).aspectRatio(1.6f).background(look.line), contentScale = ContentScale.Crop, colorFilter = remember(s.tone, theme) { toneFilter(s.tone, theme) }, onError = { broken = true })
-        Say(s.title, if (lead) 27.sp else 21.sp, weight = FontWeight.Bold, lines = 5, line = if (lead) 34.sp else 28.sp, head = true)
+        // In the letters of the app names on home, not the heavy ones of the clock.
+        Say(s.title, if (lead) 25.sp else 20.sp, weight = if (lead) FontWeight.Medium else FontWeight.Normal, lines = 5, line = if (lead) 33.sp else 28.sp)
         if (lead && s.dek.isNotEmpty()) Say(s.dek, 17.sp, Modifier.padding(top = 10.dp), FontWeight.Light, lines = 3, line = 25.sp)
         val ago = DateUtils.getRelativeTimeSpanString(s.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
         Say(listOf(s.source, ago).filter { it.isNotEmpty() }.joinToString(", "), 14.sp, Modifier.padding(top = 10.dp, bottom = 22.dp), color = look.sub, italic = true)
@@ -127,7 +127,7 @@ fun TodoScreen(m: PitchModel) {
     var text by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { focus.requestFocus(); keyboard?.show() }
     val add = { m.addTodo(text); text = "" }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 24.dp)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.room).padding(horizontal = 24.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Field(text, { text = it }, "Add a task", Modifier.weight(1f).focusRequester(focus), ImeAction.Done, sentence = true) { add() }
             Tap(if (text.isBlank()) "Close" else "Add", Modifier.padding(start = 16.dp), look.sub, 15.sp) { if (text.isBlank()) { keyboard?.hide(); m.screen = Screen.HOME } else add() }
@@ -143,7 +143,7 @@ fun TodoScreen(m: PitchModel) {
 @Composable
 fun SettingsScreen(m: PitchModel, desk: Desk) {
     val look = LocalLook.current
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.room).padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Settings", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.back() } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         Column(Modifier.weight(1f).verticalScroll(m.settingsAt).padding(bottom = 24.dp)) {
@@ -235,7 +235,7 @@ private fun WholePhone(m: PitchModel) = Switch("Whole phone", if (m.whole) "Your
 fun WallsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     val look = LocalLook.current
     val c = LocalContext.current
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.room).padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Wallpaper", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.back() } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         WholePhone(m)
@@ -274,7 +274,7 @@ fun PinsScreen(m: PitchModel) {
     val look = LocalLook.current
     // The order is fixed while the page is open, so a name never moves under the finger that tapped it.
     val list = remember(m.installed) { m.pinned + m.installed.filter { it.key !in m.pins } }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.room).padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Pinned apps", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.back() } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {

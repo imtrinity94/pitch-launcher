@@ -1,0 +1,3 @@
+On the white page Pitch draws its own top bar: time, signal, Wi-Fi and battery, always in black.
+It no longer blinks when you come back. Swipe down from the top for notifications.
+Headlines on The Hinge Times page are lighter, in the same letters as your app names.
