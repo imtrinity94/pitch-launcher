@@ -8,7 +8,9 @@ enum class Theme(val label: String) { BLACK("Black"), WHITE("White"), PHONE("Fol
 /** Each is made for a black page or, when [light], for a white one. */
 enum class WallName(val label: String, val light: Boolean = false) {
     NONE("Plain black"), DUNE("Dune"), GIANT("Giant"), SUMMIT("Summit"), CANYON("Canyon"), TIDE("Tide"), LEAF("Leaf"), LAVA("Lava"), BLOOM("Bloom"), RINGS("Rings"),
+    MOON("Moon"), AURORA("Aurora"), JELLY("Jellyfish"), KOI("Koi"), COMET("Comet"), CITRUS("Citrus"),
     PAPER("Plain white", true), SNOW("Snow", true), ECLIPSE("Eclipse", true), RIDGE("Ridge", true), TERRACE("Terrace", true), CURRENT("Current", true), FERN("Fern", true), CORAL("Coral", true), POPPY("Poppy", true), GRAIN("Grain", true),
+    BALLOON("Balloon", true), BAMBOO("Bamboo", true), MORPHO("Butterfly", true), WHALE("Whale", true), CACTUS("Cactus", true), TULIP("Tulips", true),
 }
 /** How the list of all apps looks. */
 enum class AppLook(val label: String) { COLOUR("By colour, no names"), NAMES("A to Z, with names") }

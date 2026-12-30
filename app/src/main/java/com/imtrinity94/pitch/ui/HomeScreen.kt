@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -121,8 +122,6 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
     val photo = rememberPhoto(pic, wide, room)
     val drawn = rememberWall(if (pic == null) m.wall(look.black) else WallName.NONE, wide)
     val wall: Ground? = if (pic != null) photo else drawn
-    // Flat symbols are printed like the text, in two inks. Icons with colours of their own lie on top, so a wallpaper never changes them.
-    val flat = m.icons == "" || m.linePack
     Box(
         Modifier.fillMaxSize().then(if (pic != null) Modifier.background(Color.Black) else Modifier).onSizeChanged { room = it }
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { desk.lock() }, onLongPress = { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.openSettings() }) }
@@ -163,23 +162,26 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
             } } else {
                 Top(m, desk); Todo(m, if (m.named.size > 2) 2 else 3); Lists(m, desk, Modifier.weight(1f), pairs = m.pairs)
             }
-            if (m.docked.isNotEmpty()) { if (flat) Dock(m, desk) else Box(Modifier.height(DOCK_HIGH)) }
+            if (m.docked.isNotEmpty()) Box(Modifier.height(DOCK_HIGH))
             Box(Modifier.fillMaxWidth().height(44.dp).clickable(role = Role.Button) { m.startSearch() }, Alignment.Center) { Say("Swipe up to search", 14.sp, weight = FontWeight.Medium, color = look.sub) }
         }
-        if (!flat && m.docked.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, bottom = 44.dp)) { Dock(m, desk) }
+        // The icons lie on top of the picture with a panel of their own, so no wallpaper changes or hides them.
+        if (m.docked.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, bottom = 44.dp)) { Dock(m, desk) }
     }
 }
 
 private val DOCK_HIGH = 68.dp
 
-/** Pinned apps as one row of icons, near the thumb. A number beside one is what waits there. */
+/** Pinned apps as one row of icons, near the thumb, on a plain see-through panel in the page's colour. A number beside one is what waits there. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Dock(m: PitchModel, desk: Desk) {
     val touch = LocalHapticFeedback.current
     val apps = m.docked
-    Box(Modifier.fillMaxWidth(), Alignment.Center) {
-        Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().height(DOCK_HIGH), if (apps.size > 3) Arrangement.SpaceBetween else Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+    // Icons are drawn for the black or the white page, also when a photo gives the words above them another ink.
+    val look = remember(m.blackPage) { Look(m.blackPage) }
+    CompositionLocalProvider(LocalLook provides look) { Box(Modifier.fillMaxWidth(), Alignment.Center) {
+        Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().height(DOCK_HIGH).background(look.page.copy(alpha = if (look.black) 0.65f else 0.7f), RoundedCornerShape(26.dp)).padding(horizontal = 8.dp), if (apps.size > 3) Arrangement.SpaceBetween else Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             apps.forEach { a ->
                 val image by produceState(m.apps.iconNow(a.key), a.key, m.iconsAt) { value = m.apps.iconNow(a.key) ?: withContext(Dispatchers.IO) { m.apps.icon(a) } }
                 val count = m.waiting[a.owner]?.count ?: 0
@@ -193,7 +195,7 @@ private fun Dock(m: PitchModel, desk: Desk) {
                 }
             }
         }
-    }
+    } }
 }
 
 private fun clock(at: Long, is24: Boolean, mark: Boolean) = SimpleDateFormat(if (is24) "HH:mm" else if (mark) "h:mm a" else "h:mm", Locale.getDefault()).format(Date(at)).let { if (mark) it.lowercase() else it }
