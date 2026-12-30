@@ -2,6 +2,11 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.11 (2026-12-30)
+
+- A newly installed app has a "New" pill on its icon in all apps. It stays for 1 day, also after you open the app. Choose any number of days in Settings, New pill in all apps, or 0 for none. Updates don't count, and neither do apps that were there before Pitch.
+- A long date on home, such as Wednesday 30 December, shortens its month instead of being cut off.
+
 ## 0.8.10 (2026-12-28)
 
 - The phone's top bar is set up the way The Hinge Times does it: the right colour from the first moment, and a switch between black and white no longer makes a new window. Meant for Samsung phones where the time and icons stayed white on the white page.

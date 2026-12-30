@@ -40,6 +40,12 @@ class CoreTest {
         assertEquals(Sky.RAIN, Sky.of(61, true)); assertEquals(Sky.RAIN, Sky.of(82, false)); assertEquals(Sky.SNOW, Sky.of(86, true)); assertEquals(Sky.STORM, Sky.of(95, true)); assertEquals(Sky.HAIL, Sky.of(99, true)); assertEquals(null, Sky.of(-1, true))
     }
 
+    @Test fun newApps() {
+        val day = 86_400_000L
+        assertEquals(true, Day.isNew(5 * day, day, 6 * day - 1, 1)); assertEquals(false, Day.isNew(5 * day, day, 6 * day, 1)); assertEquals(true, Day.isNew(5 * day, day, 11 * day, 7))
+        assertEquals(false, Day.isNew(5 * day, day, 5 * day, 0)); assertEquals(false, Day.isNew(day, 5 * day, 5 * day, 30))
+    }
+
     @Test fun times() {
         assertEquals("", Day.spent(59_000)); assertEquals("52 min", Day.spent(52 * min)); assertEquals("2 h 48 min", Day.spent(168 * min)); assertEquals("1 h", Day.spent(60 * min))
         assertEquals("10:00", Day.left(10 * min)); assertEquals("0:01", Day.left(1)); assertEquals("1:05:00", Day.left(65 * min))

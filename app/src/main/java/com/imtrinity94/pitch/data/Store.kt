@@ -69,6 +69,8 @@ class Store(context: Context) {
     var air: Air? get() = p.getLong("warmthAt", 0).let { t -> if (t == 0L) null else Air(p.getFloat("warmth", 0f), Sky.entries.firstOrNull { it.name == p.getString("sky", null) }, t) }
         set(v) = p.edit().putFloat("warmth", v?.celsius ?: 0f).putString("sky", v?.sky?.name).putLong("warmthAt", v?.at ?: 0L).apply()
     var fahrenheit: Boolean get() = flag("fahrenheit", java.util.Locale.getDefault().country in setOf("US", "LR", "BS", "BZ", "KY", "PW")); set(v) = flag("fahrenheit", true, v)
+    /** How many days a new app is marked. 0 for never. */
+    var newDays: Int get() = p.getInt("newDays", 1); set(v) = p.edit().putInt("newDays", v).apply()
     var showText: Boolean get() = flag("showText", true); set(v) = flag("showText", true, v)
     var pictures: Boolean get() = flag("pictures", true); set(v) = flag("pictures", true, v)
     var skipSetup: Boolean get() = flag("skipSetup", false); set(v) = flag("skipSetup", false, v)

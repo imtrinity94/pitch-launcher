@@ -63,6 +63,9 @@ object Day {
         return minOf(wanted, rows * 2) to if (room > rows) 2 else 0
     }
 
+    /** Whether an app installed at [since] is still new. What was there before Pitch never is, or a new phone would be full of them. */
+    fun isNew(since: Long, here: Long, now: Long, days: Int): Boolean = since > here && now - since < days * 86_400_000L
+
     fun spent(ms: Long): String {
         val min = ms / 60_000
         return when { min < 1 -> ""; min < 60 -> "$min min"; min % 60 == 0L -> "${min / 60} h"; else -> "${min / 60} h ${min % 60} min" }
