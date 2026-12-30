@@ -42,7 +42,7 @@ val Metropolis = FontFamily(
 )
 
 /**
- * One set of letters. [head] is for titles, the date and headlines, and [text] for everything else. The sizes even out
+ * One set of letters. [head] is for titles and the date, and [text] for everything else. The sizes even out
  * typefaces that run large or small, so no line grows out of its place.
  */
 class Type(val text: FontFamily, val head: FontFamily = text, val textSize: Float = 1f, val headSize: Float = 1f)

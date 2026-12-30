@@ -110,7 +110,8 @@ private fun StoryItem(s: Story, lead: Boolean, picture: Boolean, theme: String, 
     var broken by remember(s.picture) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).padding(top = 22.dp)) {
         if (picture && !broken) AsyncImage(s.picture, null, Modifier.fillMaxWidth().padding(bottom = 14.dp).aspectRatio(1.6f).background(look.line), contentScale = ContentScale.Crop, colorFilter = remember(s.tone, theme) { toneFilter(s.tone, theme) }, onError = { broken = true })
-        Say(s.title, if (lead) 27.sp else 21.sp, weight = FontWeight.Bold, lines = 5, line = if (lead) 34.sp else 28.sp, head = true)
+        // In the letters of the app names on home, not the heavy ones of the clock.
+        Say(s.title, if (lead) 25.sp else 20.sp, weight = if (lead) FontWeight.Medium else FontWeight.Normal, lines = 5, line = if (lead) 33.sp else 28.sp)
         if (lead && s.dek.isNotEmpty()) Say(s.dek, 17.sp, Modifier.padding(top = 10.dp), FontWeight.Light, lines = 3, line = 25.sp)
         val ago = DateUtils.getRelativeTimeSpanString(s.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
         Say(listOf(s.source, ago).filter { it.isNotEmpty() }.joinToString(", "), 14.sp, Modifier.padding(top = 10.dp, bottom = 22.dp), color = look.sub, italic = true)

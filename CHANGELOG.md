@@ -6,6 +6,7 @@ All notable changes to Pitch. Newest first.
 
 - On the white page Pitch now draws its own top bar, with the time, signal, Wi-Fi and battery in black. Some Samsung phones painted theirs white on white now and then. Swipe down from the top to see the phone's own bar and notifications.
 - The top bar no longer blinks when you come back to the white page.
+- Headlines on The Hinge Times page use the same letters as the app names on home, no longer the bold ones that went with the clock.
 
 ## 0.8.13 (2026-12-30)
 
