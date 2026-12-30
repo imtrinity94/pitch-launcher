@@ -9,12 +9,15 @@ shot() { adb exec-out screencap -p > shots/$1.png; }
 tap() { XY=$(dump | grep "text=\"$1\"" | head -1 | grep -oE 'bounds="[^"]*"' | tr -c '0-9\n' ' ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); [ -n "$XY" ] && adb shell input tap $XY || { echo "No \"$1\" on screen"; BAD=1; }; sleep 1; }
 D=/data/data/$P
 curl -sSfL -o /tmp/a.apk "$(curl -sSf https://api.github.com/repos/imtrinity94/The-Hinge-Times/releases/latest | grep -oE 'https://[^"]+\.apk' | head -1)"; curl -sSfL -o /tmp/b.apk "$(curl -sSf https://api.github.com/repos/imtrinity94/palmrest-android-keyboard/releases/latest | grep -oE 'https://[^"]+\.apk' | head -1)"
-adb install -r /tmp/a.apk; adb install -r /tmp/b.apk
+curl -sSfL -o /tmp/c.apk "$(curl -sSf https://api.github.com/repos/imtrinity94/rubble-guard-game/releases/latest | grep -oE 'https://[^"]+\.apk' | head -1)"; adb install -r /tmp/c.apk; adb install -r /tmp/a.apk; adb install -r /tmp/b.apk
 set_to() { printf '%s\n' "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"skipSetup\" value=\"true\" />$1</map>" > /tmp/p.xml; adb push /tmp/p.xml /data/local/tmp/p.xml >/dev/null
   adb shell "am force-stop $P; mkdir -p $D/shared_prefs; cp /data/local/tmp/p.xml $D/shared_prefs/pitch.xml; chown -R \$(stat -c %U:%G $D) $D/shared_prefs; restorecon -R $D/shared_prefs; am force-stop $P"; adb shell input keyevent HOME; sleep 6; }
 up() { adb shell input keyevent HOME; sleep 2; adb shell input swipe 900 2000 900 1100 200; sleep 3; adb shell input swipe 540 1300 540 1200 300; sleep 2; }
 new() { N=$(dump | grep -oE 'content-desc="[^"]+, new"' | sort -u | wc -l); echo "$1: $N new" | tee -a shots/new.txt; [ $N = $2 ] || { echo "$1 should show $2"; BAD=1; }; }
-for c in BLACK WHITE; do for l in COLOUR NAMES; do set_to "<string name=\"theme\">$c</string><string name=\"appLook\">$l</string>"; up; shot $c-$l; new $c-$l 2; done; done
+for c in BLACK WHITE; do for l in COLOUR NAMES; do set_to "<string name=\"theme\">$c</string><string name=\"appLook\">$l</string>"; up; shot $c-$l; new $c-$l 3; done
+  set_to "<string name=\"theme\">$c</string><string name=\"icons\">own</string>"; up; shot $c-own; new $c-own 3
+  set_to "<string name=\"theme\">$c</string><string name=\"icons\">own</string><string name=\"appLook\">NAMES</string>"; up; shot $c-own-names
+done
 adb shell wm size 1968x2184; sleep 4; adb shell input keyevent HOME; sleep 2; adb shell input swipe 900 1700 900 800 200; sleep 3; shot wide; adb shell wm size 1080x2520; sleep 4
 adb shell input keyevent HOME; sleep 2; adb shell input swipe 900 2150 900 2150 900; sleep 2
 for i in 1 2 3 4; do dump | grep -q 'text="New pill in all apps"' && break; adb shell input swipe 540 1900 540 1200 500; sleep 1; done; shot set-1
