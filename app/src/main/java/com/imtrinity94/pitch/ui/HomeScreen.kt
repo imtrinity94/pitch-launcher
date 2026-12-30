@@ -259,23 +259,22 @@ private fun SkySign(sky: Sky, beside: androidx.compose.ui.unit.TextUnit) {
     }
 }
 
-/** The date, with the weather beside it. The month is cut short when both would not fit. */
+/** The date, with the weather beside it. The month is cut short when it would not fit. */
 @Composable
 private fun DateLine(m: PitchModel, size: androidx.compose.ui.unit.TextUnit) {
     val warm = m.degrees
     val at = Date(m.now)
     fun date(form: String) = SimpleDateFormat(form, Locale.getDefault()).format(at)
-    if (warm == null) { Say(date("EEEE d MMMM"), size, Modifier.padding(top = 10.dp), FontWeight.Light, head = true); return }
     androidx.compose.ui.layout.Layout({
         listOf("EEEE d MMMM", "EEEE d MMM", "EEE d MMM").forEach { Say(date(it), size, weight = FontWeight.Light, head = true) }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            m.sky?.let { SkySign(it, size) }
-            Say(warm, size, weight = FontWeight.Medium, head = true)
+            if (warm != null) m.sky?.let { SkySign(it, size) }
+            if (warm != null) Say(warm, size, weight = FontWeight.Medium, head = true)
         }
     }, Modifier.fillMaxWidth().padding(top = 10.dp)) { parts, room ->
         val loose = room.copy(minWidth = 0)
-        val gap = 14.dp.roundToPx()
         val w = parts[3].measure(loose)
+        val gap = if (w.width == 0) 0 else 14.dp.roundToPx()
         val left = (room.maxWidth - gap - w.width).coerceAtLeast(0)
         val pick = parts.take(3).firstOrNull { it.maxIntrinsicWidth(room.maxHeight) <= left } ?: parts[2]
         val d = pick.measure(loose.copy(maxWidth = left))

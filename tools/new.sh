@@ -8,12 +8,14 @@ dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat
 shot() { adb exec-out screencap -p > shots/$1.png; }
 tap() { XY=$(dump | grep "text=\"$1\"" | head -1 | grep -oE 'bounds="[^"]*"' | tr -c '0-9\n' ' ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); [ -n "$XY" ] && adb shell input tap $XY || { echo "No \"$1\" on screen"; BAD=1; }; sleep 1; }
 D=/data/data/$P
-curl -sSfL -o /tmp/a.apk "$(curl -sSf https://api.github.com/repos/imtrinity94/The-Hinge-Times/releases/latest | grep -oE 'https://[^"]+\.apk' | head -1)"; curl -sSfL -o /tmp/b.apk "$(curl -sSf https://api.github.com/repos/imtrinity94/palmrest-android-keyboard/releases/latest | grep -oE 'https://[^"]+\.apk' | head -1)"
-curl -sSfL -o /tmp/c.apk "$(curl -sSf https://api.github.com/repos/imtrinity94/rubble-guard-game/releases/latest | grep -oE 'https://[^"]+\.apk' | head -1)"; adb install -r /tmp/c.apk; adb install -r /tmp/a.apk; adb install -r /tmp/b.apk
+get() { T=$(curl -sSI https://github.com/imtrinity94/$1/releases/latest | grep -i '^location' | tr -d '\r' | sed 's#.*/##'); A=$(curl -sSf https://github.com/imtrinity94/$1/releases/expanded_assets/$T | grep -oE '/imtrinity94/[^"]+\.apk' | head -1); curl -sSfL -o /tmp/$2.apk "https://github.com$A" && adb install -r /tmp/$2.apk; }
+get The-Hinge-Times a; get palmrest-android-keyboard b; get rubble-guard-game c
+# Taken away and put back, the phone's own apps count as newly installed too.
+for a in com.google.android.gm com.google.android.youtube com.google.android.apps.maps com.google.android.apps.photos; do adb shell pm uninstall --user 0 $a; adb shell cmd package install-existing --user 0 $a; done
 set_to() { printf '%s\n' "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"skipSetup\" value=\"true\" />$1</map>" > /tmp/p.xml; adb push /tmp/p.xml /data/local/tmp/p.xml >/dev/null
   adb shell "am force-stop $P; mkdir -p $D/shared_prefs; cp /data/local/tmp/p.xml $D/shared_prefs/pitch.xml; chown -R \$(stat -c %U:%G $D) $D/shared_prefs; restorecon -R $D/shared_prefs; am force-stop $P"; adb shell input keyevent HOME; sleep 6; }
 up() { adb shell input keyevent HOME; sleep 2; adb shell input swipe 900 2000 900 1100 200; sleep 3; adb shell input swipe 540 1300 540 1200 300; sleep 2; }
-new() { N=$(dump | grep -oE 'content-desc="[^"]+, new"' | sort -u | wc -l); echo "$1: $N new" | tee -a shots/new.txt; [ $N = $2 ] || { echo "$1 should show $2"; BAD=1; }; }
+new() { N=$(dump | grep -oE 'content-desc="[^"]+, new"' | sort -u | wc -l); echo "$1: $N new" | tee -a shots/new.txt; { [ $2 = 0 ] && [ $N = 0 ]; } || { [ $2 != 0 ] && [ $N -ge $2 ]; } || { echo "$1 should show $2 or more"; BAD=1; }; }
 for c in BLACK WHITE; do for l in COLOUR NAMES; do set_to "<string name=\"theme\">$c</string><string name=\"appLook\">$l</string>"; up; shot $c-$l; new $c-$l 3; done
   set_to "<string name=\"theme\">$c</string><string name=\"icons\">own</string>"; up; shot $c-own; new $c-own 3
   set_to "<string name=\"theme\">$c</string><string name=\"icons\">own</string><string name=\"appLook\">NAMES</string>"; up; shot $c-own-names
