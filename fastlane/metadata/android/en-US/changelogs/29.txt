@@ -1,0 +1,1 @@
+With a physical keyboard, Enter opens the app you picked on home, also after a swipe.

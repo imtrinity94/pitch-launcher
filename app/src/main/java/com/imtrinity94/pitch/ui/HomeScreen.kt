@@ -131,22 +131,29 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     m.swiping = false
                     var mine = false; var by = Offset.Zero
-                    while (true) {
-                        val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-                        by = c.position - down.position
-                        if (!m.swiping && by.getDistance() > viewConfiguration.touchSlop) {
-                            m.swiping = true
-                            // On a slow moment the long press can fire before the movement arrives.
-                            m.held = null
+                    try {
+                        while (true) {
+                            val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                            by = c.position - down.position
+                            if (!m.swiping && by.getDistance() > viewConfiguration.touchSlop) {
+                                m.swiping = true
+                                // On a slow moment the long press can fire before the movement arrives.
+                                m.held = null
+                            }
+                            if (!mine) {
+                                if (c.isConsumed || (abs(by.x) > viewConfiguration.touchSlop && abs(by.x) >= abs(by.y))) break
+                                mine = abs(by.y) > viewConfiguration.touchSlop
+                            }
+                            if (mine) c.consume()
+                            if (!c.pressed) break
                         }
-                        if (!mine) {
-                            if (c.isConsumed || (abs(by.x) > viewConfiguration.touchSlop && abs(by.x) >= abs(by.y))) return@awaitEachGesture
-                            mine = abs(by.y) > viewConfiguration.touchSlop
-                        }
-                        if (mine) c.consume()
-                        if (!c.pressed) break
+                        if (mine && by.y < -far) m.startSearch() else if (mine && by.y > far) desk.shade()
+                        // Until the finger is up and the app names have seen it.
+                        while (awaitPointerEvent(PointerEventPass.Final).changes.any { it.pressed }) Unit
+                    } finally {
+                        // Or Enter on a keyboard, which has no finger to put down, would open nothing after a swipe.
+                        m.swiping = false
                     }
-                    if (mine && by.y < -far) m.startSearch() else if (mine && by.y > far) desk.shade()
                 }
             },
     ) {
