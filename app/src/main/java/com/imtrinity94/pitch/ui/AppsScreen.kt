@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -155,7 +154,7 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
         }
     }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.room)) {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Field(text, { text = it; dragging = false }, "Search", Modifier.weight(1f).focusRequester(focus), ImeAction.Go) {
                 if (q.isNotEmpty()) apps.firstOrNull()?.let { open(it) } ?: rest.firstOrNull()?.open?.invoke()

@@ -1,10 +1,5 @@
 package com.imtrinity94.pitch
 
-import android.os.SystemClock
-import android.os.Looper
-import android.os.Handler
-import android.database.ContentObserver
-import android.app.WallpaperManager
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.SearchManager
@@ -43,6 +38,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -68,10 +65,10 @@ import com.imtrinity94.pitch.ui.PinsScreen
 import com.imtrinity94.pitch.ui.Press
 import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
+import com.imtrinity94.pitch.ui.TopBar
 import com.imtrinity94.pitch.ui.TownScreen
 import com.imtrinity94.pitch.ui.WallsScreen
 import com.imtrinity94.pitch.ui.type
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -133,8 +130,7 @@ class MainActivity : ComponentActivity(), Desk {
                 val scope = rememberCoroutineScope()
                 // Over the owner's picture the top bar is black, whatever the colour of the page.
                 val onPicture = m.screen == Screen.ADJUST || (m.screen == Screen.HOME && pager.currentPage == 1 && m.pic != null)
-                SideEffect { val was = darkIcons; darkIcons = !onPicture && !look.black; if (darkIcons != was) askAgain() else if (again?.isActive != true) icons() }
-                LaunchedEffect(m.papered) { if (m.papered > 0) askAgain() }
+                SideEffect { darkIcons = !onPicture && !look.black; icons() }
                 LaunchedEffect(m.homePresses) { if (pager.currentPage != 1) pager.animateScrollToPage(1) }
                 // Nothing lies behind a home screen, so Back only closes what is open.
                 BackHandler { if (m.screen != Screen.HOME) m.back() else scope.launch { pager.animateScrollToPage(1) } }
@@ -153,13 +149,17 @@ class MainActivity : ComponentActivity(), Desk {
                             if (page == 0) FeedPage(m, this@MainActivity, wide, pager.settledPage == 0) else HomeScreen(m, this@MainActivity, wide)
                         }
                     }
+                    if (!onPicture && !look.black) TopBar(m.now)
                     m.held?.let { AppMenu(m, this@MainActivity, it) }
                 }
             }
         }
     }
 
-    /** White icons on black, black icons on white. Set again on every return, as some phones forget it behind other apps. */
+    /**
+     * On black the phone's top bar has white icons. On the white page it is hidden, and Pitch draws its own: some Samsung phones
+     * paint that bar white on white now and then, and no app can stop them. A swipe from the top still brings it back.
+     */
     private var darkIcons = false
     @Suppress("DEPRECATION")
     private fun icons() {
@@ -167,54 +167,13 @@ class MainActivity : ComponentActivity(), Desk {
         val top = if (darkIcons) android.graphics.Color.WHITE else android.graphics.Color.BLACK
         val none = android.graphics.Color.TRANSPARENT
         if (darkIcons) enableEdgeToEdge(SystemBarStyle.light(top, top), SystemBarStyle.light(none, none)) else enableEdgeToEdge(SystemBarStyle.dark(top), SystemBarStyle.dark(none))
-    }
-    private var again: Job? = null
-
-    /**
-     * Asking for dark icons when they were already asked for sends nothing, so a phone that lost them behind another app never
-     * hears of it. Asking for white ones for a moment first makes the second ask count. White on white, that moment is not seen.
-     */
-    private fun askAgain() {
-        icons()
-        again?.cancel()
-        if (!darkIcons) return
-        again = lifecycleScope.launch {
-            for (wait in longArrayOf(250, 2500)) {
-                delay(wait)
-                if (!darkIcons) return@launch
-                try {
-                    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
-                    delay(60)
-                } finally { icons() }
-            }
+        WindowCompat.getInsetsController(window, window.decorView).run {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (darkIcons) hide(WindowInsetsCompat.Type.statusBars()) else show(WindowInsetsCompat.Type.statusBars())
         }
     }
-    /**
-     * Some phones judge the top bar's colour by the phone's wallpaper as well, and do so some seconds after it changed. A switch
-     * between black and white changes that wallpaper, so the page's colour is asked for again whenever they have judged.
-     */
-    private fun judged() {
-        val now = SystemClock.elapsedRealtime()
-        judgements.removeAll { now - it > 60_000 }
-        // Should a phone judge again because it was asked, this ends it.
-        if (judgements.size >= 6) return
-        judgements.add(now); askAgain()
-    }
-    private val judgements = mutableListOf<Long>()
-    private val colours by lazy { WallpaperManager.OnColorsChangedListener { _, _ -> judged() } }
-    private val samsung = object : ContentObserver(Handler(Looper.getMainLooper())) { override fun onChange(selfChange: Boolean) = judged() }
-    override fun onStart() {
-        super.onStart()
-        if (Build.VERSION.SDK_INT >= 27) runCatching { WallpaperManager.getInstance(this).addOnColorsChangedListener(colours, Handler(Looper.getMainLooper())) }
-        for (name in listOf("need_dark_statusbar", "need_dark_font")) runCatching { contentResolver.registerContentObserver(Settings.System.getUriFor(name), false, samsung) }
-    }
-    override fun onStop() {
-        if (Build.VERSION.SDK_INT >= 27) runCatching { WallpaperManager.getInstance(this).removeOnColorsChangedListener(colours) }
-        runCatching { contentResolver.unregisterContentObserver(samsung) }
-        super.onStop()
-    }
-    override fun onResume() { super.onResume(); askAgain() }
-    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) askAgain() }
+    override fun onResume() { super.onResume(); icons() }
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) icons() }
 
     private fun appear() { m.isHome = isDefaultHome(); m.appear() }
 

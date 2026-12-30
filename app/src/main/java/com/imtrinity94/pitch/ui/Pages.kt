@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -75,7 +74,7 @@ fun FeedPage(m: PitchModel, desk: Desk, wide: Boolean, shown: Boolean) {
 @Composable
 private fun Feed(m: PitchModel, desk: Desk, wide: Boolean) {
     val look = LocalLook.current
-    Column(Modifier.fillMaxSize().background(look.page).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 10.dp)) {
+    Column(Modifier.fillMaxSize().background(look.page).windowInsetsPadding(WindowInsets.room).padding(start = 28.dp, end = 28.dp, top = 10.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Say("The Hinge Times", 30.sp, Modifier.weight(1f), FontWeight.ExtraBold)
             if (m.paperInstalled) Tap("Open", Modifier.padding(start = 16.dp), look.sub) { m.installed.firstOrNull { it.pkg == Paper.APP }?.let { desk.open(it) } }
@@ -127,7 +126,7 @@ fun TodoScreen(m: PitchModel) {
     var text by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { focus.requestFocus(); keyboard?.show() }
     val add = { m.addTodo(text); text = "" }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 24.dp)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.room).padding(horizontal = 24.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Field(text, { text = it }, "Add a task", Modifier.weight(1f).focusRequester(focus), ImeAction.Done, sentence = true) { add() }
             Tap(if (text.isBlank()) "Close" else "Add", Modifier.padding(start = 16.dp), look.sub, 15.sp) { if (text.isBlank()) { keyboard?.hide(); m.screen = Screen.HOME } else add() }
@@ -143,7 +142,7 @@ fun TodoScreen(m: PitchModel) {
 @Composable
 fun SettingsScreen(m: PitchModel, desk: Desk) {
     val look = LocalLook.current
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.room).padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Settings", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.back() } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         Column(Modifier.weight(1f).verticalScroll(m.settingsAt).padding(bottom = 24.dp)) {
@@ -235,7 +234,7 @@ private fun WholePhone(m: PitchModel) = Switch("Whole phone", if (m.whole) "Your
 fun WallsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     val look = LocalLook.current
     val c = LocalContext.current
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.room).padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Wallpaper", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.back() } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         WholePhone(m)
@@ -274,7 +273,7 @@ fun PinsScreen(m: PitchModel) {
     val look = LocalLook.current
     // The order is fixed while the page is open, so a name never moves under the finger that tapped it.
     val list = remember(m.installed) { m.pinned + m.installed.filter { it.key !in m.pins } }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.room).padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Pinned apps", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.back() } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {

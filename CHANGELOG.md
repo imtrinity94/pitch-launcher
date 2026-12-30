@@ -2,6 +2,11 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.14 (2026-12-30)
+
+- On the white page Pitch now draws its own top bar, with the time, signal, Wi-Fi and battery in black. Some Samsung phones painted theirs white on white now and then. Swipe down from the top to see the phone's own bar and notifications.
+- The top bar no longer blinks when you come back to the white page.
+
 ## 0.8.13 (2026-12-30)
 
 - The ten font styles are matched anew. Each one is a single family from the clock to the smallest word, instead of two that did not belong together: Engineer is IBM Plex Sans, Editorial is Newsreader, Novel is Fraunces, Fashion is Bodoni Moda, Round is Fredoka, Poster is a narrow Archivo, Wide is cut from Mona Sans and Terminal is JetBrains Mono, its clock too.
