@@ -14,10 +14,13 @@ tap() { XY=$(dump | grep "text=\"$1\"" | head -1 | grep -oE 'bounds="[^"]*"' | t
 set_to() { printf '%s\n' "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><int name=\"recents\" value=\"6\" /><boolean name=\"pairs\" value=\"true\" /><boolean name=\"skipSetup\" value=\"true\" />$PINS$1</map>" > /tmp/p.xml; adb push /tmp/p.xml /data/local/tmp/p.xml >/dev/null
   adb shell "am force-stop $P; mkdir -p $D/shared_prefs $D/files/walls; cp /data/local/tmp/leaves.jpg $D/files/walls/; cp /data/local/tmp/p.xml $D/shared_prefs/pitch.xml; chown -R \$(stat -c %U:%G $D) $D/shared_prefs $D/files; restorecon -R $D/shared_prefs $D/files; am force-stop $P"; adb shell input keyevent HOME; sleep ${2:-4}; }
 wide() { adb shell wm size 1968x2184; sleep 3; adb shell input keyevent HOME; sleep 1; shot $1; adb shell wm size 1080x2520; sleep 2; }
-# Five apps are pinned by hand once, and then kept.
-PINS=""; set_to "" 6; adb shell input swipe 900 2050 900 2050 900; sleep 2; for i in 1 2 3; do dump | grep -q 'text="Pinned apps"' && break; adb shell input swipe 540 1900 540 1300 600; sleep 1; done
-tap "Pinned apps"; for y in 420 560 700 840 980; do adb shell input tap 400 $y; sleep 0.4; done; adb shell input keyevent HOME; sleep 2
-PINS=$(adb shell cat $D/shared_prefs/pitch.xml | tr -d "\r" | tr "\n" "~" | grep -oE '<string name="pins">[^<]*</string>' | tr "~" "\n"); [ -n "$PINS" ] || { echo "Nothing is pinned"; BAD=1; }
+# Five pinned apps, written straight into the settings.
+L=""; N=0
+for p in com.google.android.dialer com.google.android.apps.messaging com.android.chrome com.google.android.apps.maps com.google.android.youtube com.google.android.apps.photos; do
+  C=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $p | tail -1 | tr -d '\r'); Q=${C#*/}; [ "${Q:0:1}" = "." ] && Q=$p$Q
+  [[ "$C" == */* ]] && [ $N -lt 5 ] && L="$L$p#0/$Q&#10;" && N=$((N+1))
+done
+PINS="<string name=\"pins\">$L</string>"; [ $N = 5 ] || { echo "Only $N apps pinned"; BAD=1; }
 I=0; for w in MOON AURORA JELLY KOI COMET CITRUS BALLOON BAMBOO MORPHO WHALE CACTUS TULIP; do
   if [ $I -lt 6 ]; then X="<string name=\"theme\">BLACK</string><string name=\"wall\">$w</string>"; else X="<string name=\"theme\">WHITE</string><string name=\"wallLight\">$w</string>"; fi
   set_to "$X"; shot f-$(printf %02d $I)-$w; wide w-$(printf %02d $I)-$w; I=$((I+1)); done
