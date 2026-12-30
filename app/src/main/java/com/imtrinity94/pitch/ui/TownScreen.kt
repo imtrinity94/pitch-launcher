@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -48,7 +49,7 @@ fun TownScreen(m: PitchModel, desk: Desk) {
     val q = text.trim()
     // Asked for a moment after the last letter, not for each one.
     val answer by produceState<Answer?>(null, q) { value = null; if (q.length >= 2) { delay(400); value = Answer(withContext(Dispatchers.IO) { Weather.towns(q, Locale.getDefault().language) }) } }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.room).padding(horizontal = 28.dp)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Temperature", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.back() } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {

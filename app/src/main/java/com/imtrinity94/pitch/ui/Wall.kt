@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -173,7 +174,7 @@ fun Modifier.over(wall: Ground?): Modifier {
     val soft = wall.photo && Build.VERSION.SDK_INT >= 31
     // The page's colour lies over the top of the picture like a haze, so the phone's own time, signal and battery can be read.
     val page = LocalLook.current.page
-    val high = WindowInsets.room.getTop(LocalDensity.current) * 1.8f
+    val high = WindowInsets.statusBars.getTop(LocalDensity.current) * 1.8f
     val haze = remember(black, page, high) {
         val most = if (black) 0.6f else 0.75f
         // Eased at both ends, as a straight fade shows where it starts and stops. It runs a little past what is drawn, so no last line shows.

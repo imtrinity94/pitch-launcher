@@ -2,6 +2,11 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.15 (2026-12-30)
+
+- The phone's own top bar is back on the white page, with your notifications and everything else in it. The one Pitch drew in 0.8.14 is gone.
+- A light shadow behind it keeps the time and icons readable, also when a Samsung phone paints them white.
+
 ## 0.8.14 (2026-12-30)
 
 - On the white page Pitch now draws its own top bar, with the time, signal, Wi-Fi and battery in black. Some Samsung phones painted theirs white on white now and then. Swipe down from the top to see the phone's own bar and notifications.

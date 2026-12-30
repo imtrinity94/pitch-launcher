@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -149,7 +150,7 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
                 }
             },
     ) {
-        Column(Modifier.fillMaxSize().over(wall).windowInsetsPadding(WindowInsets.room).padding(start = 28.dp, end = 28.dp, top = 14.dp)) {
+        Column(Modifier.fillMaxSize().over(wall).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, top = 14.dp)) {
             if (wide) BoxWithConstraints(Modifier.weight(1f)) { Row(Modifier.fillMaxSize(), Arrangement.spacedBy(48.dp)) {
                 // Recent apps on the right and the usual ones on the left, once there is something recent and the height for it.
                 val tall = this@BoxWithConstraints.maxHeight > 560.dp
@@ -165,7 +166,7 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
             Box(Modifier.fillMaxWidth().height(44.dp).clickable(role = Role.Button) { m.startSearch() }, Alignment.Center) { Say("Swipe up to search", 14.sp, weight = FontWeight.Medium, color = look.sub) }
         }
         // The icons lie on top of the picture with a panel of their own, so no wallpaper changes or hides them.
-        if (m.docked.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.room).padding(start = 28.dp, end = 28.dp, bottom = 44.dp)) { Dock(m, desk) }
+        if (m.docked.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, bottom = 44.dp)) { Dock(m, desk) }
     }
 }
 
