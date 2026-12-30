@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.16 (2026-12-30)
+
+- With a physical keyboard, Enter opens the app you picked on home, also after a swipe.
+
 ## 0.8.15 (2026-12-30)
 
 - The phone's own top bar is back on the white page, with your notifications and everything else in it. The one Pitch drew in 0.8.14 is gone.
