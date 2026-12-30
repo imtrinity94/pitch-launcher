@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -60,7 +61,7 @@ fun ClockScreen(m: PitchModel, wide: Boolean) {
     val s = m.clock
     val (h, min) = m.time()
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.room).padding(horizontal = 28.dp)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Say("Clock", 30.sp, weight = FontWeight.ExtraBold); Tap("Done") { m.back() } }
         Box(Modifier.fillMaxWidth().height(2.dp).background(look.ink))
         Box(Modifier.fillMaxWidth(if (wide) 0.5f else 1f).heightIn(max = 310.dp).clipToBounds().padding(vertical = 18.dp)) { HomeClock(m) }

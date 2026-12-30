@@ -33,16 +33,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -68,7 +62,7 @@ import com.imtrinity94.pitch.ui.PinsScreen
 import com.imtrinity94.pitch.ui.Press
 import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
-import com.imtrinity94.pitch.ui.TopBar
+import com.imtrinity94.pitch.ui.TopShade
 import com.imtrinity94.pitch.ui.TownScreen
 import com.imtrinity94.pitch.ui.WallsScreen
 import com.imtrinity94.pitch.ui.type
@@ -152,31 +146,22 @@ class MainActivity : ComponentActivity(), Desk {
                             if (page == 0) FeedPage(m, this@MainActivity, wide, pager.settledPage == 0) else HomeScreen(m, this@MainActivity, wide)
                         }
                     }
-                    if (!onPicture && !look.black) TopBar(m.now, returns)
+                    if (!onPicture && !look.black) TopShade()
                     m.held?.let { AppMenu(m, this@MainActivity, it) }
                 }
             }
         }
     }
 
-    /**
-     * On black the phone's top bar has white icons. On the white page it is hidden, and Pitch draws its own: some Samsung phones
-     * paint that bar white on white now and then, and no app can stop them. A swipe from the top still brings it back.
-     */
+    /** White icons on black, black icons on white. Set again on every return, as some phones forget it behind other apps. */
     private var darkIcons = false
-    private var returns by mutableIntStateOf(0)
     @Suppress("DEPRECATION")
     private fun icons() {
         // Android 15 and newer ignore this colour, but some phones still pick their icons by it.
         val top = if (darkIcons) android.graphics.Color.WHITE else android.graphics.Color.BLACK
         val none = android.graphics.Color.TRANSPARENT
         if (darkIcons) enableEdgeToEdge(SystemBarStyle.light(top, top), SystemBarStyle.light(none, none)) else enableEdgeToEdge(SystemBarStyle.dark(top), SystemBarStyle.dark(none))
-        WindowCompat.getInsetsController(window, window.decorView).run {
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            if (darkIcons) hide(WindowInsetsCompat.Type.statusBars()) else show(WindowInsetsCompat.Type.statusBars())
-        }
     }
-    override fun onStart() { super.onStart(); returns++ }
     override fun onResume() { super.onResume(); icons() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) icons() }
 

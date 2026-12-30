@@ -1,0 +1,2 @@
+The phone's own top bar is back on the white page, notifications and all.
+A soft grey behind it keeps it readable, also when a Samsung phone paints it white.
