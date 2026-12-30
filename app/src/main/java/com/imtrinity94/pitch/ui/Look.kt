@@ -51,18 +51,32 @@ class Type(val text: FontFamily, val head: FontFamily = text, val textSize: Floa
 private fun weights(id: Int, vararg all: Int) = all.map { Font(id, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) }
 private fun family(id: Int, vararg all: Int) = FontFamily(weights(id, *all))
 
+/** A family whose letters are drawn for a text size: [size] is that size, and each weight asked for gets the one that looks right beside it. */
+@OptIn(ExperimentalTextApi::class)
+private fun drawnFor(id: Int, size: Float, vararg all: Pair<Int, Int>) =
+    FontFamily(all.map { (asked, own) -> Font(id, FontWeight(asked), variationSettings = FontVariation.Settings(FontVariation.weight(own), FontVariation.Setting("opsz", size))) })
+
 private val types = HashMap<Letters, Type>()
 val Letters.type: Type get() = types.getOrPut(this) {
     when (this) {
         Letters.PITCH -> Type(Metropolis)
-        Letters.ENGINEER -> Type(family(R.font.text_plex, 300, 400, 500, 600, 700), FontFamily(Font(R.font.plex_condensed_700, FontWeight.Bold)), headSize = 1.08f)
+        Letters.ENGINEER -> Type(family(R.font.text_plex, 300, 400, 500, 600, 700))
         Letters.CLEAN -> Type(family(R.font.text_outfit, 300, 400, 500, 600, 700, 800))
-        Letters.EDITORIAL -> Type(family(R.font.text_instrument_sans, 400, 500, 600, 700), FontFamily(Font(R.font.text_instrument_serif)), 0.98f, 1.16f)
-        Letters.NOVEL -> Type(family(R.font.text_newsreader, 300, 400, 500, 600, 700), family(R.font.text_fraunces, 300, 500, 700), 1.08f)
-        Letters.FASHION -> Type(family(R.font.text_jost, 300, 400, 500, 600, 700), family(R.font.text_bodoni, 400, 700), 1.04f)
-        Letters.ROUND -> Type(family(R.font.text_nunito, 300, 400, 500, 600, 700, 800), family(R.font.text_fredoka, 300, 500, 700))
-        Letters.POSTER -> Type(family(R.font.text_archivo, 300, 400, 500, 600, 700, 800), FontFamily(Font(R.font.text_anton)), 0.97f, 0.96f)
-        Letters.WIDE -> Type(family(R.font.text_manrope, 300, 400, 500, 600, 700, 800), family(R.font.text_unbounded, 300, 500, 700), 0.95f, 0.76f)
+        Letters.EDITORIAL -> Type(
+            drawnFor(R.font.text_newsreader, 16f, 300 to 400, 400 to 400, 500 to 500, 600 to 600, 700 to 700),
+            drawnFor(R.font.text_newsreader, 40f, 300 to 300, 500 to 500, 700 to 600, 800 to 700), 1.08f, 1.1f,
+        )
+        Letters.NOVEL -> Type(
+            drawnFor(R.font.text_fraunces, 14f, 300 to 350, 400 to 400, 500 to 500, 600 to 600, 700 to 700),
+            drawnFor(R.font.text_fraunces, 60f, 300 to 300, 500 to 500, 700 to 600, 800 to 700), 0.96f, 0.98f,
+        )
+        Letters.FASHION -> Type(
+            drawnFor(R.font.text_bodoni, 9f, 300 to 450, 400 to 500, 500 to 600, 600 to 700, 700 to 800),
+            drawnFor(R.font.text_bodoni, 28f, 300 to 400, 500 to 500, 700 to 700, 800 to 800), 0.98f, 1.02f,
+        )
+        Letters.ROUND -> Type(family(R.font.text_fredoka, 300, 400, 500, 600, 700), textSize = 1.02f, headSize = 1.02f)
+        Letters.POSTER -> Type(family(R.font.text_archivo, 300, 400, 500, 600, 700, 800), textSize = 1.06f, headSize = 1.14f)
+        Letters.WIDE -> Type(family(R.font.text_wide, 300, 400, 500, 600, 700, 800), textSize = 0.86f, headSize = 0.86f)
         Letters.TERMINAL -> Type(family(R.font.text_jetbrains, 300, 400, 500, 600, 700, 800), textSize = 0.86f, headSize = 0.86f)
     }
 }

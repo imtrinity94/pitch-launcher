@@ -2,6 +2,11 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.13 (2026-12-30)
+
+- The ten font styles are matched anew. Each one is a single family from the clock to the smallest word, instead of two that did not belong together: Engineer is IBM Plex Sans, Editorial is Newsreader, Novel is Fraunces, Fashion is Bodoni Moda, Round is Fredoka, Poster is a narrow Archivo, Wide is cut from Mona Sans and Terminal is JetBrains Mono, its clock too.
+- Six more clock fonts, nineteen in all. The ones from before are still there, the dots too.
+
 ## 0.8.12 (2026-12-30)
 
 - Twelve new wallpapers. For the black page: Moon, Aurora, Jellyfish, Koi, Comet and Citrus. For the white page: Balloon, Bamboo, Butterfly, Whale, Cactus and Tulips. That makes thirty, each drawn for the cover screen and the inner one.
