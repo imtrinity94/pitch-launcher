@@ -103,6 +103,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun choose(v: Letters) { if (clock.face == letters.face) choose(clock.copy(face = v.face)); letters = v; store.letters = v }
     var recents by mutableStateOf(store.recents); private set
     var pairs by mutableStateOf(store.pairs); private set
+    var newDays by mutableStateOf(store.newDays); private set
     var town by mutableStateOf(store.town); private set
     var fahrenheit by mutableStateOf(store.fahrenheit); private set
     private var air by mutableStateOf(store.air)
@@ -377,6 +378,8 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
 
     fun choose(v: Theme) { theme = v; store.theme = v }
     fun recents(n: Int) { recents = n; store.recents = n; pairs = store.pairs }
+    fun markNew(days: Int) { newDays = days.coerceIn(0, 99); store.newDays = newDays }
+    fun isNew(a: AppItem) = Day.isNew(a.since, apps.here, now, newDays)
     fun inPairs(on: Boolean) { pairs = on; store.pairs = on }
     fun inFahrenheit(on: Boolean) { fahrenheit = on; store.fahrenheit = on }
     fun choose(t: Town?) { town = t; store.town = t; air = null; store.air = null; askedAt = 0; asking?.cancel(); weather() }

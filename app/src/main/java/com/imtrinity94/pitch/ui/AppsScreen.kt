@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -251,12 +253,21 @@ fun AppsScreen(m: PitchModel, desk: Desk, wide: Boolean) {
     }
 }
 
+/** Over the corner of a new app's icon, with an edge in the page's colour to part the two. It takes no room. */
+@Composable
+private fun NewPill(modifier: Modifier) {
+    val look = LocalLook.current
+    val round = RoundedCornerShape(50)
+    Box(modifier.wrapContentSize(Alignment.TopEnd, unbounded = true).offset(20.dp, (-10).dp).background(look.page, round).padding(3.dp).background(look.ink, round).padding(horizontal = 7.dp, vertical = 2.dp)) { Say("New", 10.5.sp, weight = FontWeight.Bold, color = look.page) }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Cell(m: PitchModel, a: AppItem, bare: Boolean, open: () -> Unit, hold: () -> Unit) {
+    val fresh = m.isNew(a)
     val image by produceState(m.apps.iconNow(a.key), a.key, m.iconsAt) { value = m.apps.iconNow(a.key) ?: withContext(Dispatchers.IO) { m.apps.icon(a) } }
-    Column(Modifier.fillMaxWidth().combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = hold, onClick = open).semantics { contentDescription = a.label }.padding(vertical = if (bare) 14.dp else 4.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(if (bare) 58.dp else 50.dp)) { image?.let { Image(it, null, Modifier.fillMaxSize()) } }
+    Column(Modifier.fillMaxWidth().combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = hold, onClick = open).semantics { contentDescription = if (fresh) "${a.label}, new" else a.label }.padding(vertical = if (bare) 14.dp else 4.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(if (bare) 58.dp else 50.dp)) { image?.let { Image(it, null, Modifier.fillMaxSize()) }; if (fresh) NewPill(Modifier.align(Alignment.TopEnd)) }
         if (!bare) Say(a.label, 12.sp, Modifier.padding(top = 7.dp), lines = 1, style = TextStyle(textAlign = TextAlign.Center))
     }
 }

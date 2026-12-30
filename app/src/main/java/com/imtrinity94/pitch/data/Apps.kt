@@ -32,7 +32,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.sqrt
 
-data class AppItem(val key: String, val pkg: String, val component: ComponentName, val user: UserHandle, val label: String, val audio: Boolean) {
+data class AppItem(val key: String, val pkg: String, val component: ComponentName, val user: UserHandle, val label: String, val audio: Boolean, /** When it was first installed. Updates do not change it. */ val since: Long = 0) {
     /** Shared by every launcher icon of one app in one profile, as notifications are. */
     val owner: String get() = key.substringBefore('/')
 }
@@ -48,9 +48,12 @@ class Apps(private val context: Context) {
             val pkg = a.applicationInfo.packageName
             val base = a.label?.toString()?.trim().orEmpty().ifEmpty { pkg }
             val label = if (user == Process.myUserHandle()) base else context.packageManager.getUserBadgedLabel(base, user).toString()
-            AppItem("${ownerOf(pkg, user)}/${a.componentName.className}", pkg, a.componentName, user, label, a.applicationInfo.category == ApplicationInfo.CATEGORY_AUDIO)
+            AppItem("${ownerOf(pkg, user)}/${a.componentName.className}", pkg, a.componentName, user, label, a.applicationInfo.category == ApplicationInfo.CATEGORY_AUDIO, a.firstInstallTime)
         }
     }.filter { it.pkg != context.packageName }.sortedBy { it.label.lowercase() }
+
+    /** When Pitch itself came to the phone. */
+    val here: Long by lazy { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime }.getOrDefault(0) }
 
     fun ownerOf(pkg: String, user: UserHandle): String = "$pkg#${users.getSerialNumberForUser(user)}"
 
