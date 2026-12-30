@@ -8,19 +8,22 @@ enum class Theme(val label: String) { BLACK("Black"), WHITE("White"), PHONE("Fol
 /** Each is made for a black page or, when [light], for a white one. */
 enum class WallName(val label: String, val light: Boolean = false) {
     NONE("Plain black"), DUNE("Dune"), GIANT("Giant"), SUMMIT("Summit"), CANYON("Canyon"), TIDE("Tide"), LEAF("Leaf"), LAVA("Lava"), BLOOM("Bloom"), RINGS("Rings"),
+    MOON("Moon"), AURORA("Aurora"), JELLY("Jellyfish"), KOI("Koi"), COMET("Comet"), CITRUS("Citrus"),
     PAPER("Plain white", true), SNOW("Snow", true), ECLIPSE("Eclipse", true), RIDGE("Ridge", true), TERRACE("Terrace", true), CURRENT("Current", true), FERN("Fern", true), CORAL("Coral", true), POPPY("Poppy", true), GRAIN("Grain", true),
+    BALLOON("Balloon", true), BAMBOO("Bamboo", true), MORPHO("Butterfly", true), WHALE("Whale", true), CACTUS("Cactus", true), TULIP("Tulips", true),
 }
 /** How the list of all apps looks. */
 enum class AppLook(val label: String) { COLOUR("By colour, no names"), NAMES("A to Z, with names") }
 enum class ClockFace(val label: String) {
-    METROPOLIS("Metropolis"), PLEX("Plex"), ANTON("Anton"), LEAGUE("League Gothic"), SOFIA("Sofia"), UNBOUNDED("Unbounded"), FREDOKA("Fredoka"),
+    METROPOLIS("Metropolis"), PLEX("Plex, narrow"), ANTON("Anton"), LEAGUE("League Gothic"), SOFIA("Sofia"), UNBOUNDED("Unbounded"), FREDOKA("Fredoka"),
     FRAUNCES("Fraunces"), BODONI("Bodoni"), INSTRUMENT("Instrument"), OUTFIT("Outfit, thin"), BARLOW("Barlow, thin"), DOTO("Doto, dots"),
+    PLEX_SANS("Plex Sans"), OUTFIT_BOLD("Outfit"), NEWSREADER("Newsreader"), ARCHIVO("Archivo"), WIDE("Wide"), JETBRAINS("JetBrains"),
 }
-/** The letters on every page. [face] is the clock that goes with them. */
+/** The letters on every page: one family in each, from the clock to the smallest word. [face] is the clock that goes with them. */
 enum class Letters(val label: String, val made: String, val face: ClockFace) {
-    PITCH("Pitch", "Metropolis", ClockFace.METROPOLIS), ENGINEER("Engineer", "IBM Plex Sans and Condensed", ClockFace.PLEX), CLEAN("Clean", "Outfit", ClockFace.OUTFIT),
-    EDITORIAL("Editorial", "Instrument Serif and Sans", ClockFace.INSTRUMENT), NOVEL("Novel", "Fraunces and Newsreader", ClockFace.FRAUNCES), FASHION("Fashion", "Bodoni Moda and Jost", ClockFace.BODONI),
-    ROUND("Round", "Fredoka and Nunito", ClockFace.FREDOKA), POSTER("Poster", "Anton and Archivo", ClockFace.ANTON), WIDE("Wide", "Unbounded and Manrope", ClockFace.UNBOUNDED), TERMINAL("Terminal", "JetBrains Mono", ClockFace.DOTO),
+    PITCH("Pitch", "Metropolis", ClockFace.METROPOLIS), ENGINEER("Engineer", "IBM Plex Sans", ClockFace.PLEX_SANS), CLEAN("Clean", "Outfit", ClockFace.OUTFIT_BOLD),
+    EDITORIAL("Editorial", "Newsreader", ClockFace.NEWSREADER), NOVEL("Novel", "Fraunces", ClockFace.FRAUNCES), FASHION("Fashion", "Bodoni Moda", ClockFace.BODONI),
+    ROUND("Round", "Fredoka", ClockFace.FREDOKA), POSTER("Poster", "Archivo, narrow", ClockFace.ARCHIVO), WIDE("Wide", "From Mona Sans", ClockFace.WIDE), TERMINAL("Terminal", "JetBrains Mono", ClockFace.JETBRAINS),
 }
 enum class ClockLay(val label: String) { LINE("One line"), STACK("Stacked"), WORDS("In words") }
 enum class ClockFill(val label: String) { SOLID("Solid"), OUTLINE("Outline"), HALF("Half outline"), TWO("Two tone") }
@@ -47,6 +50,14 @@ class Store(context: Context) {
     var clock: ClockStyle
         get() = ClockStyle(pick("face", ClockFace.METROPOLIS), pick("clockLay", ClockLay.LINE), pick("clockFill", ClockFill.SOLID), pick("clockTint", ClockTint.INK), pick("clockSize", ClockSize.MEDIUM))
         set(v) = p.edit().putString("face", v.face.name).putString("clockLay", v.lay.name).putString("clockFill", v.fill.name).putString("clockTint", v.tint.name).putString("clockSize", v.size.name).apply()
+    init {
+        // Until 0.8.12 most font styles had a clock from another family. A clock that came with its style moves on with it.
+        if (!flag("matched", false)) {
+            val old = mapOf(Letters.ENGINEER to ClockFace.PLEX, Letters.CLEAN to ClockFace.OUTFIT, Letters.EDITORIAL to ClockFace.INSTRUMENT, Letters.POSTER to ClockFace.ANTON, Letters.WIDE to ClockFace.UNBOUNDED, Letters.TERMINAL to ClockFace.DOTO)
+            val l = pick("letters", Letters.PITCH)
+            p.edit().putBoolean("matched", true).apply { if (old[l] == pick("face", ClockFace.METROPOLIS)) putString("face", l.face.name) }.apply()
+        }
+    }
     var letters: Letters get() = pick("letters", Letters.PITCH); set(v) = p.edit().putString("letters", v.name).apply()
     /** The owner's pictures, newest first, and which one is the wallpaper. "" means one of Pitch's own is. */
     var pics: List<Pic> get() = p.getString("pics", "").orEmpty().split('\n').mapNotNull(Pic::of); set(v) = p.edit().putString("pics", v.joinToString("\n") { it.line() }).apply()

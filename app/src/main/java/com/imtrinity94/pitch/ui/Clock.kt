@@ -50,13 +50,21 @@ private val ClockFace.font: Int get() = when (this) {
     ClockFace.OUTFIT -> R.font.clock_outfit
     ClockFace.BARLOW -> R.font.clock_barlow
     ClockFace.DOTO -> R.font.clock_doto
+    ClockFace.PLEX_SANS -> R.font.clock_plex_sans
+    ClockFace.OUTFIT_BOLD -> R.font.clock_outfit_bold
+    ClockFace.NEWSREADER -> R.font.clock_newsreader
+    ClockFace.ARCHIVO -> R.font.clock_archivo
+    ClockFace.WIDE -> R.font.clock_wide
+    ClockFace.JETBRAINS -> R.font.clock_jetbrains
 }
 
 /** Space between letters, as a part of the text size. */
 private val ClockFace.gap: Float get() = when (this) {
     ClockFace.METROPOLIS -> -0.055f
-    ClockFace.PLEX, ClockFace.UNBOUNDED, ClockFace.INSTRUMENT -> -0.02f
-    ClockFace.OUTFIT, ClockFace.FREDOKA -> -0.03f
+    ClockFace.PLEX, ClockFace.UNBOUNDED, ClockFace.INSTRUMENT, ClockFace.ARCHIVO, ClockFace.BODONI -> -0.02f
+    ClockFace.OUTFIT, ClockFace.OUTFIT_BOLD, ClockFace.FREDOKA, ClockFace.FRAUNCES, ClockFace.NEWSREADER -> -0.03f
+    ClockFace.PLEX_SANS, ClockFace.WIDE -> -0.045f
+    ClockFace.JETBRAINS -> -0.07f
     else -> 0f
 }
 

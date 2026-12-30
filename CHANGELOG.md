@@ -2,6 +2,16 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.13 (2026-12-30)
+
+- The ten font styles are matched anew. Each one is a single family from the clock to the smallest word, instead of two that did not belong together: Engineer is IBM Plex Sans, Editorial is Newsreader, Novel is Fraunces, Fashion is Bodoni Moda, Round is Fredoka, Poster is a narrow Archivo, Wide is cut from Mona Sans and Terminal is JetBrains Mono, its clock too.
+- Six more clock fonts, nineteen in all. The ones from before are still there, the dots too.
+
+## 0.8.12 (2026-12-30)
+
+- Twelve new wallpapers. For the black page: Moon, Aurora, Jellyfish, Koi, Comet and Citrus. For the white page: Balloon, Bamboo, Butterfly, Whale, Cactus and Tulips. That makes thirty, each drawn for the cover screen and the inner one.
+- Pinned icons on home stand on a plain see-through panel, black or white like the page, so thin line icons such as Arcticons stay clear on any wallpaper.
+
 ## 0.8.11 (2026-12-30)
 
 - A newly installed app has a "New" pill on its icon in all apps. It stays for 1 day, also after you open the app. Choose any number of days in Settings, New pill in all apps, or 0 for none. Updates don't count, and neither do apps that were there before Pitch.

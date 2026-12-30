@@ -160,7 +160,7 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Switch("Double tap to lock", "Double tap an empty part of home. Android asks for this under Accessibility, Installed apps.", if (m.lockAllowed) "On" else "Allow") { desk.askLock() }
             Switch("Pinned apps", if (m.pinIcons) "Always on home. The first five are icons at the bottom, any others are names" else "Always on home, above the recent ones", if (m.pins.isEmpty()) "Add" else "${m.pinned.size}") { m.screen = Screen.PINS }
             Options("Pinned apps as", listOf(true, false), m.pinIcons, { if (it) "Icons" else "Names" }) { m.iconPins(it) }
-            Switch("Wallpaper", "Black and white pages each have nine of their own, or use your pictures. Text changes ink to stay readable", if (m.pic != null) "Yours" else m.wall(look.black).label) { m.screen = Screen.WALLS }
+            Switch("Wallpaper", "Black and white pages each have fifteen of their own, or use your pictures. Text changes ink to stay readable", if (m.pic != null) "Yours" else m.wall(look.black).label) { m.screen = Screen.WALLS }
             Switch("Font", "The letters on every page, the news too", m.letters.label) { m.screen = Screen.FONTS }
             Switch("Clock", "Font, layout, style, size and colour. You can also hold the clock on home", m.clock.face.label) { m.openClock(false) }
             Options("Colour", Theme.entries, m.theme, { it.label }) { m.choose(it) }

@@ -34,10 +34,10 @@ Unfolded, the clock and tasks move to the left and the apps to the right:
 - **One swipe to search.** Swipe up for all apps with the keyboard already open. The last four apps you searched for are waiting at the top. Typing finds apps first, then contacts, text messages, shortcuts inside apps, the Play Store and the web.
 - **Notifications in the app's own colour**, beside its name.
 - **Music controls** beside whichever app is playing.
-- **Ten font styles.** One font or a pair for every page, the news too, from plain Metropolis to serif, rounded, poster and monospaced letters. The clock follows.
-- **A clock of your own.** Thirteen fonts, on one line, stacked or in words, solid, outlined or two tone, in nine colours.
+- **Ten font styles.** One family each, from the clock to the smallest word and the news too: plain Metropolis, serif, rounded, narrow, wide or monospaced. The clock follows.
+- **A clock of your own.** Nineteen fonts, on one line, stacked or in words, solid, outlined or two tone, in nine colours.
 - **Your own pictures as wallpapers**, placed separately for the cover and the inner screen. Text turns dark where they are bright.
-- **Eighteen wallpapers**, nine drawn for a black page and nine for a white one. Text changes ink right where the picture turns bright or dark. Or keep it plain.
+- **Thirty wallpapers**, fifteen drawn for a black page and fifteen for a white one. Text changes ink right where the picture turns bright or dark. Or keep it plain.
 - **App symbols drawn as one set**, each a single flat shape in the app's own colour or all in one ink. Sorted by colour, a classic A to Z list, or any icon pack made for Android launchers.
 - **Stories from [The Hinge Times](https://github.com/imtrinity94/the-hinge-times)**, one swipe away, set in Pitch's own type and colours.
 
@@ -101,4 +101,4 @@ To build it yourself, run `./gradlew assembleRelease`. Without the key, the APK 
 
 ## Licence
 
-Pitch is under the [MIT licence](LICENSE). The fonts keep their own: Metropolis (public domain) and, all under the OFL, for text IBM Plex Sans and Condensed, Instrument Sans, Newsreader, Jost, Nunito, Archivo, JetBrains Mono and Manrope, and for the clock and titles Anton, League Gothic, Sofia Sans Extra Condensed, Unbounded, Fredoka, Fraunces, Bodoni Moda, Instrument Serif, Outfit, Barlow Condensed and Doto (OFL, Doto with its colon redrawn). See `licenses/`.
+Pitch is under the [MIT licence](LICENSE). The fonts keep their own: Metropolis (public domain) and, all under the OFL, for text and the clock IBM Plex Sans, Newsreader, Archivo, JetBrains Mono and a cut of Mona Sans renamed Pitch Wide, and for the clock IBM Plex Sans Condensed, Anton, League Gothic, Sofia Sans Extra Condensed, Unbounded, Fredoka, Fraunces, Bodoni Moda, Instrument Serif, Outfit, Barlow Condensed and Doto (OFL, Doto with its colon redrawn). See `licenses/`.

@@ -42,8 +42,9 @@ TERMINAL DOTO"
 # Choosing one in Settings, where the clock has to follow.
 set_to PITCH METROPOLIS WHITE own DUNE; shot c1-own-icons
 adb shell input swipe 900 1950 900 1950 900; sleep 1; adb shell input swipe 540 1900 540 1300 400; sleep 1; tap Font; shot c2-fonts; tap Editorial; tap Done; shot c3-chosen
-grep -q INSTRUMENT <(adb shell cat $D/shared_prefs/pitch.xml) || { echo "The clock did not follow"; BAD=1; }
+grep -q NEWSREADER <(adb shell cat $D/shared_prefs/pitch.xml) || { echo "The clock did not follow"; BAD=1; }
 adb shell wm size 1968x2184; sleep 4; adb shell input keyevent HOME; sleep 2; shot d-unfolded
+adb shell wm size 1080x2520; sleep 3; set_to EDITORIAL INSTRUMENT WHITE "" SNOW; shot e-white; set_to WIDE FREDOKA BLACK "" DUNE; grep -q '"face">FREDOKA' <(adb shell cat $D/shared_prefs/pitch.xml) || { echo "A clock of its own did not stay"; BAD=1; }
 adb logcat -d -b crash > shots/crash.txt
 if grep -q $P shots/crash.txt; then cat shots/crash.txt; BAD=1; fi
 exit $BAD
