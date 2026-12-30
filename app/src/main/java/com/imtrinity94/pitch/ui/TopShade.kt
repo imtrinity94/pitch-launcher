@@ -12,16 +12,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 
-/** The grey at the very top. White on it is 3.7 to 1 and black 5.7 to 1, so both can be read. */
-private val Grey = Color(0xFF858585)
-private val Fade = Brush.verticalGradient(0f to Grey, 0.36f to Color(0xFF8B8B8B), 0.54f to Color(0xFFA9A9A9), 0.74f to Color(0xFFD5D5D5), 0.9f to Color(0xFFF4F4F4), 1f to Color.White)
+/** Light, a little shadow and no more, yet white text on it still shows: about 2.6 to 1, and black about 8 to 1. */
+private val Fade = Brush.verticalGradient(0f to Color(0xFF9C9C9C), 0.3f to Color(0xFFA2A2A2), 0.5f to Color(0xFFBCBCBC), 0.7f to Color(0xFFDADADA), 0.86f to Color(0xFFF0F0F0), 1f to Color.White)
 
 /**
- * A soft grey behind the phone's top bar on the white page. One UI sometimes paints that bar white whatever an app asks for, and
+ * A soft shadow behind the phone's top bar on the white page. One UI sometimes paints that bar white whatever an app asks for, and
  * no app can stop it. It is multiplied into the page, so black letters under it stay black.
  */
 @Composable
 fun TopShade() {
-    val high = with(LocalDensity.current) { (WindowInsets.statusBars.getTop(this) * 1.75f).toDp() }
+    val high = with(LocalDensity.current) { (WindowInsets.statusBars.getTop(this) * 2.1f).toDp() }
     Canvas(Modifier.fillMaxWidth().height(high)) { drawRect(Fade, blendMode = BlendMode.Multiply) }
 }
