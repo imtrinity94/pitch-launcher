@@ -163,7 +163,10 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
                 val tall = this@BoxWithConstraints.maxHeight > 560.dp
                 val split = tall && m.recent.isNotEmpty()
                 Box(Modifier.weight(1f).clipToBounds()) {
-                    Column { Top(m, desk, 26.sp); if (split) TodoAndUsual(m, desk, Modifier.weight(1f)) else Todo(m, if (tall) 4 else 2) }
+                    Column { Top(m, desk, 26.sp); 
+                        if (split) TodoAndUsual(m, desk, Modifier.weight(1f)) else Todo(m, if (tall) 4 else 2)
+                        if (tall && m.year) { if (!split) Box(Modifier.weight(1f)); YearCircle(m.now, Modifier.padding(top = 6.dp)) }
+                    }
                 }
                 Lists(m, desk, Modifier.weight(1f), split)
             } } else {

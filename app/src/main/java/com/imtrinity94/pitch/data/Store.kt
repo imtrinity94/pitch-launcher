@@ -82,6 +82,7 @@ class Store(context: Context) {
     var fahrenheit: Boolean get() = flag("fahrenheit", java.util.Locale.getDefault().country in setOf("US", "LR", "BS", "BZ", "KY", "PW")); set(v) = flag("fahrenheit", true, v)
     /** How many days a new app is marked. 0 for never. */
     var newDays: Int get() = p.getInt("newDays", 1); set(v) = p.edit().putInt("newDays", v).apply()
+    var year: Boolean get() = flag("year", false); set(v) = flag("year", false, v)
     var showText: Boolean get() = flag("showText", true); set(v) = flag("showText", true, v)
     var pictures: Boolean get() = flag("pictures", true); set(v) = flag("pictures", true, v)
     var skipSetup: Boolean get() = flag("skipSetup", false); set(v) = flag("skipSetup", false, v)
