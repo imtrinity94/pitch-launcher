@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.18 (2026-12-31)
+
+- A second way to see the year on the unfolded home: a gauge with one line for each week and how much of the year is gone. Choose Off, Months or Gauge in Settings, Year on home, unfolded.
+
 ## 0.8.17 (2026-12-31)
 
 - The year as a circle on the unfolded home: twelve months that fill up as they pass, with the days left in the middle. Turn it on in Settings, Year circle on home.
