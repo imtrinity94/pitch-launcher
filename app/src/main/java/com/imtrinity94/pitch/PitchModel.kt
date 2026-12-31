@@ -20,6 +20,7 @@ import com.imtrinity94.pitch.core.Ranker
 import com.imtrinity94.pitch.core.Search
 import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.AppLook
+import com.imtrinity94.pitch.data.YearLook
 import com.imtrinity94.pitch.data.Apps
 import com.imtrinity94.pitch.data.Backdrop
 import com.imtrinity94.pitch.data.ClockStyle
@@ -398,7 +399,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
         askedAt = time
         asking = viewModelScope.launch { withContext(Dispatchers.IO) { Weather.now(t) }?.let { a -> if (town == t) { now = a.at; air = a; store.air = a } } }
     }
-    fun toggleYear() { year = !year; store.year = year }
+    fun choose(v: YearLook) { year = v; store.year = v }
     fun toggleText() { showText = !showText; store.showText = showText }
     fun togglePictures() { pictures = !pictures; store.pictures = pictures }
     fun toggleSetup() { skipSetup = !skipSetup; store.skipSetup = skipSetup }

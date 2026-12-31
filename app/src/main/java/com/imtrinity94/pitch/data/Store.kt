@@ -13,6 +13,7 @@ enum class WallName(val label: String, val light: Boolean = false) {
     BALLOON("Balloon", true), BAMBOO("Bamboo", true), MORPHO("Butterfly", true), WHALE("Whale", true), CACTUS("Cactus", true), TULIP("Tulips", true),
 }
 /** How the list of all apps looks. */
+enum class YearLook(val label: String) { OFF("Off"), MONTHS("Months"), GAUGE("Gauge") }
 enum class AppLook(val label: String) { COLOUR("By colour, no names"), NAMES("A to Z, with names") }
 enum class ClockFace(val label: String) {
     METROPOLIS("Metropolis"), PLEX("Plex, narrow"), ANTON("Anton"), LEAGUE("League Gothic"), SOFIA("Sofia"), UNBOUNDED("Unbounded"), FREDOKA("Fredoka"),
@@ -82,7 +83,8 @@ class Store(context: Context) {
     var fahrenheit: Boolean get() = flag("fahrenheit", java.util.Locale.getDefault().country in setOf("US", "LR", "BS", "BZ", "KY", "PW")); set(v) = flag("fahrenheit", true, v)
     /** How many days a new app is marked. 0 for never. */
     var newDays: Int get() = p.getInt("newDays", 1); set(v) = p.edit().putInt("newDays", v).apply()
-    var year: Boolean get() = flag("year", false); set(v) = flag("year", false, v)
+    // 0.8.17 had only the months, as a switch.
+    var year: YearLook get() = YearLook.entries.firstOrNull { it.name == p.getString("yearLook", null) } ?: if (flag("year", false)) YearLook.MONTHS else YearLook.OFF; set(v) = p.edit().putString("yearLook", v.name).apply()
     var showText: Boolean get() = flag("showText", true); set(v) = flag("showText", true, v)
     var pictures: Boolean get() = flag("pictures", true); set(v) = flag("pictures", true, v)
     var skipSetup: Boolean get() = flag("skipSetup", false); set(v) = flag("skipSetup", false, v)

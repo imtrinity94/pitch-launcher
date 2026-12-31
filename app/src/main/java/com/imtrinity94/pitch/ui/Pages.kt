@@ -59,6 +59,7 @@ import com.imtrinity94.pitch.Screen
 import com.imtrinity94.pitch.core.Pic
 import com.imtrinity94.pitch.data.AppItem
 import com.imtrinity94.pitch.data.AppLook
+import com.imtrinity94.pitch.data.YearLook
 import com.imtrinity94.pitch.data.Pictures
 import com.imtrinity94.pitch.data.Paper
 import com.imtrinity94.pitch.data.Story
@@ -178,7 +179,8 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             if (m.linePack) Options("Line icons in", listOf(false, true), m.iconTint, { if (it) "Each app's colour" else "One ink" }) { m.tintIcons(it) }
             Say(if (m.packs.isEmpty()) "Install any Android icon pack and it appears here. Pitch works best with Arcticons, free on the Play Store." else "Apps that a pack doesn't cover keep their Pitch symbol.", 14.sp, Modifier.padding(top = 10.dp), color = look.sub, lines = 3, line = 20.sp)
             Switch("Temperature on home", "Beside the date, for a town you choose", m.town?.name ?: "Set") { m.screen = Screen.TOWN }
-            Switch("Year circle on home", "On the unfolded screen. Twelve months that fill up, and the days left", if (m.year) "On" else "Off") { m.toggleYear() }
+            Options("Year on home, unfolded", YearLook.entries, m.year, { it.label }) { m.choose(it) }
+            if (m.year != YearLook.OFF) Say(if (m.year == YearLook.MONTHS) "Twelve months that fill up, with the days left." else "One line for each week, with how much of the year is gone.", 14.sp, color = look.sub, lines = 2, line = 20.sp)
             Options("Recent apps on home", (5..10).toList(), m.recents, { "$it" }) { m.recents(it) }
             Options("Apps on home, folded", listOf(false, true), m.pairs, { if (it) "Two to a row" else "One list" }) { m.inPairs(it) }
             Say(if (m.pairs) "Leaves an empty space for a double tap or a long press. A new message shows only its number." else "When space runs short, two rows are kept for your usual apps.", 14.sp, color = look.sub, lines = 3, line = 20.sp)

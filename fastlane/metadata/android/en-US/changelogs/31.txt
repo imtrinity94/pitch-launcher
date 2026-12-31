@@ -1,0 +1,1 @@
+A second way to see the year on the unfolded home: a gauge with one line for each week and how much of the year is gone. Choose Off, Months or Gauge in Settings, Year on home, unfolded.
