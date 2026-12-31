@@ -109,6 +109,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     private var air by mutableStateOf(store.air)
     private var askedAt = 0L
     private var asking: Job? = null
+    var year by mutableStateOf(store.year); private set
     var showText by mutableStateOf(store.showText); private set
     var pictures by mutableStateOf(store.pictures); private set
     var skipSetup by mutableStateOf(store.skipSetup); private set
@@ -397,6 +398,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
         askedAt = time
         asking = viewModelScope.launch { withContext(Dispatchers.IO) { Weather.now(t) }?.let { a -> if (town == t) { now = a.at; air = a; store.air = a } } }
     }
+    fun toggleYear() { year = !year; store.year = year }
     fun toggleText() { showText = !showText; store.showText = showText }
     fun togglePictures() { pictures = !pictures; store.pictures = pictures }
     fun toggleSetup() { skipSetup = !skipSetup; store.skipSetup = skipSetup }

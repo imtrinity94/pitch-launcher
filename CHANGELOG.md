@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.17 (2026-12-31)
+
+- The year as a circle on the unfolded home: twelve months that fill up as they pass, with the days left in the middle. Turn it on in Settings, Year circle on home.
+
 ## 0.8.16 (2026-12-30)
 
 - With a physical keyboard, Enter opens the app you picked on home, also after a swipe.
