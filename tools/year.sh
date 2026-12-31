@@ -8,7 +8,7 @@ shot() { adb exec-out screencap -p > shots/$1.png; }
 words() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml | grep -oE "Day [0-9]+ of [0-9]+, [0-9]+ days? left"; }
 want() { w=$(words); echo "RESULT $1: $w"; [ "$w" = "$2" ] || { echo "::error::$1 should say: $2"; BAD=1; }; }
 set_to() { adb shell am force-stop $P; printf '%s\n' "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><int name=\"recents\" value=\"10\" /><boolean name=\"skipSetup\" value=\"true\" /><string name=\"todo\">0Call the bank&#10;0Book train tickets</string>$1</map>" > /tmp/p.xml
-  adb push /tmp/p.xml /data/local/tmp/p.xml >/dev/null; adb shell "mkdir -p $D/shared_prefs; cp /data/local/tmp/p.xml $D/shared_prefs/pitch.xml; chown -R \$(stat -c %U:%G $D) $D/shared_prefs; restorecon -R $D/shared_prefs"; adb shell input keyevent HOME; sleep 5; }
+  adb push /tmp/p.xml /data/local/tmp/p.xml >/dev/null; adb shell "mkdir -p $D/shared_prefs; cp /data/local/tmp/p.xml $D/shared_prefs/pitch.xml; chown -R \$(stat -c %U:%G $D) $D/shared_prefs; restorecon -R $D/shared_prefs"; adb shell input keyevent HOME; sleep 4; adb shell input keyevent HOME; sleep 2; }
 Y='<boolean name="year" value="true" />'
 adb shell wm size 1968x2184; adb shell wm density 420; day 071909402027; sleep 3
 set_to "$Y"; shot 1-no-recent; want "July, no recent apps" "Day 200 of 365, 165 days left"
