@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.21 (2027-01-02)
+
+- The shadow behind the phone's top bar on the white page is gone. The page is plain white right to the top again.
+
 ## 0.8.20 (2027-01-02)
 
 - Up to 15 recent apps on home (Settings, Recent apps on home). On the unfolded screen they stand two to a row when one list can't hold them.

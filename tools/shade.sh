@@ -1,5 +1,5 @@
 #!/bin/bash
-# The phone's own top bar on the white page with the grey behind it: every page, folded and unfolded, and none of it on black.
+# The phone's own top bar on the white page with nothing behind it: every page, folded and unfolded, and after switching colours.
 P=com.imtrinity94.pitch; mkdir -p shots; BAD=0; F=/data/data/$P/shared_prefs/pitch.xml
 adb install -r app/build/outputs/apk/release/app-release.apk; adb shell cmd package set-home-activity $P/.MainActivity
 adb shell wm size 1080x2520; adb shell wm density 420; adb root; adb wait-for-device; sleep 3; adb logcat -c

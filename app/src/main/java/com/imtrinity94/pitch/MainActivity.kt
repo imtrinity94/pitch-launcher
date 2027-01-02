@@ -62,7 +62,6 @@ import com.imtrinity94.pitch.ui.PinsScreen
 import com.imtrinity94.pitch.ui.Press
 import com.imtrinity94.pitch.ui.SettingsScreen
 import com.imtrinity94.pitch.ui.TodoScreen
-import com.imtrinity94.pitch.ui.TopShade
 import com.imtrinity94.pitch.ui.TownScreen
 import com.imtrinity94.pitch.ui.WallsScreen
 import com.imtrinity94.pitch.ui.type
@@ -146,7 +145,6 @@ class MainActivity : ComponentActivity(), Desk {
                             if (page == 0) FeedPage(m, this@MainActivity, wide, pager.settledPage == 0) else HomeScreen(m, this@MainActivity, wide)
                         }
                     }
-                    if (!onPicture && !look.black) TopShade()
                     m.held?.let { AppMenu(m, this@MainActivity, it) }
                 }
             }

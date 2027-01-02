@@ -1,0 +1,1 @@
+- The shadow behind the phone's top bar on the white page is gone
