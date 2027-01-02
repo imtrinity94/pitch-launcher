@@ -3,6 +3,7 @@ package com.imtrinity94.pitch.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imtrinity94.pitch.core.Year
 import com.imtrinity94.pitch.data.YearLook
+import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.GregorianCalendar
@@ -40,7 +42,8 @@ val YEAR_SIZE = 158.dp
 fun YearPicture(kind: YearLook, now: Long, modifier: Modifier = Modifier) {
     val today = remember(now) { GregorianCalendar().apply { timeInMillis = now } }
     val day = today.get(Calendar.DAY_OF_YEAR)
-    val year = remember(day, today.get(Calendar.YEAR)) { Year(day, today.isLeapYear(today.get(Calendar.YEAR))) }
+    val minute = today.get(Calendar.HOUR_OF_DAY) * 60 + today.get(Calendar.MINUTE)
+    val year = remember(day, today.get(Calendar.YEAR), minute) { Year(day, today.isLeapYear(today.get(Calendar.YEAR)), minute) }
     if (kind == YearLook.GAUGE) Gauge(year, modifier) else Months(year, modifier)
 }
 
@@ -89,7 +92,9 @@ private fun Gauge(year: Year, modifier: Modifier) {
     val ends = remember(Locale.getDefault()) { val f = SimpleDateFormat("LLL", Locale.getDefault()); listOf(0, 11).map { f.format(GregorianCalendar(2027, it, 1).time) } }
     val measure = rememberTextMeasurer()
     val small = with(LocalDensity.current) { 11.dp.toSp() }
-    Box(modifier.offset(x = (-3).dp).size(GAUGE_SIZE).clearAndSetSemantics { contentDescription = "${year.percent}% of the year gone, ${year.left} ${if (year.left == 1) "day" else "days"} left" }, Alignment.Center) {
+    val whole = "${year.gone / 100}"
+    val part = "${DecimalFormatSymbols.getInstance().decimalSeparator}${"%02d".format(Locale.ROOT, year.gone % 100)}"
+    Box(modifier.offset(x = (-3).dp).size(GAUGE_SIZE).clearAndSetSemantics { contentDescription = "$whole$part% of the year gone, ${year.left} ${if (year.left == 1) "day" else "days"} left" }, Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val r = 80.dp.toPx(); val last = 52
             for (i in 0..last) {
@@ -105,7 +110,13 @@ private fun Gauge(year: Year, modifier: Modifier) {
         }
         val k = LocalDensity.current.fontScale.coerceAtLeast(1f)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Say("${year.percent}%", (35 / k).sp, weight = FontWeight.ExtraBold)
+            // The part that moves through the day is smaller. Wide fonts shrink a little, to stay inside the lines.
+            val big = 35 / k; val less = 21 / k
+            val fit = with(LocalDensity.current) { fun wide(s: String, size: Float) = measure.measure(s, TextStyle(fontSize = size.sp * type.headSize, fontFamily = type.head, fontWeight = FontWeight.ExtraBold)).size.width; 102.dp.toPx() / (wide(whole, big) + wide("$part%", less)) }.coerceAtMost(1f)
+            Row {
+                Say(whole, (big * fit).sp, Modifier.alignByBaseline(), weight = FontWeight.ExtraBold)
+                Say("$part%", (less * fit).sp, Modifier.alignByBaseline(), weight = FontWeight.ExtraBold)
+            }
             Say("of the year gone", (11.5f / k).sp, weight = FontWeight.Medium, color = look.sub)
         }
     }

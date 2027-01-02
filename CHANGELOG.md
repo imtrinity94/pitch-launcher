@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.24 (2027-01-02)
+
+- The year gauge shows two decimals, such as 0.52%, and goes up through the day, about every 53 minutes. It now counts the time that has really passed, where it used to count all of today and round up.
+
 ## 0.8.23 (2027-01-02)
 
 - With Whole phone on, the lock screen no longer shows a zoomed-in wallpaper when the phone is folded. Each fold and unfold now puts the wallpaper for that screen in place, also while the phone is locked.

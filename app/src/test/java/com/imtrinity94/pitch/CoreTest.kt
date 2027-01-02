@@ -158,7 +158,7 @@ class CoreTest {
         assertEquals(165, y.left); assertEquals(6, y.months.indexOfFirst { it.now }); assertEquals(200f / 365, y.months[6].over, 1e-6f)
         assertEquals(y.months[5].to, y.months[5].over, 1e-6f); assertEquals(y.months[7].from, y.months[7].over, 1e-6f)
         assertEquals(1, Year(60, true).months.indexOfFirst { it.now }); assertEquals(2, Year(60, false).months.indexOfFirst { it.now })
-        assertEquals(listOf(0, 55, 99, 100), listOf(1, 200, 364, 365).map { Year(it, false).percent }); assertEquals(listOf(0, 0, 1, 28, 52), listOf(1, 7, 8, 200, 365).map { Year(it, false).week }); assertEquals(52, Year(366, true).week)
+        assertEquals(listOf(0L, 0L, 1L, 52L, 5463L, 9999L), listOf(1 to 0, 1 to 52, 1 to 53, 2 to 1300, 200 to 582, 365 to 1439).map { Year(it.first, false, it.second).gone }); assertEquals(listOf(0, 0, 1, 28, 52), listOf(1, 7, 8, 200, 365).map { Year(it, false).week }); assertEquals(52, Year(366, true).week)
         assertEquals(0, Year(366, true).left); assertEquals(1f, Year(365, false).months[11].over, 1e-6f); assertEquals(0, Year(1, false).months.indexOfFirst { it.now })
     }
 
