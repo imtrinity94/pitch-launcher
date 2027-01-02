@@ -49,6 +49,7 @@ import com.imtrinity94.pitch.data.WallName
 import com.imtrinity94.pitch.data.Weather
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -56,6 +57,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -194,6 +196,13 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     var paperTheme by mutableStateOf(""); private set
     var paperInstalled by mutableStateOf(true); private set
     var paperRead by mutableStateOf(false); private set
+    /** When The Hinge Times last fetched its sources, 0 if it doesn't say. */
+    var paperAt by mutableStateOf(0L); private set
+    var paperUpdating by mutableStateOf(false); private set
+    /** How the last update went, until the page is opened again. */
+    var paperNote by mutableStateOf(""); private set
+    /** Goes up when an update brought new stories. */
+    var paperFresh by mutableStateOf(0); private set
 
     private var launches: List<Launch> = emptyList()
     private var likely: Map<String, Double> = emptyMap()
@@ -447,10 +456,35 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun clearDone() = save(todo.filter { !it.second })
 
     fun openPaper() {
+        if (!paperUpdating) paperNote = ""
+        viewModelScope.launch { readPaper() }
+    }
+
+    private suspend fun readPaper() {
+        val (there, edition) = withContext(Dispatchers.IO) { Paper.installed(context) to Paper.read(context) }
+        paperInstalled = there; stories = edition?.stories; paperTheme = edition?.theme.orEmpty(); paperAt = edition?.updated ?: 0L
+        paperRead = true
+    }
+
+    /** Pulling the headlines down, or the Update button. The Hinge Times does the fetching and doesn't open. */
+    fun updatePaper() {
+        if (paperUpdating || !paperInstalled) return
+        paperUpdating = true; paperNote = ""
         viewModelScope.launch {
-            val (there, edition) = withContext(Dispatchers.IO) { Paper.installed(context) to Paper.read(context) }
-            paperInstalled = there; stories = edition?.stories; paperTheme = edition?.theme.orEmpty()
-            paperRead = true
+            // The question to the other app can't be called off, so it is left behind when it takes too long.
+            val asked = viewModelScope.async(Dispatchers.IO) { Paper.update(context) }
+            val answer = withTimeoutOrNull(60_000) { asked.await() }
+            readPaper()
+            val got = answer?.getOrNull()
+            paperNote = when {
+                answer == null || answer.isFailure -> "Couldn't update. Try again in a moment"
+                got == null -> "To update from here, get the newest Hinge Times"
+                got.feeds == 0 -> "No sources yet. Add some in The Hinge Times"
+                got.failed >= got.feeds -> "Couldn't update. Are you online?"
+                else -> (if (got.fresh == 0) "No new stories" else if (got.fresh == 1) "1 new story" else "${got.fresh} new stories") + if (got.failed > 0) ", ${got.failed} of ${got.feeds} sources not reached" else ""
+            }
+            if ((got?.fresh ?: 0) > 0) paperFresh++
+            paperUpdating = false
         }
     }
 
