@@ -166,4 +166,14 @@ class CoreTest {
         assertEquals(listOf(465, 460, 465, 480, 450), listOf(Day.step(463, 5), Day.step(463, -5), Day.step(460, 5), Day.step(463, 30), Day.step(463, -30)))
         assertEquals(464, Day.step(463, 1)); assertEquals(1439, Day.step(0, -1)); assertEquals(455, Day.step(460, -5)); assertEquals(0, Day.step(1438, 5)); assertEquals(1435, Day.step(0, -5)); assertEquals(1410, Day.step(0, -30))
     }
+
+    @Test fun everyWallpaperHasBothDrawings() {
+        val plain = setOf(com.imtrinity94.pitch.data.WallName.NONE, com.imtrinity94.pitch.data.WallName.PAPER)
+        val drawn = com.imtrinity94.pitch.data.WallName.entries - plain
+        assertEquals(50, drawn.count { it.light }); assertEquals(50, drawn.count { !it.light })
+        for (w in drawn) for (s in listOf("cover", "inner")) {
+            val lines = java.io.File("src/main/assets/walls/${w.name.lowercase()}_$s.txt").readLines()
+            assertEquals(w.name, 'S', lines[0][0]); assertEquals(w.name, lines.count { it[0] == 'C' }, lines.count { it == "E" })
+        }
+    }
 }

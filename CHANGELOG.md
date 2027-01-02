@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.22 (2027-01-02)
+
+- Seventy new wallpapers, so the black page and the white page have fifty each: lanterns, Saturn, an owl, a lotus, a rangoli, a diya, a flamingo, Fuji, a fox, a rickshaw and many more.
+
 ## 0.8.21 (2027-01-02)
 
 - The shadow behind the phone's top bar on the white page is gone. The page is plain white right to the top again.

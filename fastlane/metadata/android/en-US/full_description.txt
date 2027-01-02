@@ -7,7 +7,7 @@ Completely free and safe to use. No ads, no account, no tracking, and the code i
 - Swipe up to search apps, contacts, text messages, settings and the web
 - New notifications in the app's own colour, with the message beside the name
 - Music controls beside whatever is playing
-- Thirty wallpapers, or your own photos. Text changes colour to stay readable
+- A hundred wallpapers, or your own photos. Text changes colour to stay readable
 - Works best with Arcticons, and with other Android icon packs
 - Stories from The Hinge Times, one swipe away
 - Double tap to lock
