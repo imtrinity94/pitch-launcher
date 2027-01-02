@@ -112,7 +112,9 @@ private fun Gauge(year: Year, modifier: Modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             // The part that moves through the day is smaller. Wide fonts shrink a little, to stay inside the lines.
             val big = 35 / k; val less = 21 / k
-            val fit = with(LocalDensity.current) { fun wide(s: String, size: Float) = measure.measure(s, TextStyle(fontSize = size.sp * type.headSize, fontFamily = type.head, fontWeight = FontWeight.ExtraBold)).size.width; 102.dp.toPx() / (wide(whole, big) + wide("$part%", less)) }.coerceAtMost(1f)
+            fun wide(s: String, size: Float): Int = measure.measure(s, TextStyle(fontSize = size.sp * type.headSize, fontFamily = type.head, fontWeight = FontWeight.ExtraBold)).size.width
+            val room = with(LocalDensity.current) { 102.dp.toPx() }
+            val fit = (room / (wide(whole, big) + wide("$part%", less))).coerceAtMost(1f)
             Row {
                 Say(whole, (big * fit).sp, Modifier.alignByBaseline(), weight = FontWeight.ExtraBold)
                 Say("$part%", (less * fit).sp, Modifier.alignByBaseline(), weight = FontWeight.ExtraBold)
