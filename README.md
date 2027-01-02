@@ -39,7 +39,7 @@ Unfolded, the clock and tasks move to the left and the apps to the right:
 - **Your own pictures as wallpapers**, placed separately for the cover and the inner screen. Text turns dark where they are bright.
 - **Thirty wallpapers**, fifteen drawn for a black page and fifteen for a white one. Text changes ink right where the picture turns bright or dark. Or keep it plain.
 - **App symbols drawn as one set**, each a single flat shape in the app's own colour or all in one ink. Sorted by colour, a classic A to Z list, or any icon pack made for Android launchers.
-- **Stories from [The Hinge Times](https://github.com/imtrinity94/the-hinge-times)**, one swipe away, set in Pitch's own type and colours.
+- **Stories from [The Hinge Times](https://github.com/imtrinity94/the-hinge-times)**, one swipe away, set in Pitch's own type and colours. Pull down to update them, without opening that app.
 
 ## Best news feed: The Hinge Times
 
@@ -81,7 +81,7 @@ Coming from 0.3.1 or older? Uninstall it first: the signing key changed in 0.4.0
 
 In Pitch's settings, make it the home app and allow usage access and notification access. If Android calls a setting restricted, open App info, tap the three dots and choose "Allow restricted settings".
 
-Stories need The Hinge Times 0.10.0 or newer.
+Stories need The Hinge Times 0.10.0 or newer. Updating them from Pitch needs 0.18.0 or newer.
 
 To check a download, its signing certificate should have this SHA-256 fingerprint:
 

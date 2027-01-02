@@ -52,6 +52,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.animate
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import com.imtrinity94.pitch.PitchModel
@@ -82,16 +100,57 @@ private fun Feed(m: PitchModel, desk: Desk, wide: Boolean) {
             if (m.paperInstalled) Tap("Open", Modifier.padding(start = 16.dp), look.sub) { m.installed.firstOrNull { it.pkg == Paper.APP }?.let { desk.open(it) } }
         }
         Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(2.dp).background(look.ink))
-        val list = m.stories
-        if (list.isNullOrEmpty()) {
-            if (m.paperRead) Say(
+        val list = m.stories.orEmpty()
+        val far = with(LocalDensity.current) { 72.dp.toPx() }
+        val touch = LocalHapticFeedback.current
+        var pulled by remember { mutableFloatStateOf(0f) }
+        // Only what the list itself leaves over, so this starts at its top.
+        val pull = remember {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (pulled <= 0f || available.y >= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                    val back = maxOf(available.y / 2, -pulled); pulled += back
+                    return Offset(0f, back * 2)
+                }
+                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y <= 0f || source != NestedScrollSource.UserInput || m.paperUpdating || !m.paperInstalled) return Offset.Zero
+                    val before = pulled; pulled = minOf(pulled + available.y / 2, far * 1.4f)
+                    if (before < far && pulled >= far) touch.performHapticFeedback(HapticFeedbackType.LongPress)
+                    return Offset(0f, available.y)
+                }
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    if (pulled <= 0f) return Velocity.Zero
+                    if (pulled >= far) m.updatePaper()
+                    animate(pulled, 0f) { v, _ -> pulled = v }
+                    return available
+                }
+            }
+        }
+        if (m.paperInstalled) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val note = when {
+                m.paperUpdating -> "Updating…"
+                pulled >= far -> "Let go to update"
+                pulled > 0f -> "Pull down to update"
+                m.paperNote.isNotEmpty() -> m.paperNote
+                m.paperAt > 0 -> "Updated " + DateUtils.getRelativeTimeSpanString(m.paperAt, maxOf(m.now, m.paperAt), DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.lowercase() }
+                else -> ""
+            }
+            Say(note, 14.sp, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = look.sub, lines = 2, line = 18.sp)
+            Tap("Update", Modifier.padding(start = 16.dp).alpha(if (m.paperUpdating) 0.4f else 1f), size = 15.sp) { m.updatePaper() }
+        }
+        val grid = rememberLazyStaggeredGridState()
+        LaunchedEffect(m.paperFresh) { if (m.paperFresh > 0) grid.scrollToItem(0) }
+        val moved = Modifier.fillMaxSize().clipToBounds().nestedScroll(pull).offset { IntOffset(0, pulled.roundToInt()) }
+        if (list.isEmpty()) {
+            // In something that scrolls, so it can be pulled down too.
+            LazyColumn(moved) { if (m.paperRead) item { Say(
                 when {
                     !m.paperInstalled -> "Install The Hinge Times and its latest stories appear here."
-                    list == null -> "This version of The Hinge Times doesn't share its stories with Pitch yet. Update the app and look again."
-                    else -> "No stories yet. Open The Hinge Times and tap Update."
+                    m.stories == null -> "This version of The Hinge Times doesn't share its stories with Pitch yet. Update the app and look again."
+                    else -> "No stories yet. Pull down to update, or add sources in The Hinge Times."
                 },
                 18.sp, Modifier.padding(top = 20.dp), FontWeight.Light, lines = 6, line = 26.sp,
-            )
+            ) } }
             return@Column
         }
         // A picture now and then: the lead, then at most every fourth story.
@@ -100,7 +159,7 @@ private fun Feed(m: PitchModel, desk: Desk, wide: Boolean) {
             if (m.pictures) list.forEachIndexed { i, s -> if (s.tone != "HIDDEN" && s.picture.startsWith("https://") && (i == 0 || i - last >= 4)) { out += i; last = i } }
             out
         }
-        LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(if (wide) 2 else 1), Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+        LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(if (wide) 2 else 1), moved, grid, contentPadding = PaddingValues(bottom = 40.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
             itemsIndexed(list, key = { i, s -> "$i ${s.id}" }) { i, s -> StoryItem(s, i == 0, i in pictured, m.paperTheme) { desk.story(s.id, s.link) } }
         }
     }

@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.19 (2027-01-02)
+
+- Update the news without opening The Hinge Times: pull the headlines down, or tap Update. Pitch then says how many new stories came in. Needs The Hinge Times 0.18.0 or newer.
+
 ## 0.8.18 (2026-12-31)
 
 - A second way to see the year on the unfolded home: a gauge with one line for each week and how much of the year is gone. Choose Off, Months or Gauge in Settings, Year on home, unfolded.
