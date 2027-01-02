@@ -9,8 +9,8 @@ data class Story(val id: String, val title: String, val dek: String, val link: S
 /** [theme] is the paper chosen in The Hinge Times, which its picture tones depend on. Older versions don't share it, then it is "". [updated] is 0 when unknown. */
 class Edition(val stories: List<Story>, val theme: String, val updated: Long)
 
-/** What an update brought: [fresh] new stories, and how many of the [feeds] sources couldn't be reached. */
-class Fetched(val fresh: Int, val failed: Int, val feeds: Int)
+/** What an update brought: [fresh] new stories, and how many of the [feeds] sources couldn't be reached. [late]: it takes long, and that app carries on by itself. */
+class Fetched(val fresh: Int, val failed: Int, val feeds: Int, val late: Boolean = false)
 
 /** The latest edition of The Hinge Times, read from that app on this phone. */
 object Paper {
@@ -36,6 +36,6 @@ object Paper {
      */
     fun update(c: Context): Result<Fetched?> = runCatching {
         val client = c.contentResolver.acquireUnstableContentProviderClient(LATEST) ?: return@runCatching null
-        client.use { it.call("update", null, null) }?.let { Fetched(it.getInt("fresh"), it.getInt("failed"), it.getInt("feeds")) }
+        client.use { it.call("update", null, null) }?.let { Fetched(it.getInt("fresh"), it.getInt("failed"), it.getInt("feeds"), it.getBoolean("late")) }
     }
 }

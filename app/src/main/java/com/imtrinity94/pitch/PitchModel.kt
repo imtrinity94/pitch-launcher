@@ -31,6 +31,7 @@ import com.imtrinity94.pitch.data.LockService
 import com.imtrinity94.pitch.data.NoteService
 import com.imtrinity94.pitch.data.PackInfo
 import com.imtrinity94.pitch.data.Letter
+import com.imtrinity94.pitch.data.Fetched
 import com.imtrinity94.pitch.data.Paper
 import com.imtrinity94.pitch.data.People
 import com.imtrinity94.pitch.data.Person
@@ -474,8 +475,14 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
             // The question to the other app can't be called off, so it is left behind when it takes too long.
             val asked = viewModelScope.async(Dispatchers.IO) { Paper.update(context) }
             val answer = withTimeoutOrNull(60_000) { asked.await() }
+            val before = paperAt; val had = stories.orEmpty().map { it.id }.toSet()
             readPaper()
-            val got = answer?.getOrNull()
+            var got = answer?.getOrNull()
+            if (got?.late == true) {
+                // Slow sources: look again for a minute while that app finishes.
+                for (i in 1..12) { if (paperAt > before) break; delay(5_000); readPaper() }
+                if (paperAt > before) got = Fetched(stories.orEmpty().count { it.id !in had }, 0, got.feeds)
+            }
             paperNote = when {
                 answer == null || answer.isFailure -> "Couldn't update. Try again in a moment"
                 got == null -> "To update from here, get the newest Hinge Times"
