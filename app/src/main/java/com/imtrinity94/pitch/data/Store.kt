@@ -9,8 +9,18 @@ enum class Theme(val label: String) { BLACK("Black"), WHITE("White"), PHONE("Fol
 enum class WallName(val label: String, val light: Boolean = false) {
     NONE("Plain black"), DUNE("Dune"), GIANT("Giant"), SUMMIT("Summit"), CANYON("Canyon"), TIDE("Tide"), LEAF("Leaf"), LAVA("Lava"), BLOOM("Bloom"), RINGS("Rings"),
     MOON("Moon"), AURORA("Aurora"), JELLY("Jellyfish"), KOI("Koi"), COMET("Comet"), CITRUS("Citrus"),
+    SATURN("Saturn"), LIGHTHOUSE("Lighthouse"), LANTERN("Lanterns"), CITY("City"), OWL("Owl"), VOLCANO("Volcano"), TENT("Camp"),
+    ROCKET("Rocket"), ASTRONAUT("Astronaut"), FIREWORKS("Fireworks"), LOTUS("Lotus"), FEATHER("Peacock"), VINYL("Vinyl"), ORBITS("Orbits"),
+    DANDELION("Dandelion"), MUSHROOM("Mushrooms"), TURTLE("Turtle"), MANTA("Manta"), ANGLER("Deep sea"), KIWI("Kiwi"), MELON("Melon"),
+    CRYSTAL("Crystal"), FAN("Fan"), CRANE("Paper crane"), SUNSET("Sunset"), ISLAND("Island"), GALAXY("Galaxy"), CHILLI("Chilli"),
+    COFFEE("Coffee"), RAMEN("Ramen"), HONEY("Honey"), DIYA("Diya"), RANGOLI("Rangoli"), CASSETTE("Cassette"), BULB("Bulb"),
     PAPER("Plain white", true), SNOW("Snow", true), ECLIPSE("Eclipse", true), RIDGE("Ridge", true), TERRACE("Terrace", true), CURRENT("Current", true), FERN("Fern", true), CORAL("Coral", true), POPPY("Poppy", true), GRAIN("Grain", true),
     BALLOON("Balloon", true), BAMBOO("Bamboo", true), MORPHO("Butterfly", true), WHALE("Whale", true), CACTUS("Cactus", true), TULIP("Tulips", true),
+    FLAMINGO("Flamingo", true), SAIL("Sailboat", true), FUJI("Fuji", true), SAKURA("Blossom", true), MONSTERA("Monstera", true), GIRAFFE("Giraffe", true), ELEPHANT("Elephant", true),
+    PENGUIN("Penguins", true), PAGODA("Pagoda", true), BICYCLE("Bicycle", true), TEAPOT("Tea", true), PINES("Pines", true), LAVENDER("Lavender", true), SUNFLOWER("Sunflower", true),
+    STRAWBERRY("Strawberry", true), TOUCAN("Toucan", true), FOX("Fox", true), HUMMINGBIRD("Hummingbird", true), LEMON("Lemons", true), UMBRELLA("Umbrella", true), KITE("Kite", true),
+    PAPERBOAT("Paper boats", true), WINDMILL("Windmill", true), OLIVE("Olives", true), MAPLE("Maple", true), SWAN("Swan", true), RICKSHAW("Rickshaw", true), MANGO("Mango", true),
+    GUITAR("Guitar", true), CAMERA("Camera", true), CAT("Cat", true), HIBISCUS("Hibiscus", true), PINEAPPLE("Pineapple", true), LADYBIRD("Ladybird", true), HILLS("Hills", true),
 }
 /** How the list of all apps looks. */
 enum class YearLook(val label: String) { OFF("Off"), MONTHS("Months"), GAUGE("Gauge") }

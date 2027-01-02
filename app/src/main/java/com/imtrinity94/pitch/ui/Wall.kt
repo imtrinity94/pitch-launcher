@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
@@ -203,5 +205,6 @@ fun Modifier.over(wall: Ground?): Modifier {
 @Composable
 fun WallPicture(name: WallName, modifier: Modifier) {
     val wall = rememberWall(name, false)
-    Canvas(modifier.clipToBounds()) { drawRect(if (name.light) Color.White else Color.Black); wall?.apply { back(); front() } }
+    // Kept as a picture while the list moves, or fifty drawings are painted again on every frame.
+    Canvas(modifier.clipToBounds().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) { drawRect(if (name.light) Color.White else Color.Black); wall?.apply { back(); front() } }
 }
