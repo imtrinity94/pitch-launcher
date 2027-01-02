@@ -15,7 +15,7 @@ adb shell wm size 1080x2520; adb shell wm density 420; adb root; adb wait-for-de
 shot() { adb exec-out screencap -p > shots/$1.png; }
 dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml | tr '>' '\n' > /tmp/u.txt; }
 APPS="com.android.settings com.google.android.deskclock com.android.chrome com.google.android.gm com.google.android.dialer com.google.android.apps.maps com.google.android.youtube com.google.android.apps.photos com.google.android.calendar com.google.android.contacts"
-NL='&#10;'; K=""; n=0; for a in $APPS; do c=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $a | tail -1 | tr -d '\r'); c="${c%%/*}/$(echo "${c#*/}" | sed "s#^\.#${c%%/*}.#")"; K="$K${K:+ }$c"; done; echo "$K"
+NL='&#10;'; K=""; n=0; for a in $APPS; do c=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $a | tail -1 | tr -d '\r'); c="${c%%/*}#0/$(echo "${c#*/}" | sed "s#^\.#${c%%/*}.#")"; K="$K${K:+ }$c"; done; echo "$K"
 for a in amber birch cedar dahlia ember fern garnet hazel indigo juniper kelp lotus maple nectar olive poppy quartz rosemary; do adb shell am start -n standin.$a/s.A >/dev/null 2>&1; sleep 1.3; done
 set_to() { # recent apps, pinned icons, more settings
   PINS=$(echo $K | tr ' ' '\n' | head -$2 | tr '\n' '~' | sed "s/~$//; s/~/\\$NL/g")
