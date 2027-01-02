@@ -56,10 +56,10 @@ object Day {
         return recent to (room - recent).coerceIn(0, usualMax)
     }
 
-    /** The same with two apps to a row. Gives how many apps of each kind. The usual ones get one row, if it is left. */
+    /** The same with two apps to a row. Gives how many apps of each kind. The usual ones get one row, if it is left, and with more than ten recent apps only what those don't need. */
     fun pairs(room: Int, wanted: Int): Pair<Int, Int> {
         if (room <= 0) return 0 to 0
-        val rows = ((wanted + 1) / 2).coerceAtMost(if (room >= 3) room - 1 else room)
+        val rows = ((wanted + 1) / 2).coerceAtMost(if (room >= 3 && wanted <= 10) room - 1 else room)
         return minOf(wanted, rows * 2) to if (room > rows) 2 else 0
     }
 

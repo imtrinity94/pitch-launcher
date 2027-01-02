@@ -63,7 +63,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** As many icons as fit in the row without crowding. */
-private const val DOCK = 5
+/** Pinned apps shown as icons. Any more are names, as a third row would take the space of the lists. */
+private const val DOCK = 10
 
 enum class Screen { HOME, APPS, TODO, SETTINGS, PINS, WALLS, CLOCK, FONTS, ADJUST, TOWN }
 
@@ -324,7 +325,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
         val l = launches
         val (a, b) = withContext(Dispatchers.Default) {
             likely = Ranker.scores(l, time, zone)
-            val r = Day.recent(l, shown, 10)
+            val r = Day.recent(l, shown, 15)
             // Enough to fill the page whatever share the recent apps take; home drops the ones already shown.
             r to Ranker.rank(l, shown, Hints(unread = unread, audio = audio, starters = starters), time, zone, 18) { h -> if (is24) "$h:00" else "${(h + 11) % 12 + 1} ${if (h < 12) "am" else "pm"}" }
         }
@@ -389,7 +390,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun findPlaces(q: String): List<Place> = Search.find(places, { it.name }, { likely[it.app.key] ?: 0.0 }) { Search.text(it, q) }.take(4)
 
     fun choose(v: Theme) { theme = v; store.theme = v }
-    fun recents(n: Int) { recents = n; store.recents = n; pairs = store.pairs }
+    fun recents(n: Int) { recents = n.coerceIn(5, 15); store.recents = recents; pairs = store.pairs }
     fun markNew(days: Int) { newDays = days.coerceIn(0, 99); store.newDays = newDays }
     fun isNew(a: AppItem) = Day.isNew(a.since, apps.here, now, newDays)
     fun inPairs(on: Boolean) { pairs = on; store.pairs = on }
