@@ -1,0 +1,2 @@
+- Up to 15 recent apps on home (Settings, Recent apps on home). On the unfolded screen they stand two to a row when one list can't hold them.
+- Up to ten pinned apps as icons. On the folded screen the panel gets a second row after five; unfolded, they stay in one row.

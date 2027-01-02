@@ -97,7 +97,7 @@ class Store(context: Context) {
     /** The colour and screens already done, such as "black cover". A foldable can keep one wallpaper for each screen. */
     var painted: Set<String> get() = p.getStringSet("painted", emptySet()).orEmpty().toSet(); set(v) = p.edit().putStringSet("painted", v).apply()
     /** Pinned apps, in the owner's order. */
-    /** The first five pinned apps are one row of icons at the bottom of home, instead of names. */
+    /** The first ten pinned apps are icons at the bottom of home, instead of names. */
     var pinIcons: Boolean get() = flag("pinIcons", true); set(v) = flag("pinIcons", true, v)
     var pins: List<String> get() = p.getString("pins", "").orEmpty().split('\n').filter { it.isNotEmpty() }; set(v) = p.edit().putString("pins", v.joinToString("\n")).apply()
     /** Apps last opened by typing in search, newest first. */

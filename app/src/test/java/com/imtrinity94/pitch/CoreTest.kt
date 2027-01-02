@@ -32,6 +32,7 @@ class CoreTest {
     }
 
     @Test fun pairsAreShared() {
+        assertEquals(15 to 0, Day.pairs(8, 15)); assertEquals(15 to 2, Day.pairs(9, 15)); assertEquals(14 to 0, Day.pairs(7, 15))
         assertEquals(10 to 2, Day.pairs(8, 10)); assertEquals(10 to 2, Day.pairs(6, 10)); assertEquals(8 to 2, Day.pairs(5, 10)); assertEquals(5 to 2, Day.pairs(9, 5)); assertEquals(4 to 0, Day.pairs(2, 10)); assertEquals(0 to 0, Day.pairs(-1, 6))
     }
 

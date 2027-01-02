@@ -219,7 +219,7 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Switch("Text messages in search", "Finds SMS by their words. Other apps keep their chats private, so those are found only while waiting in your notifications.", if (m.messagesAllowed) "On" else "Allow") { desk.askMessages() }
             Switch("Setup reminder on home", "", if (m.skipSetup) "Off" else "On") { m.toggleSetup() }
             Switch("Double tap to lock", "Double tap an empty part of home. Android asks for this under Accessibility, Installed apps.", if (m.lockAllowed) "On" else "Allow") { desk.askLock() }
-            Switch("Pinned apps", if (m.pinIcons) "Always on home. The first five are icons at the bottom, any others are names" else "Always on home, above the recent ones", if (m.pins.isEmpty()) "Add" else "${m.pinned.size}") { m.screen = Screen.PINS }
+            Switch("Pinned apps", if (m.pinIcons) "Always on home. The first ten are icons at the bottom, any others are names" else "Always on home, above the recent ones", if (m.pins.isEmpty()) "Add" else "${m.pinned.size}") { m.screen = Screen.PINS }
             Options("Pinned apps as", listOf(true, false), m.pinIcons, { if (it) "Icons" else "Names" }) { m.iconPins(it) }
             Switch("Wallpaper", "Black and white pages each have fifteen of their own, or use your pictures. Text changes ink to stay readable", if (m.pic != null) "Yours" else m.wall(look.black).label) { m.screen = Screen.WALLS }
             Switch("Font", "The letters on every page, the news too", m.letters.label) { m.screen = Screen.FONTS }
@@ -228,7 +228,7 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             WholePhone(m)
             if (!m.whole) Switch("Plain wallpaper", "Sets the phone's home wallpaper to the colour above, so no picture flashes past when apps open and close. Turning this off does not bring the old picture back.", if (m.plain) "On" else "Off") { m.togglePlain() }
             Options("All apps", AppLook.entries, m.appLook, { it.label }) { m.choose(it) }
-            Steps("New pill in all apps", "On apps you installed lately. Updates don't count", if (m.newDays == 0) "Off" else if (m.newDays == 1) "1 day" else "${m.newDays} days") { m.markNew(m.newDays + it) }
+            Steps("New pill in all apps", "On apps you installed lately. Updates don't count", if (m.newDays == 0) "Off" else if (m.newDays == 1) "1 day" else "${m.newDays} days", "days") { m.markNew(m.newDays + it) }
             LaunchedEffect(Unit) { m.findPacks() }
             Say("Icons", 14.sp, Modifier.padding(top = 22.dp), color = look.sub)
             (listOf("" to "Pitch symbols", "own" to "Each app's own icon") + m.packs.map { it.pkg to it.label }).forEach { (id, name) ->
@@ -240,7 +240,7 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
             Switch("Temperature on home", "Beside the date, for a town you choose", m.town?.name ?: "Set") { m.screen = Screen.TOWN }
             Options("Year on home, unfolded", YearLook.entries, m.year, { it.label }) { m.choose(it) }
             if (m.year != YearLook.OFF) Say(if (m.year == YearLook.MONTHS) "Twelve months that fill up, with the days left." else "One line for each week, with how much of the year is gone.", 14.sp, color = look.sub, lines = 2, line = 20.sp)
-            Options("Recent apps on home", (5..10).toList(), m.recents, { "$it" }) { m.recents(it) }
+            Steps("Recent apps on home", "From 5 to 15, as many as fit", "${m.recents}", "apps") { m.recents(m.recents + it) }
             Options("Apps on home, folded", listOf(false, true), m.pairs, { if (it) "Two to a row" else "One list" }) { m.inPairs(it) }
             Say(if (m.pairs) "Leaves an empty space for a double tap or a long press. A new message shows only its number." else "When space runs short, two rows are kept for your usual apps.", 14.sp, color = look.sub, lines = 3, line = 20.sp)
             Switch("Message text on home", "Off shows only the number", if (m.showText) "On" else "Off") { m.toggleText() }
@@ -254,7 +254,7 @@ fun SettingsScreen(m: PitchModel, desk: Desk) {
 
 /** A number, with a minus and a plus beside it. */
 @Composable
-private fun Steps(name: String, note: String, state: String, by: (Int) -> Unit) {
+private fun Steps(name: String, note: String, state: String, unit: String, by: (Int) -> Unit) {
     val look = LocalLook.current
     @Composable fun step(sign: String, label: String, n: Int) = Box(Modifier.size(44.dp, 60.dp).clickable(role = Role.Button, onClickLabel = label) { by(n) }.semantics { contentDescription = "$label, $name" }, Alignment.Center) { Say(sign, 26.sp) }
     Row(Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -262,9 +262,9 @@ private fun Steps(name: String, note: String, state: String, by: (Int) -> Unit) 
             Say(name, 19.sp, lines = 2)
             Say(note, 14.sp, Modifier.padding(top = 3.dp), color = look.sub, lines = 5, line = 19.sp)
         }
-        step("\u2212", "Fewer days", -1)
+        step("\u2212", "Fewer $unit", -1)
         Box(Modifier.widthIn(min = 58.dp), Alignment.Center) { Say(state, 17.sp, weight = FontWeight.SemiBold) }
-        step("+", "More days", 1)
+        step("+", "More $unit", 1)
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(look.line))
 }

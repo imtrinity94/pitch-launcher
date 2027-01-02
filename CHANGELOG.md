@@ -2,6 +2,11 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.20 (2027-01-02)
+
+- Up to 15 recent apps on home (Settings, Recent apps on home). On the unfolded screen they stand two to a row when one list can't hold them.
+- Up to ten pinned apps as icons. On the folded screen the panel gets a second row after five; unfolded, they stay in one row.
+
 ## 0.8.19 (2027-01-02)
 
 - Update the news without opening The Hinge Times: pull the headlines down, or tap Update. Pitch then says how many new stories came in. Needs The Hinge Times 0.18.0 or newer.

@@ -122,6 +122,8 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
     val pic = m.pic
     val photo = rememberPhoto(pic, wide, room)
     val drawn = rememberWall(if (pic == null) m.wall(look.black) else WallName.NONE, wide)
+    // Five icons side by side, and up to ten where the unfolded screen has the width.
+    val across = if (wide) with(LocalDensity.current) { ((room.width.toDp() - 72.dp) / 60.dp).toInt() }.coerceIn(5, 10) else 5
     val wall: Ground? = if (pic != null) photo else drawn
     Box(
         Modifier.fillMaxSize().then(if (pic != null) Modifier.background(Color.Black) else Modifier).onSizeChanged { room = it }
@@ -173,40 +175,51 @@ private fun Home(m: PitchModel, desk: Desk, wide: Boolean) {
             } } else {
                 Top(m, desk); Todo(m, if (m.named.size > 2) 2 else 3); Lists(m, desk, Modifier.weight(1f), pairs = m.pairs)
             }
-            if (m.docked.isNotEmpty()) Box(Modifier.height(DOCK_HIGH))
+            if (m.docked.isNotEmpty()) Box(Modifier.height(dockHigh(m.docked.size, across)))
             Box(Modifier.fillMaxWidth().height(44.dp).clickable(role = Role.Button) { m.startSearch() }, Alignment.Center) { Say("Swipe up to search", 14.sp, weight = FontWeight.Medium, color = look.sub) }
         }
         // The icons lie on top of the picture with a panel of their own, so no wallpaper changes or hides them.
-        if (m.docked.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, bottom = 44.dp)) { Dock(m, desk) }
+        if (m.docked.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 28.dp, end = 28.dp, bottom = 44.dp)) { Dock(m, desk, across) }
     }
 }
 
-private val DOCK_HIGH = 68.dp
+/** One row of pinned icons is 68 high, and each further one adds 58. */
+private fun dockHigh(icons: Int, across: Int) = 68.dp + 58.dp * ((icons - 1) / across)
 
-/** Pinned apps as one row of icons, near the thumb, on a plain see-through panel in the page's colour. A number beside one is what waits there. */
-@OptIn(ExperimentalFoundationApi::class)
+/** Pinned apps as icons, [across] to a row, near the thumb, on a plain see-through panel in the page's colour. A number beside one is what waits there. */
 @Composable
-private fun Dock(m: PitchModel, desk: Desk) {
-    val touch = LocalHapticFeedback.current
+private fun Dock(m: PitchModel, desk: Desk, across: Int) {
     val apps = m.docked
     // Icons are drawn for the black or the white page, also when a photo gives the words above them another ink.
     val look = remember(m.blackPage) { Look(m.blackPage) }
     CompositionLocalProvider(LocalLook provides look) { Box(Modifier.fillMaxWidth(), Alignment.Center) {
-        Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().height(DOCK_HIGH).background(look.page.copy(alpha = if (look.black) 0.65f else 0.7f), RoundedCornerShape(26.dp)).padding(horizontal = 8.dp), if (apps.size > 3) Arrangement.SpaceBetween else Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-            apps.forEach { a ->
-                val image by produceState(m.apps.iconNow(a.key), a.key, m.iconsAt) { value = m.apps.iconNow(a.key) ?: withContext(Dispatchers.IO) { m.apps.icon(a) } }
-                val count = m.waiting[a.owner]?.count ?: 0
-                Box(
-                    Modifier.size(56.dp).combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a } }, onClick = { if (!m.swiping) desk.open(a) })
-                        .semantics { contentDescription = if (count > 0) "${a.label}, $count waiting" else a.label },
-                    Alignment.Center,
-                ) {
-                    image?.let { Image(it, null, Modifier.size(42.dp)) }
-                    if (count > 0) Say(if (count > 99) "99" else "$count", 13.sp, Modifier.align(Alignment.TopEnd), FontWeight.Bold)
+        val rows = apps.chunked(across)
+        Column(Modifier.widthIn(max = if (apps.size > 5 && across > 5) 76.dp * minOf(apps.size, across) else 460.dp).fillMaxWidth().height(dockHigh(apps.size, across)).background(look.page.copy(alpha = if (look.black) 0.65f else 0.7f), RoundedCornerShape(26.dp)).padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.SpaceBetween) {
+            rows.forEach { line ->
+                Row(Modifier.fillMaxWidth(), if (rows.size > 1 || apps.size > 3) Arrangement.SpaceBetween else Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                    line.forEach { a -> DockIcon(m, desk, a) }
+                    // A second row that isn't full stays in line with the first.
+                    if (rows.size > 1) repeat(across - line.size) { Box(Modifier.size(56.dp)) }
                 }
             }
         }
     } }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DockIcon(m: PitchModel, desk: Desk, a: AppItem) {
+    val touch = LocalHapticFeedback.current
+    val image by produceState(m.apps.iconNow(a.key), a.key, m.iconsAt) { value = m.apps.iconNow(a.key) ?: withContext(Dispatchers.IO) { m.apps.icon(a) } }
+    val count = m.waiting[a.owner]?.count ?: 0
+    Box(
+        Modifier.size(56.dp).combinedClickable(role = Role.Button, onLongClickLabel = "Options", onLongClick = { if (!m.swiping) { touch.performHapticFeedback(HapticFeedbackType.LongPress); m.held = a } }, onClick = { if (!m.swiping) desk.open(a) })
+            .semantics { contentDescription = if (count > 0) "${a.label}, $count waiting" else a.label },
+        Alignment.Center,
+    ) {
+        image?.let { Image(it, null, Modifier.size(42.dp)) }
+        if (count > 0) Say(if (count > 99) "99" else "$count", 13.sp, Modifier.align(Alignment.TopEnd), FontWeight.Bold)
+    }
 }
 
 private fun clock(at: Long, is24: Boolean, mark: Boolean) = SimpleDateFormat(if (is24) "HH:mm" else if (mark) "h:mm a" else "h:mm", Locale.getDefault()).format(Date(at)).let { if (mark) it.lowercase() else it }
@@ -393,6 +406,7 @@ private fun UsualHeading(m: PitchModel) {
 
 /** The least that stays empty under the apps when they stand two to a row, for a double tap or a long press. */
 private val FREE = 132.dp
+private val FREE_LEAST = 88.dp
 
 @Composable
 private fun TwoByTwo(m: PitchModel, desk: Desk, apps: List<AppItem>, row: androidx.compose.ui.unit.Dp) = apps.chunked(2).forEach { pair ->
@@ -423,7 +437,14 @@ private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier, split: Boolean 
     val row = rowHeight()
     BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
         val pinned = m.named
-        if (pairs) { Pairs(m, desk, pinned, ((maxHeight - 72.dp - FREE - (if (pinned.isEmpty()) 0.dp else 36.dp + row * ((pinned.size + 1) / 2))) / row).toInt(), row); return@BoxWithConstraints }
+        if (pairs) {
+            val left = maxHeight - (if (pinned.isEmpty()) 0.dp else 36.dp + row * ((pinned.size + 1) / 2))
+            val rows = (m.recents + 1) / 2
+            val room = ((left - 72.dp - FREE) / row).toInt()
+            // Whoever asks for more than ten gets them before the usual apps, with a little less empty space.
+            Pairs(m, desk, pinned, if (m.recents > 10 && room <= rows) ((left - 36.dp - FREE_LEAST) / row).toInt().coerceAtMost(rows) else room, row)
+            return@BoxWithConstraints
+        }
         // Two to a row, so they leave space for the lists below.
         val pinRows = (pinned.size + 1) / 2
         val taken = if (pinRows == 0) 0.dp else 36.dp + row * pinRows
@@ -442,7 +463,16 @@ private fun Lists(m: PitchModel, desk: Desk, modifier: Modifier, split: Boolean 
                 Heading("Pinned")
                 TwoByTwo(m, desk, pinned, row)
             }
-            if (recent.isNotEmpty()) { Heading("Recent"); recent.forEach { a -> Line(m, desk, a, m.spentOn(a).let { if (it.isEmpty()) "" else "$it today" }, row) } }
+            // More than one list can hold go two to a row, without their time today.
+            val all = m.recent.take(m.recents)
+            if (split && all.size > space) {
+                val plays = m.playing?.let { p -> m.installed.firstOrNull { it.owner == p.owner } }?.takeIf { it !in pinned }
+                Heading("Recent")
+                // What plays keeps a row of its own for its buttons.
+                if (plays != null) Line(m, desk, plays, "", row)
+                TwoByTwo(m, desk, (all - listOfNotNull(plays).toSet()).take((if (plays == null) space else space - 1).coerceAtLeast(0) * 2), row)
+            }
+            else if (recent.isNotEmpty()) { Heading("Recent"); recent.forEach { a -> Line(m, desk, a, m.spentOn(a).let { if (it.isEmpty()) "" else "$it today" }, row) } }
             Usual(m, desk, usual, row)
         }
     }
