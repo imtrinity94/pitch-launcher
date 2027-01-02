@@ -3,9 +3,13 @@ package com.imtrinity94.pitch
 import android.app.Application
 import android.content.pm.ShortcutInfo
 import android.content.res.Configuration
+import android.hardware.display.DisplayManager
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.text.format.DateFormat
+import android.view.Display
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -222,7 +226,7 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
         openPaper()
     }
     private val watcher = apps.watch { pkg -> pkg?.let(apps::forget); reload() }
-    override fun onCleared() { apps.unwatch(watcher) }
+    override fun onCleared() { apps.unwatch(watcher); displays.unregisterDisplayListener(folds) }
 
     /** Kept while a page of Settings is open, so Back returns to the same row. */
     var settingsAt = ScrollState(0); private set
@@ -431,22 +435,55 @@ class PitchModel(app: Application) : AndroidViewModel(app) {
     fun togglePlain() { plain = !plain; store.plain = plain; store.painted = emptySet() }
 
     var whole by mutableStateOf(store.whole); private set
-    fun toggleWhole() { whole = !whole; store.whole = whole; store.painted = emptySet() }
+    fun toggleWhole() { whole = !whole; store.whole = whole; store.painted = emptySet(); store.hung = "" }
 
     /** One at a time and in order, so the last choice is the one that stays. */
     private val painter = Dispatchers.IO.limitedParallelism(1)
     /** Runs once for each look and screen, so a wallpaper the owner picks later is left alone. */
     fun backdrop(black: Boolean, wide: Boolean) {
-        if (!whole && (!plain || !isHome)) return
+        if (whole) { everywhere(black); return }
+        if (!plain || !isHome) return
         val colour = if (black) "black" else "white"
-        val shown = pic; val drawn = wall(black)
-        val look = if (whole) "whole " + (shown?.line() ?: "$drawn $colour") else colour
-        val key = "$look ${if (wide) "inner" else "cover"}"
+        val key = "$colour ${if (wide) "inner" else "cover"}"
         viewModelScope.launch(painter) {
-            val done = store.painted.filter { it.startsWith("$look ") }.toSet()
-            if (key !in done && (if (whole) Backdrop.whole(context, shown, drawn, black, wide) else Backdrop.plain(context, black))) store.painted = done + key
+            val done = store.painted.filter { it.startsWith("$colour ") }.toSet()
+            if (key !in done && Backdrop.plain(context, black)) store.painted = done + key
         }
     }
+
+    /**
+     * A foldable has two screens of different shapes but one wallpaper, and the one for the big screen is zoomed in on the small one.
+     * So each fold puts the right one back, unless the owner has picked another wallpaper since.
+     */
+    private fun everywhere(black: Boolean) {
+        val shown = pic; val drawn = wall(black)
+        val look = "whole " + (shown?.line() ?: "$drawn ${if (black) "black" else "white"}")
+        viewModelScope.launch(painter) {
+            val at = Backdrop.screen(context)
+            val key = "$look ${if (at.third) "inner" else "cover"}"
+            if (!whole || key == store.hung) return@launch
+            val again = store.painted.any { it.startsWith("$look ") }
+            val ours = store.hungIds
+            if (again && ours.isNotEmpty() && !ours.containsAll(Backdrop.ids(context))) return@launch
+            if (Backdrop.whole(context, shown, drawn, black, at)) {
+                store.painted = setOf(key); store.hung = key
+                store.hungIds = (ours + Backdrop.ids(context)).sortedBy { it.toIntOrNull() ?: 0 }.takeLast(12).toSet()
+            }
+        }
+    }
+
+    /** Folding while the phone is locked doesn't bring Pitch to the screen, so it listens for the change itself. */
+    private val displays = context.getSystemService(DisplayManager::class.java)
+    private var folding: Job? = null
+    private val folds = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(id: Int) {}
+        override fun onDisplayRemoved(id: Int) {}
+        override fun onDisplayChanged(id: Int) {
+            if (!whole || id != Display.DEFAULT_DISPLAY) return
+            folding?.cancel(); folding = viewModelScope.launch { delay(400); everywhere(blackPage) }
+        }
+    }
+    init { displays.registerDisplayListener(folds, Handler(Looper.getMainLooper())) }
 
     fun startTimer(minutes: Int) { timerEnd = System.currentTimeMillis() + minutes * 60_000L; store.timerEnd = timerEnd; Phone.startTimer(context, timerEnd) }
     fun stopTimer() { timerEnd = 0; store.timerEnd = 0; Phone.stopTimer(context) }

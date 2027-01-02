@@ -106,6 +106,9 @@ class Store(context: Context) {
     var whole: Boolean get() = flag("whole", false); set(v) = flag("whole", false, v)
     /** The colour and screens already done, such as "black cover". A foldable can keep one wallpaper for each screen. */
     var painted: Set<String> get() = p.getStringSet("painted", emptySet()).orEmpty().toSet(); set(v) = p.edit().putStringSet("painted", v).apply()
+    /** What hangs on the phone's home and lock screens now, and the numbers Android gave it. */
+    var hung: String get() = p.getString("hung", "").orEmpty(); set(v) = p.edit().putString("hung", v).apply()
+    var hungIds: Set<String> get() = p.getStringSet("hungIds", emptySet()).orEmpty().toSet(); set(v) = p.edit().putStringSet("hungIds", v).apply()
     /** Pinned apps, in the owner's order. */
     /** The first ten pinned apps are icons at the bottom of home, instead of names. */
     var pinIcons: Boolean get() = flag("pinIcons", true); set(v) = flag("pinIcons", true, v)

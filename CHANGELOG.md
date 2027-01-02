@@ -2,6 +2,10 @@
 
 All notable changes to Pitch. Newest first.
 
+## 0.8.23 (2027-01-02)
+
+- With Whole phone on, the lock screen no longer shows a zoomed-in wallpaper when the phone is folded. Each fold and unfold now puts the wallpaper for that screen in place, also while the phone is locked.
+
 ## 0.8.22 (2027-01-02)
 
 - Seventy new wallpapers, so the black page and the white page have fifty each: lanterns, Saturn, an owl, a lotus, a rangoli, a diya, a flamingo, Fuji, a fox, a rickshaw and many more.

@@ -1,0 +1,1 @@
+With Whole phone on, the lock screen no longer shows a zoomed-in wallpaper when the phone is folded.
